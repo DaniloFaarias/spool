@@ -24,6 +24,8 @@ Cada cliente pede uma etiqueta diferente: campos, código de barras, quantidade 
 | **Planilha ou banco** | Pedidos lidos de CSV/Excel ou do banco de dados, sempre em modo só leitura. |
 | **Romaneio** | PDF (ou HTML para imprimir) com volumes, quantidades e campo de conferência. |
 
+**Vídeo de 1 minuto:** [docs/video/spool-demo.mp4](docs/video/spool-demo.mp4). Mostra a busca de pedidos, o bloqueio de pedido de outro cliente, a impressão, a reposição de um volume, o editor e o estoque.
+
 <table>
 <tr>
 <td><img src="docs/img/inicio.png" alt="Início com os clientes"></td>
