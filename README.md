@@ -1,8 +1,21 @@
+<div align="center">
+
 # Spool
 
-**Expedição sem erro de etiqueta.** O Spool imprime a etiqueta certa de cada cliente direto na impressora térmica (ZPL), monta os volumes a partir do pedido, barra o que está errado antes de sair e guarda o histórico de tudo o que foi impresso.
+### Expedição sem erro de etiqueta
 
-![Expedição: pedido com volumes, grade de cor e tamanho e conferência](docs/img/expedicao.png)
+O Spool imprime a etiqueta certa de cada cliente direto na impressora térmica, monta os volumes a partir do pedido, barra o que está errado antes de sair e guarda o histórico de tudo o que foi impresso.
+
+[![Licença AGPL-3.0](https://img.shields.io/badge/licen%C3%A7a-AGPL--3.0-2563EB)](LICENSE)
+![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-2563EB)
+![192 testes](https://img.shields.io/badge/testes-192%20passando-16A34A)
+![Zebra ZPL](https://img.shields.io/badge/impress%C3%A3o-ZPL%20%C2%B7%20Zebra-111827)
+
+**[Site](https://danilofaarias.github.io/spool/)** · **[Vídeo de 1 minuto](https://danilofaarias.github.io/spool/#video)** · **[Rodar a demonstração](#rodar-a-demonstração)** · **[Versão completa](#versão-completa-prévia)**
+
+<img src="docs/img/gif/expedicao.gif" width="860" alt="Expedição: pedidos digitados, pedido de outro cliente separado, volumes montados e etiquetas impressas">
+
+</div>
 
 > Esta é a **versão aberta**, de demonstração. Tudo aqui usa uma empresa e clientes fictícios e roda na hora, sem instalar nada além do Python.
 
@@ -10,40 +23,82 @@
 
 Cada cliente pede uma etiqueta diferente: campos, código de barras, quantidade de cópias, grade de tamanhos. Na maioria das expedições isso é feito à mão, em planilha, ou depende de uma pessoa que "sabe fazer a etiqueta do cliente X". Quando sai errado, vira retrabalho, multa ou carga recusada.
 
-## O que o Spool faz
+O Spool resolve com **um módulo por cliente**: a etiqueta, as regras e o jeito de montar volumes ficam configurados uma vez (`modulo.json` + `layout.json`), sem programar.
 
-| | |
-|---|---|
-| **Um módulo por cliente** | Cada cliente tem a sua etiqueta, as suas regras e o seu jeito de montar volumes. Módulo é configuração (`modulo.json` + `layout.json`), não programa. |
-| **Volumes automáticos** | Por grade de cor × tamanho (moda), por itens (autopeças, alimentos) ou volume único (e-commerce), com limite de peças por caixa. |
-| **Conferência antes de imprimir** | Pedido de outro cliente sai da fila. Item sem código de barras, sem saldo ou pedido vazio bloqueia a impressão. |
-| **Impressão direta** | ZPL para Zebra e compatíveis: pela rede (porta 9100), pela fila do Windows ou em arquivo `.zpl` (demonstração). |
-| **Histórico e reposição** | Cada impressão fica registrada, com versões. Perdeu uma etiqueta? Reimprima só o volume que falta. |
-| **Editor de etiqueta** | Arraste textos, campos, códigos de barras (Code128, Code39, EAN-13, ITF), QR, caixas, linhas, imagens e a tabela de grade. Cole um ZPL que você já usa e ele vira modelo editável. |
-| **Estoque** | Saldo por referência e por lote, com validade e endereço. |
-| **Planilha ou banco** | Pedidos lidos de CSV/Excel ou do banco de dados, sempre em modo só leitura. |
-| **Romaneio** | PDF (ou HTML para imprimir) com volumes, quantidades e campo de conferência. |
-
-**Vídeo de 1 minuto:** [docs/video/spool-demo.mp4](docs/video/spool-demo.mp4). Mostra a busca de pedidos, o bloqueio de pedido de outro cliente, a impressão, a reposição de um volume, o editor e o estoque.
+## Como funciona
 
 <table>
 <tr>
-<td><img src="docs/img/inicio.png" alt="Início com os clientes"></td>
-<td><img src="docs/img/layouts.png" alt="Editor de etiqueta"></td>
+<td width="40%" valign="middle">
+
+### 1 · Expedição
+Digite o pedido. O Spool busca os itens no banco ou na planilha, monta os volumes e confere antes de imprimir.
+
+- Volumes por grade de cor × tamanho, por itens ou volume único
+- Pedido de outro cliente sai da fila sozinho
+- Item sem código de barras ou sem saldo bloqueia
+- Impressão direta na Zebra: rede (9100), fila do Windows ou arquivo
+
+</td>
+<td width="60%"><img src="docs/img/expedicao.png" alt="Expedição: pedido com volumes, grade de cor e tamanho e conferência"></td>
 </tr>
 <tr>
-<td><img src="docs/img/reposicao.png" alt="Reposição pelo histórico"></td>
-<td><img src="docs/img/estoque.png" alt="Estoque por lote e validade"></td>
+<td><img src="docs/img/gif/reposicao.gif" alt="Animação da reposição"></td>
+<td valign="middle">
+
+### 2 · Reposição
+Perdeu uma etiqueta? Toda impressão fica no histórico, com versões, posto e horário. Marque só o volume que falta e reimprima, sem consultar o banco.
+
+</td>
+</tr>
+<tr>
+<td valign="middle">
+
+### 3 · Editor de etiqueta
+Arraste textos, campos, códigos de barras (Code128, Code39, EAN-13, ITF), QR, caixas, linhas, imagens e a tabela de grade. Cole um ZPL que você já usa e ele vira modelo editável. Salve, volte ao anterior ou restaure o padrão.
+
+</td>
+<td><img src="docs/img/gif/layouts.gif" alt="Animação do editor de etiqueta"></td>
+</tr>
+<tr>
+<td><img src="docs/img/gif/estoque.gif" alt="Animação da consulta de estoque"></td>
+<td valign="middle">
+
+### 4 · Estoque
+Saldo por referência e por lote, com validade e endereço no armazém.
+
+</td>
 </tr>
 </table>
+
+**E também:** pedidos de CSV/Excel ou do banco (sempre só leitura) · romaneio em PDF com campo de conferência · etiqueta avulsa · funciona para moda, autopeças, alimentos, cosméticos e e-commerce · roda local, sem internet para imprimir.
+
+## Segurança
+
+O Spool **só lê** o banco da empresa: nunca grava, apaga ou altera um pedido. E não abre portas para fora do computador.
+
+| Em todas as versões | |
+|---|---|
+| **Banco só leitura, com quatro travas** | conexão somente leitura, bloqueio de escrita na sessão, autorizador que só libera leitura e anexo de outros bancos desligado |
+| **Consultas validadas** | só `SELECT`/`WITH`, um comando por arquivo, parâmetros separados do texto; cada consulta diz quais módulos podem usá-la (o resto é negado) |
+| **Nada exposto na rede** | no modo navegador o servidor escuta só em `127.0.0.1`, com chave de sessão, conferência de `Host` e `Origin` e proteção contra uso dentro de outra página |
+| **Histórico à prova de queda** | gravação atômica com cópia de segurança e recuperação automática; impressões simultâneas não se atropelam |
+| **Auditável** | código aberto e 192 testes automáticos |
+
+| 🔒 Na versão completa | |
+|---|---|
+| **Credenciais cifradas** | usuário e senha do ERP nunca ficam em texto aberto no disco |
+| **Consultas cifradas** | as consultas ao ERP, que revelam a estrutura do banco, ficam protegidas |
+| **Backup cifrado** | histórico, layouts e módulos com cópia automática protegida |
+| **Auditoria por posto** | quem imprimiu, reimprimiu ou mudou uma etiqueta, quando e onde |
 
 ## Rodar a demonstração
 
 Precisa do [Python 3.11](https://www.python.org/downloads/) ou mais novo.
 
 ```
-git clone <este repositório>
-cd Spool
+git clone https://github.com/DaniloFaarias/spool.git
+cd spool
 python -m spool
 ```
 
@@ -85,7 +140,7 @@ Clientes novos: [docs/criar-modulo.md](docs/criar-modulo.md).
 
 - Python 3.11, núcleo só com a biblioteca padrão; interface em um único HTML, sem CDN.
 - Consultas SQL em arquivos, validadas (só `SELECT`/`WITH`, um comando, parâmetros `?` e `?*`) e liberadas por módulo (negado por padrão). O driver SQLite abre só leitura, com autorizador e sem `ATTACH`.
-- O servidor do modo navegador escuta só em `127.0.0.1` e confere `Host` e `Origin`.
+- Segurança em detalhe: veja a seção [Segurança](#segurança).
 - Arquitetura e interfaces: [docs/arquitetura.md](docs/arquitetura.md).
 - Testes: `python -m unittest discover -s tests -t .`
 
@@ -96,18 +151,40 @@ demo/         banco SQLite fictício, consultas e planilha de exemplo
 tests/        testes automatizados
 ```
 
-## Versão completa
+## Versão completa (prévia)
 
-A versão aberta mostra como o Spool funciona. A versão completa é implantada na sua operação e inclui:
+A versão aberta mostra como o Spool funciona. A versão completa é implantada na sua operação, com os seus clientes já configurados.
 
-- instalador para Windows com atualização automática;
-- criador de módulos dentro do programa, sem programar;
-- conexão com o banco do seu ERP (SQL Server, Oracle e outros), com credenciais protegidas;
-- auditoria de quem imprimiu o quê, em vários postos;
-- regras sob medida, checklists, lista de separação e envio de PDF por e-mail;
-- implantação com os seus clientes já configurados, treinamento e suporte.
+<table>
+<tr>
+<td width="50%"><b>Criador de módulos</b><br>Cliente novo sem programar: um assistente gera o módulo, a etiqueta e as regras.<br><br><img src="docs/img/previa-criador-modulos.png" alt="Prévia do criador de módulos"></td>
+<td width="50%"><b>Conexão com o ERP</b><br>SQL Server, Oracle, Firebird, MySQL e PostgreSQL, só leitura e com credenciais cifradas.<br><br><img src="docs/img/previa-conexao-erp.png" alt="Prévia da conexão com o ERP"></td>
+</tr>
+<tr>
+<td><b>Postos e auditoria</b><br>Vários computadores, cada um com a sua impressora, no mesmo histórico.<br><br><img src="docs/img/previa-postos-auditoria.png" alt="Prévia de postos e auditoria"></td>
+<td><b>Instalador e atualização</b><br>Instala como qualquer programa do Windows e se atualiza com backup antes.<br><br><img src="docs/img/previa-instalador.png" alt="Prévia do instalador"></td>
+</tr>
+</table>
 
-Interessou? Abra uma *issue* com o assunto "Contato" ou chame pelo perfil do autor.
+<sub>Telas ilustrativas: os recursos da versão completa estão em desenvolvimento e são entregues na implantação.</sub>
+
+| Recurso | Aberta | Completa |
+|---|:---:|:---:|
+| Expedição, volumes e conferência antes de imprimir | ✅ | ✅ |
+| Editor de etiqueta e importação de ZPL | ✅ | ✅ |
+| Histórico, reposição e romaneio em PDF | ✅ | ✅ |
+| Estoque por lote e validade | ✅ | ✅ |
+| Pedidos por planilha e banco SQLite | ✅ | ✅ |
+| Banco só leitura e servidor só local | ✅ | ✅ |
+| Conexão com o banco do ERP | – | ✅ |
+| Credenciais, consultas e backup cifrados | – | ✅ |
+| Criador de módulos dentro do programa | – | ✅ |
+| Vários postos com auditoria | – | ✅ |
+| Instalador para Windows com atualização automática | – | ✅ |
+| Regras sob medida, lista de separação e envio por e-mail | – | ✅ |
+| Implantação, treinamento e suporte | – | ✅ |
+
+**Quer ver com os seus clientes?** Abra uma [*issue* com o assunto "Contato"](https://github.com/DaniloFaarias/spool/issues/new?title=Contato) ou chame pelo perfil do autor.
 
 ## Licença
 
