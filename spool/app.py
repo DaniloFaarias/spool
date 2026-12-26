@@ -307,6 +307,9 @@ class SpoolAPI:
                 "dados": caminho_tela(self.cfg.dados)}
 
     # ── expedição ────────────────────────────────────────────────────────
+    def _a_exp_identificar(self, d):
+        return self.expedicao.identificar(d.get("pedidos") or "")
+
     def _a_exp_buscar(self, d):
         return self.expedicao.buscar(self._mid(d), d.get("pedidos") or "")
 

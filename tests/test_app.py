@@ -137,6 +137,37 @@ class Expedicao(BaseApp):
         self.assertTrue(d["ok"])
         self.assertEqual(d["doc"]["versoes"][0]["eventos"][0]["origem"], "impressao")
 
+    def test_identificar_cliente_pelo_pedido(self):
+        r = self.chamar("exp_identificar", pedidos="100012 100001\n999999, 100012")
+        self.assertTrue(r["ok"], r.get("erro"))
+        self.assertEqual([(g["modulo"], [f["pedido"] for f in g["fila"]]) for g in r["grupos"]],
+                         [("hefesto", ["100012"]), ("atena", ["100001"])])
+        self.assertTrue(r["grupos"][0]["label"])
+        self.assertEqual(r["nao_encontrados"], ["999999"])
+        self.assertEqual(r["sem_modulo"], [])
+
+    def test_identificar_sem_pedido_e_pedidos_demais(self):
+        self.assertFalse(self.chamar("exp_identificar", pedidos=" , ")["ok"])
+        r = self.chamar("exp_identificar", pedidos=[str(n) for n in range(201)])
+        self.assertFalse(r["ok"])
+        self.assertIn("200", r["erro"])
+
+    def test_identificar_cliente_sem_modulo(self):
+        linhas = {"1": {"PEDIDO": "1", "CLIENTE": "Desconhecido SA"},
+                  "2": {"PEDIDO": "2", "CLIENTE": "Outro", "MODULO": "nao_instalado"}}
+        self.api.expedicao._donos = lambda lista: linhas
+        r = self.chamar("exp_identificar", pedidos="1 2")
+        self.assertEqual(r["grupos"], [])
+        self.assertEqual([(s["pedido"], s["dono"]) for s in r["sem_modulo"]], [("1", ""), ("2", "nao_instalado")])
+
+    def test_identificar_com_banco_fora_do_ar(self):
+        def falha(lista):
+            raise RuntimeError("sem conexão")
+        self.api.expedicao._donos = falha
+        r = self.chamar("exp_identificar", pedidos="100001")
+        self.assertFalse(r["ok"])
+        self.assertIn("sem conexão", r["erro"])
+
     def test_imprimir_marcados_e_volume_inexistente(self):
         self.chamar("exp_processar", mid="atena", pedido="100001")
         r = self.chamar("exp_imprimir", mid="atena", volumes=[1])

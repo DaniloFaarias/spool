@@ -6,12 +6,12 @@
 <title>Spool</title>
 <style>
 /* ── tokens ─────────────────────────────────────────────────────────── */
-:root { --ease: cubic-bezier(.25,.46,.45,.94); --sidebar-w: 228px;
+:root { --ease: cubic-bezier(.25,.46,.45,.94); --barra: #101113;
   --sans: 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
   --mono: ui-monospace, 'Cascadia Mono', Consolas, monospace; }
 [data-theme="light"] {
-  --bg:#F5F6F8; --surface:#FFFFFF; --soft:#F8F9FB; --chip:#F0F2F5; --track:#EBEDF0;
-  --rim:#E3E6EA; --rim-card:#E5E8EC; --rim-field:#D3D8DE; --line:#EDEFF2;
+  --bg:#ECEDEE; --surface:#FFFFFF; --soft:#F6F6F5; --chip:#EDEEEF; --track:#E6E7E8;
+  --rim:#D5D7DA; --rim-card:#CDD0D4; --rim-field:#A9AEB5; --line:#E4E6E8; --tinta:#15181D;
   --text:#15181D; --text2:#30363F; --sub:#5E6672;
   --acc:#FFC400; --acc-h:#F2B600; --acc-ink:#111111; --acc-txt:#7A5800; --acc-tint:#FFF5D1; --acc-line:#D99A00;
   --ok:#16A34A; --ok-bg:#E8F5EC; --ok-txt:#166534;
@@ -21,7 +21,7 @@
 }
 [data-theme="dark"] {
   --bg:#0F1115; --surface:#171A20; --soft:#1D2128; --chip:#242932; --track:#20242B;
-  --rim:#2A2F38; --rim-card:#2A2F38; --rim-field:#3A404B; --line:#23272E;
+  --rim:#2A2F38; --rim-card:#2F353F; --rim-field:#4A515D; --line:#23272E; --tinta:#8C95A2;
   --text:#EEF1F5; --text2:#C9CED6; --sub:#9AA3AF;
   --acc:#FFC400; --acc-h:#FFD23F; --acc-ink:#111111; --acc-txt:#FFD54F; --acc-tint:rgba(255,196,0,.14); --acc-line:#FFC400;
   --ok:#34C26E; --ok-bg:rgba(52,194,110,.14); --ok-txt:#7FE0A6;
@@ -40,73 +40,84 @@ button:disabled { cursor: not-allowed; opacity: .45; }
 [hidden] { display: none !important; }
 
 /* ── estrutura ──────────────────────────────────────────────────────── */
-.raiz { height: 100vh; display: grid; grid-template-columns: var(--sidebar-w) 1fr; overflow: hidden; }
-.lateral { --text:#F3F4F6; --text2:#C9CDD3; --sub:#8B9099; --soft:#1A1B1F; --rim:#24262B; --track:#1A1B1F; --surface:#26282D; --acc-tint:rgba(255,196,0,.14); --acc-txt:#FFC400;
-  background: #0E0F11; color: var(--text); border-right: 1px solid #000; padding: 20px 14px 14px; display: flex; flex-direction: column; gap: 18px; overflow-y: auto; }
-.marca { display: flex; align-items: center; gap: 10px; padding: 0 6px; }
-.marca b { display: block; font-size: 19px; font-weight: 750; letter-spacing: -.01em; }
-.marca small { display: block; font-size: 11.5px; color: var(--sub); margin-top: 1px; }
-.nav { display: flex; flex-direction: column; gap: 2px; }
-.nav-g { font-size: 11px; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; color: var(--sub); padding: 14px 10px 4px; }
-.nav-it { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; border: 0; background: transparent; padding: 9px 10px;
-  border-radius: 9px; color: var(--text2); transition: background .12s var(--ease); }
+.raiz { height: 100vh; display: grid; grid-template-rows: auto minmax(0, 1fr); grid-template-columns: minmax(0, 1fr); overflow: hidden; }
+/* barra de cima: sempre escura, nos dois temas */
+.barra { --text:#F3F4F6; --text2:#D5D8DD; --sub:#9CA1AA; --soft:#1F2125; --rim:#2C2F35; --rim-field:#4A4E57; --track:#1F2125; --surface:#17181B; --acc-tint:rgba(255,196,0,.14); --acc-txt:#FFC400; --acc-line:#FFC400;
+  background: var(--barra); color: var(--text); display: flex; flex-wrap: wrap; align-items: stretch; column-gap: 18px; padding: 0 20px; position: relative; z-index: 20; }
+.marca { display: flex; align-items: center; gap: 9px; height: 56px; border: 0; background: none; color: var(--text); }
+.marca b { font-size: 19px; font-weight: 750; letter-spacing: -.01em; }
+.nav { display: flex; align-items: stretch; }
+.nav-it { display: flex; align-items: center; gap: 9px; border: 0; background: transparent; color: var(--text2); white-space: nowrap; }
+.nav > .nav-it, .mais-btn { padding: 0 13px; min-height: 56px; }
+.nav > .nav-it > svg { display: none; }
 .nav-it:hover:not(.on) { background: var(--soft); }
-.nav-it.on { background: var(--acc-tint); color: var(--acc-txt); font-weight: 650; }
-.nav-it svg { flex-shrink: 0; }
-.lat-pe { margin-top: auto; border-top: 1px solid var(--rim); padding: 12px 6px 0; display: flex; flex-direction: column; gap: 11px; }
-.rot-p { font-size: 11px; color: var(--sub); }
-.imp-lat { display: flex; align-items: center; gap: 8px; font-size: 13px; margin-top: 3px; min-width: 0; }
+.nav-it.on { background: var(--acc); color: var(--acc-ink); font-weight: 700; }
+.nav-g { font-size: 12px; color: var(--sub); padding: 10px 12px 4px; }
+.mais { position: relative; display: flex; }
+.mais-btn.dentro { box-shadow: inset 0 -4px 0 var(--acc); }
+.mais-btn.novidade::after { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--acc); }
+.mais-menu { position: absolute; top: 100%; right: 0; width: 262px; max-height: calc(100vh - 70px); overflow-y: auto; background: var(--surface); border: 1px solid var(--rim); border-top: 0; box-shadow: 0 16px 34px rgba(0,0,0,.4); padding: 6px; display: none; }
+.mais-menu.on { display: block; }
+.mais-menu .nav-it { width: 100%; text-align: left; padding: 9px 12px; }
+.lat-pe { margin-top: 6px; border-top: 1px dashed var(--rim-field); padding: 12px; display: flex; flex-direction: column; gap: 11px; }
+.busca-ped { flex: 1 1 230px; max-width: 420px; margin-left: auto; align-self: center; display: flex; height: 36px; border: 1px solid var(--rim-field); background: #fff; }
+.busca-ped:focus-within { outline: 2px solid var(--acc); outline-offset: 1px; }
+.busca-ped input { flex: 1; min-width: 0; border: 0; outline: none; background: transparent; color: #15181D; padding: 0 11px; font: 600 14px var(--mono); }
+.busca-ped input::placeholder { color: #666C76; font: 400 13.5px var(--sans); }
+.busca-ped button { border: 0; background: var(--acc); color: var(--acc-ink); font-weight: 700; padding: 0 14px; }
+.raiz[data-tela="inicio"] .busca-ped { visibility: hidden; }
+.imp-lat { display: flex; align-items: center; gap: 8px; font-size: 13px; max-width: 170px; color: var(--text2); }
 .imp-lat span:last-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); flex-shrink: 0; }
 .dot.off { background: var(--warn); }
-.seg { display: flex; gap: 4px; background: var(--track); padding: 3px; border-radius: 9px; }
-.seg button { flex: 1; border: 0; background: transparent; padding: 5px 10px; border-radius: 7px; font-size: 12.5px; color: var(--sub); white-space: nowrap; }
+.seg { display: flex; gap: 4px; background: var(--track); padding: 3px; border-radius: 3px; }
+.seg button { flex: 1; border: 0; background: transparent; padding: 5px 10px; border-radius: 3px; font-size: 12.5px; color: var(--sub); white-space: nowrap; }
 .seg button[aria-pressed="true"] { background: var(--surface); color: var(--text); font-weight: 650; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
 .rodape { font-size: 11px; color: var(--sub); line-height: 1.5; }
 
-.principal { display: flex; flex-direction: column; overflow: hidden; height: 100%; min-width: 0; }
+.principal { display: flex; flex-direction: column; overflow: hidden; min-height: 0; min-width: 0; }
 .view { flex: 1; display: none; flex-direction: column; min-height: 0; }
 .view.on { display: flex; }
-.topo { background: var(--surface); border-bottom: 1px solid var(--rim); padding: 13px 26px; display: flex; flex-wrap: wrap; align-items: center; gap: 16px; flex-shrink: 0; position: relative; z-index: 6; }
+.topo { padding: 16px 24px 0; display: flex; flex-wrap: wrap; align-items: center; gap: 16px; flex-shrink: 0; position: relative; z-index: 6; }
 .topo h1 { font-size: 21px; font-weight: 720; letter-spacing: -.01em; }
 .topo p { font-size: 13px; color: var(--sub); margin-top: 2px; }
 .topo .acoes { margin-left: auto; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.corpo { flex: 1; min-height: 0; overflow-y: auto; padding: 22px 26px 34px; }
-.faixa-ajuda { margin: 0 0 16px; padding: 12px 14px; border: 1px solid var(--rim-card); border-left: 3px solid var(--acc-line); background: var(--surface); border-radius: 10px; font-size: 13.5px; line-height: 1.55; color: var(--text2); }
+.corpo { flex: 1; min-height: 0; overflow-y: auto; padding: 16px 24px 30px; }
+.faixa-ajuda { margin: 0 0 16px; padding: 12px 14px; border: 1px dashed var(--tinta); background: var(--surface); border-radius: 4px; font-size: 13.5px; line-height: 1.55; color: var(--text2); }
 
 /* seletor de cliente */
 .cli { position: relative; }
-.cli-btn { display: flex; align-items: center; gap: 11px; height: 48px; padding: 0 12px 0 8px; border: 1px solid var(--rim-field); background: var(--surface); border-radius: 12px; min-width: 210px; }
+.cli-btn { display: flex; align-items: center; gap: 11px; height: 48px; padding: 0 12px 0 8px; border: 1px solid var(--rim-field); background: var(--surface); border-radius: 4px; min-width: 210px; }
 .cli-btn[aria-expanded="true"] { border-color: var(--acc-line); }
 .cli-btn small { display: block; font-size: 11px; color: var(--sub); text-align: left; }
 .cli-btn b { display: block; font-size: 15px; text-align: left; white-space: nowrap; }
 .cli-btn svg { margin-left: auto; color: var(--sub); }
-.ico { width: 32px; height: 32px; border-radius: 9px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 750; background: var(--chip); color: var(--text2); flex-shrink: 0; letter-spacing: .02em; }
-.ico.sm { width: 26px; height: 26px; border-radius: 7px; font-size: 11px; }
-.ico.lg { width: 44px; height: 44px; border-radius: 12px; font-size: 14px; }
-.cli-menu { position: absolute; top: 54px; left: 0; width: 300px; background: var(--surface); border: 1px solid var(--rim); border-radius: 14px; box-shadow: var(--shadow);
+.ico { width: 32px; height: 32px; border-radius: 3px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 750; background: var(--chip); color: var(--text2); flex-shrink: 0; letter-spacing: .02em; }
+.ico.sm { width: 26px; height: 26px; border-radius: 3px; font-size: 11px; }
+.ico.lg { width: 44px; height: 44px; border-radius: 4px; font-size: 14px; }
+.cli-menu { position: absolute; top: 54px; left: 0; width: 300px; background: var(--surface); border: 1px solid var(--rim); border-radius: 4px; box-shadow: var(--shadow);
   padding: 8px; display: none; flex-direction: column; gap: 2px; z-index: 30; max-height: 70vh; overflow-y: auto; }
 .cli-menu.on { display: flex; }
-.cli-grupo { font-size: 11px; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; color: var(--sub); padding: 8px 10px 4px; }
-.cli-op { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 9px; border: 0; background: transparent; text-align: left; width: 100%; color: var(--text2); }
+.cli-grupo { font-size: 12px; color: var(--sub); padding: 8px 10px 4px; }
+.cli-op { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 3px; border: 0; background: transparent; text-align: left; width: 100%; color: var(--text2); }
 .cli-op:hover { background: var(--soft); }
 .cli-op[aria-selected="true"] { background: var(--acc-tint); color: var(--acc-txt); font-weight: 650; }
 
 /* componentes */
-.box { background: var(--surface); border: 1px solid var(--rim-card); border-radius: 14px; }
+.box { background: var(--surface); border: 1px solid var(--rim-card); border-radius: 4px; }
 .pad { padding: 16px 18px; }
-.btn { height: 40px; padding: 0 15px; border: 1px solid var(--rim-field); background: var(--surface); border-radius: 10px; font-size: 13.5px; color: var(--text); white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
+.btn { height: 40px; padding: 0 15px; border: 1px solid var(--rim-field); background: var(--surface); border-radius: 4px; font-size: 13.5px; color: var(--text); white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
 .btn:hover:not(:disabled) { background: var(--soft); }
-.btn.sm { height: 32px; padding: 0 10px; font-size: 12.5px; border-radius: 8px; }
+.btn.sm { height: 32px; padding: 0 10px; font-size: 12.5px; border-radius: 3px; }
 .btn.pri { background: var(--acc); border-color: var(--acc); color: var(--acc-ink); font-weight: 650; }
 .btn.pri:hover:not(:disabled) { background: var(--acc-h); }
 .btn.conf { border-color: var(--err); color: var(--err-txt); font-weight: 650; background: var(--err-bg); }
 .btn.grande { height: 48px; font-size: 14.5px; padding: 0 20px; }
 .btn.bloco { width: 100%; }
 .lnk { border: 0; background: none; padding: 0; color: var(--acc-txt); font-weight: 600; font-size: 13px; }
-.lnk.cinza { color: var(--sub); font-size: 11.5px; letter-spacing: .06em; text-transform: uppercase; font-weight: 700; }
+.lnk.cinza { color: var(--sub); font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
 .campo { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 550; color: var(--text2); }
-.inp { height: 40px; border: 1px solid var(--rim-field); border-radius: 10px; padding: 0 12px; background: var(--surface); color: var(--text); width: 100%; min-width: 0; }
+.inp { height: 40px; border: 1px solid var(--rim-field); border-radius: 4px; padding: 0 12px; background: var(--surface); color: var(--text); width: 100%; min-width: 0; }
 .inp:focus { border-color: var(--acc-line); outline: none; }
 .inp::placeholder { color: var(--sub); }
 textarea.inp { height: 140px; padding: 10px 12px; font: 12.5px var(--mono); resize: vertical; line-height: 1.5; }
@@ -114,21 +125,21 @@ select.inp { padding: 0 8px; }
 .linha { display: flex; gap: 10px; align-items: center; }
 .linha.top { align-items: flex-end; flex-wrap: wrap; }
 .dica { font-size: 12.5px; color: var(--sub); margin-top: 8px; line-height: 1.5; }
-.rot { font-size: 11.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--sub); }
+.rot { font-size: 14px; font-weight: 700; color: var(--text); }
 .rot-l { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
-.tag { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; padding: 3px 8px; border-radius: 6px; background: var(--chip); color: var(--text2); white-space: nowrap; font-weight: 550; }
+.tag { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; padding: 3px 8px; border-radius: 3px; background: var(--chip); color: var(--text2); white-space: nowrap; font-weight: 550; }
 .tag.ok { background: var(--ok-bg); color: var(--ok-txt); }
 .tag.warn { background: var(--warn-bg); color: var(--warn-txt); }
 .tag.err { background: var(--err-bg); color: var(--err-txt); }
 .tag.acc { background: var(--acc-tint); color: var(--acc-txt); }
-.chip { display: inline-block; font-size: 12.5px; padding: 2px 8px; border-radius: 6px; background: var(--track); color: var(--text); margin: 1px 4px 1px 0; white-space: nowrap; font-weight: 600; }
+.chip { display: inline-block; font-size: 12.5px; padding: 2px 8px; border-radius: 3px; background: var(--track); color: var(--text); margin: 1px 4px 1px 0; white-space: nowrap; font-weight: 600; }
 .chip b { color: var(--sub); font-weight: 650; margin-right: 3px; }
 .mono { font-family: var(--mono); font-size: 12.5px; }
 .muted { color: var(--sub); }
 .msg { font-size: 13px; min-height: 18px; color: var(--sub); }
 .msg.ok { color: var(--ok-txt); } .msg.err { color: var(--err-txt); }
 table.t { width: 100%; border-collapse: collapse; font-size: 13.5px; }
-table.t th { text-align: left; color: var(--sub); font-weight: 650; font-size: 11.5px; text-transform: uppercase; letter-spacing: .04em; padding: 10px 12px; position: sticky; top: 0;
+table.t th { text-align: left; color: var(--sub); font-weight: 600; font-size: 12.5px; padding: 9px 12px; position: sticky; top: 0;
   background: var(--soft); box-shadow: inset 0 -1px 0 var(--rim); z-index: 1; white-space: nowrap; }
 table.t td { padding: 9px 12px; border-top: 1px solid var(--line); vertical-align: middle; }
 table.t tbody tr:first-child td { border-top: 0; }
@@ -141,7 +152,7 @@ table.t td.forte { font-weight: 650; }
 table.t td.quebra { white-space: normal; }
 .vazio { text-align: center; color: var(--sub); padding: 30px 12px !important; }
 input[type=checkbox] { width: 15px; height: 15px; accent-color: var(--acc-line); cursor: pointer; vertical-align: middle; }
-.aviso { border: 1px solid var(--warn-rim); background: var(--warn-bg); color: var(--warn-txt); border-radius: 10px; padding: 10px 12px; font-size: 13.5px; line-height: 1.5; }
+.aviso { border: 1px solid var(--warn-rim); background: var(--warn-bg); color: var(--warn-txt); border-radius: 4px; padding: 10px 12px; font-size: 13.5px; line-height: 1.5; }
 .aviso.ok { border-color: transparent; background: var(--ok-bg); color: var(--ok-txt); }
 .aviso.err { border-color: var(--err-rim); background: var(--err-bg); color: var(--err-txt); font-weight: 600; }
 .aviso + .aviso { margin-top: 8px; }
@@ -155,7 +166,7 @@ input[type=checkbox] { width: 15px; height: 15px; accent-color: var(--acc-line);
 
 /* toast */
 #toast { position: fixed; right: 22px; bottom: 22px; z-index: 80; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
-.toast { background: var(--surface); border: 1px solid var(--rim); border-left: 4px solid var(--acc); border-radius: 10px; padding: 10px 14px; box-shadow: var(--shadow);
+.toast { background: var(--surface); border: 1px solid var(--tinta); border-left: 10px solid var(--acc); border-radius: 4px; padding: 10px 14px; box-shadow: var(--shadow);
   font-size: 13.5px; max-width: 420px; overflow-wrap: anywhere; animation: sobe .2s var(--ease); }
 .toast.ok { border-left-color: var(--ok); } .toast.err { border-left-color: var(--err); }
 @keyframes sobe { from { transform: translateY(8px); opacity: 0; } to { transform: none; opacity: 1; } }
@@ -163,66 +174,79 @@ input[type=checkbox] { width: 15px; height: 15px; accent-color: var(--acc-line);
 /* modal */
 .modal { position: fixed; inset: 0; background: rgba(10,14,20,.5); display: none; align-items: center; justify-content: center; z-index: 60; padding: 20px; }
 .modal.on { display: flex; }
-.modal-card { background: var(--surface); border: 1px solid var(--rim); border-radius: 16px; width: min(760px, 100%); max-height: 100%; display: flex; flex-direction: column; overflow: hidden; box-shadow: var(--shadow); }
+.modal-card { background: var(--surface); border: 1px solid var(--rim); border-radius: 4px; width: min(760px, 100%); max-height: 100%; display: flex; flex-direction: column; overflow: hidden; box-shadow: var(--shadow); }
 .modal-hd, .modal-pe { padding: 14px 18px; display: flex; align-items: center; gap: 10px; }
 .modal-hd { border-bottom: 1px solid var(--rim); }
 .modal-hd b { font-size: 15.5px; }
 .modal-pe { border-top: 1px solid var(--rim); }
 .modal-bd { padding: 16px 18px; overflow: auto; }
 .esp { flex: 1; }
+.so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 /* Início */
-.inicio { display: flex; flex-direction: column; gap: 22px; max-width: 1240px; }
-.inicio h2 { font-size: 16px; font-weight: 720; }
-.grupos { display: flex; flex-wrap: wrap; gap: 18px 16px; }
-.grupos > div { min-width: 0; }
-.grupos .cards { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
-.resumo { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; }
-.resumo .box { padding: 15px 17px; display: flex; gap: 12px; align-items: center; min-width: 0; }
-.resumo small { display: block; font-size: 12px; color: var(--sub); }
-.resumo b { display: block; font-size: 17px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.resumo .box > div { min-width: 0; }
-.ico-st { width: 38px; height: 38px; border-radius: 11px; background: var(--acc-tint); color: var(--acc-txt); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; margin-top: 10px; }
-.card { text-align: left; background: var(--surface); border: 1px solid var(--rim-card); border-radius: 16px; padding: 18px; display: flex; flex-direction: column; gap: 9px; color: var(--text);
-  transition: border-color .12s var(--ease), transform .12s var(--ease), box-shadow .12s var(--ease); position: relative; overflow: hidden; }
-.card::before { content: ''; position: absolute; left: 0; top: 0; right: 0; height: 3px; background: var(--cor, var(--acc)); opacity: .9; }
-.card:hover:not(:disabled) { border-color: var(--rim-field); transform: translateY(-1px); box-shadow: 0 6px 18px rgba(16,24,40,.07); }
-.card-nome { font-size: 16px; font-weight: 720; }
-.card-sub { font-size: 13px; color: var(--sub); }
-.card-tags { display: flex; flex-wrap: wrap; gap: 5px; }
-.card-pe { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--line); padding-top: 11px; margin-top: 2px; color: var(--sub); font-size: 13px; }
-.atalhos { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; margin-top: 10px; }
-.atalho { display: flex; align-items: center; gap: 12px; text-align: left; padding: 13px 14px; border: 1px solid var(--rim-card); border-radius: 12px; background: var(--surface); color: var(--text); }
-.atalho:hover { border-color: var(--rim-field); background: var(--soft); }
-.atalho b { display: block; font-size: 14px; } .atalho span span { font-size: 12.5px; color: var(--sub); }
+.inicio { max-width: 920px; margin: 0 auto; padding-top: clamp(8px, 5vh, 56px); display: flex; flex-direction: column; gap: 34px; }
+.balcao { background: var(--surface); border: 2px solid var(--tinta); border-radius: 6px; }
+.balcao-c { padding: 26px 28px 22px; }
+.balcao h2 { font-size: 27px; font-weight: 750; letter-spacing: -.02em; }
+.balcao-l { display: flex; margin-top: 16px; border: 2px solid var(--tinta); border-radius: 4px; overflow: hidden; }
+.balcao-l:focus-within { outline: 3px solid var(--acc); outline-offset: 1px; }
+.balcao-l input { flex: 1; min-width: 0; height: 62px; border: 0; outline: none; background: transparent; padding: 0 18px; font: 650 25px var(--mono); }
+.balcao-l input::placeholder { color: var(--sub); font: 400 18px var(--sans); }
+.balcao-l button { border: 0; background: var(--acc); color: var(--acc-ink); font-weight: 750; font-size: 17px; padding: 0 30px; }
+.balcao-l button:hover:not(:disabled) { background: var(--acc-h); }
+.balcao p { margin-top: 12px; color: var(--sub); font-size: 14px; line-height: 1.5; }
+.balcao-r { border-top: 2px dashed var(--tinta); padding: 16px 28px; }
+.lista-cli h2 { font-size: 16px; font-weight: 720; margin-bottom: 10px; }
+.cli-l { display: grid; grid-template-columns: 34px minmax(0, 1.1fr) minmax(0, 1.5fr) minmax(0, 1fr) 12px; align-items: center; gap: 14px; width: 100%; text-align: left; border: 0; border-top: 1px solid var(--rim-card); background: transparent; padding: 10px 6px; color: var(--text); }
+.cli-l:last-child { border-bottom: 1px solid var(--rim-card); }
+.cli-l:hover:not(:disabled) { background: var(--surface); }
+.cli-l b { font-size: 15px; } .cli-l span.muted { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* clientes da mesma leva e pedidos que ninguém atende */
+.leva { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.leva button { display: inline-flex; align-items: center; gap: 9px; height: 38px; padding: 0 13px; border: 1px solid var(--rim-field); border-radius: 3px; background: var(--surface); }
+.leva button span { font: 600 12.5px var(--mono); color: var(--sub); }
+.leva button.on { border: 2px solid var(--tinta); font-weight: 700; }
+.leva button.ok span { color: var(--ok-txt); }
+.semmod { display: flex; flex-direction: column; gap: 10px; }
+.semmod > div { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.semmod .inp { width: auto; min-width: 190px; }
 
 /* Expedição */
-.exp { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 18px; align-items: start; }
+.exp { display: grid; grid-template-columns: 238px minmax(0, 1fr); gap: 20px; align-items: start; }
 .exp-main, .exp-lat { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
-.exp-resumo { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-.exp-resumo .box { padding: 13px 15px; } .exp-resumo small { font-size: 12px; color: var(--sub); } .exp-resumo b { display: block; font-size: 21px; margin-top: 3px; }
+.exp-lat { gap: 20px; }
+.exp-lat > section { border: 0; background: none; padding: 0; }
+.exp-lat > section + section { border-top: 1px solid var(--rim-field); border-radius: 0; padding-top: 16px; }
+/* a ficha do pedido imita uma etiqueta: moldura preta, número grande e picote entre as partes */
+.ficha { background: var(--surface); border: 2px solid var(--tinta); border-radius: 6px; }
+.ficha > * { padding: 16px 20px; }
+.ficha > * + * { border-top: 2px dashed var(--tinta); }
+.exp-resumo { display: flex; flex-wrap: wrap; gap: 8px 38px; }
+.exp-resumo small { font-size: 12.5px; color: var(--sub); } .exp-resumo b { display: block; font: 700 21px var(--mono); margin-top: 2px; }
 .hd-tab { padding: 12px 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; }
 .hd-tab .nota { font-size: 13px; flex: 1 1 0; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--sub); }
-.tab-vol { max-height: calc(100vh - 470px); min-height: 180px; }
+.tab-vol { max-height: max(260px, calc(100vh - 520px)); }
 .tab-itens { max-height: 260px; }
 #exp-vol td, #repo-vol td { font-weight: 600; }
 #exp-vol td.cores, #repo-vol td.cores { white-space: normal; }
 .acoes-exp { display: flex; flex-wrap: wrap; gap: 8px; }
 .acoes-exp .btn.grande:first-child { flex: 1 1 260px; }
 .ped-tit { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
-.ped-tit b { font-size: 19px; }
+.ped-tit { align-items: center; } .ped-tit b { font: 750 34px/1.1 var(--mono); letter-spacing: -.02em; }
+.ped-tit .tag { font-size: 13px; padding: 4px 10px; }
 .st-tit { font-size: 20px; font-weight: 720; margin: 6px 0 2px; }
 .st-tit.vazio { color: var(--sub); font-weight: 600; font-size: 17px; }
 .st-sub { font-size: 13.5px; color: var(--sub); }
 .st-ok { font-size: 13px; color: var(--ok-txt); margin-top: 8px; font-weight: 600; }
-.fila-it { display: flex; align-items: center; gap: 10px; padding: 9px 11px; border-radius: 9px; font-size: 13.5px; border: 1px solid var(--rim-card); width: 100%; background: var(--surface); text-align: left; }
-.fila-it + .fila-it { margin-top: 6px; }
-.fila-it.on { background: var(--acc-tint); border-color: transparent; } .fila-it.on b { color: var(--acc-txt); }
+.fila-it { display: flex; align-items: center; gap: 10px; padding: 10px 11px; font-size: 14px; border: 1px solid var(--rim-card); border-radius: 3px; width: 100%; background: var(--surface); text-align: left; color: var(--text); }
+.fila-it b { font-family: var(--mono); }
+.fila-it + .fila-it { border-top-style: dashed; margin-top: -1px; }
+.fila-it.on { background: var(--acc); color: var(--acc-ink); border-color: var(--acc-line); } .fila-it.on span { color: var(--acc-ink); }
 .fila-it i { width: 8px; height: 8px; border-radius: 50%; background: var(--rim-field); flex-shrink: 0; }
-.fila-it.ok i { background: var(--ok); } .fila-it.on i { background: var(--acc); } .fila-it.blq i { background: var(--err); }
+.fila-it.ok i { background: var(--ok); } .fila-it.on i { background: var(--acc-ink); } .fila-it.blq i { background: var(--err); }
 .fila-it span { margin-left: auto; font-size: 12px; color: var(--sub); }
-.fora { border-color: var(--warn-rim); background: var(--warn-bg); }
+.box.fora { border-color: var(--warn-rim); background: var(--warn-bg); }
 .fora .rot { color: var(--warn-txt); }
 .fora table.t th { background: transparent; box-shadow: inset 0 -1px 0 var(--warn-rim); color: var(--warn-txt); }
 .fora table.t td { border-top-color: var(--warn-rim); font-weight: 600; }
@@ -231,7 +255,7 @@ input[type=checkbox] { width: 15px; height: 15px; accent-color: var(--acc-line);
 /* Reposição */
 .repo { display: grid; grid-template-columns: minmax(290px, 350px) minmax(0, 1fr); gap: 18px; height: 100%; min-height: 0; }
 .repo-col { display: flex; flex-direction: column; gap: 14px; min-height: 0; min-width: 0; }
-.repo-lista { flex: 1; min-height: 0; overflow: auto; border: 1px solid var(--rim-card); border-radius: 12px; }
+.repo-lista { flex: 1; min-height: 0; overflow: auto; border: 1px solid var(--rim-card); border-radius: 4px; }
 .repo-hd { padding: 15px 18px; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
 .repo-hd .titulo { flex: 1 1 200px; min-width: 0; }
 .repo-hd .titulo b { display: block; font-size: 19px; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -250,12 +274,12 @@ input[type=checkbox] { width: 15px; height: 15px; accent-color: var(--acc-line);
 .avu { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 18px; align-items: start; }
 .avu-main, .avu-lat { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 .abas { display: flex; gap: 8px; flex-wrap: wrap; }
-.abas button { height: 36px; padding: 0 14px; border-radius: 10px; font-size: 13.5px; font-weight: 600; color: var(--text); border: 1px solid var(--rim-field); background: var(--surface); }
+.abas button { height: 36px; padding: 0 14px; border-radius: 4px; font-size: 13.5px; font-weight: 600; color: var(--text); border: 1px solid var(--rim-field); background: var(--surface); }
 .abas button.on { border-color: var(--acc-line); background: var(--acc-tint); color: var(--acc-txt); }
 #avu-tab td .inp { height: 34px; }
-.prev { width: 100%; border: 1px solid var(--rim); border-radius: 10px; background: #fff; display: block; }
+.prev { width: 100%; border: 1px solid var(--rim); border-radius: 4px; background: #fff; display: block; }
 .nm-ops { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-.nm-ops button { height: 44px; border: 1px solid var(--rim-field); border-radius: 12px; background: var(--surface); font-weight: 600; color: var(--text); }
+.nm-ops button { height: 44px; border: 1px solid var(--rim-field); border-radius: 4px; background: var(--surface); font-weight: 600; color: var(--text); }
 .nm-ops button.on { border-color: var(--acc-line); background: var(--acc-tint); color: var(--acc-txt); }
 .nm-grid { display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 16px; margin-top: 14px; }
 .var-l { display: grid; grid-template-columns: 1fr 160px; gap: 8px; align-items: center; margin-top: 6px; font-size: 13px; }
@@ -266,26 +290,26 @@ input[type=checkbox] { width: 15px; height: 15px; accent-color: var(--acc-line);
 .ajuda .box h3 { font-size: 15px; margin-bottom: 8px; display: flex; gap: 8px; align-items: center; }
 .ajuda .box p, .ajuda .box li { font-size: 13.5px; line-height: 1.6; color: var(--text2); }
 .ajuda .box ul { padding-left: 18px; margin-top: 6px; }
-kbd { font: 11.5px var(--mono); border: 1px solid var(--rim-field); border-bottom-width: 2px; border-radius: 5px; padding: 0 5px; background: var(--soft); }
+kbd { font: 11.5px var(--mono); border: 1px solid var(--rim-field); border-bottom-width: 2px; border-radius: 3px; padding: 0 5px; background: var(--soft); }
 
 /* ── Editor de layout ───────────────────────────────────────────────── */
-#v-layouts .corpo { padding: 14px 18px 16px; overflow: hidden; display: flex; flex-direction: column; }
+#v-layouts .corpo { padding: 14px 24px 16px; overflow: hidden; display: flex; flex-direction: column; }
 .ed { flex: 1; min-height: 0; display: grid; grid-template-columns: 200px minmax(0, 1fr) 262px; gap: 14px; outline: none; }
 .ed-e { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
 .ed-e > .box:first-child { padding: 12px; }
 .ins-grade { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
-.ins { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 4px; border: 1px solid var(--rim); background: var(--surface); border-radius: 10px; font-size: 11.5px; color: var(--text2); }
+.ins { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 4px; border: 1px solid var(--rim); background: var(--surface); border-radius: 4px; font-size: 11.5px; color: var(--text2); }
 .ins:hover { background: var(--soft); border-color: var(--rim-field); }
 .ed-lista { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 10px 6px 6px; }
 .ed-lista .itens { flex: 1; min-height: 0; overflow: auto; }
-.obj { display: flex; align-items: center; gap: 8px; width: 100%; border: 0; background: transparent; padding: 6px 8px; border-radius: 8px; text-align: left; color: var(--text2); font-size: 12.5px; }
+.obj { display: flex; align-items: center; gap: 8px; width: 100%; border: 0; background: transparent; padding: 6px 8px; border-radius: 3px; text-align: left; color: var(--text2); font-size: 12.5px; }
 .obj:hover { background: var(--soft); }
 .obj.on { background: var(--acc-tint); color: var(--acc-txt); font-weight: 650; }
-.obj i { width: 20px; height: 20px; border-radius: 5px; display: flex; align-items: center; justify-content: center; font-style: normal; font-size: 11px; font-weight: 700; flex-shrink: 0; color: #fff; }
+.obj i { width: 20px; height: 20px; border-radius: 3px; display: flex; align-items: center; justify-content: center; font-style: normal; font-size: 11px; font-weight: 700; flex-shrink: 0; color: #fff; }
 .obj span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ed-c { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; }
 .ferr { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: 7px 8px; border-bottom: 1px solid var(--rim); }
-.tb { height: 32px; min-width: 28px; padding: 0 5px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex-shrink: 0; border-radius: 8px; border: 1px solid transparent; background: transparent; color: var(--text2); font-size: 12px; font-weight: 600; }
+.tb { height: 32px; min-width: 28px; padding: 0 5px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex-shrink: 0; border-radius: 3px; border: 1px solid transparent; background: transparent; color: var(--text2); font-size: 12px; font-weight: 600; }
 .tb:hover:not(:disabled) { background: var(--soft); border-color: var(--rim); }
 .tb.on { border-color: var(--acc-line); background: var(--acc-tint); color: var(--acc-txt); }
 .tb:disabled { opacity: .35; cursor: default; }
@@ -298,25 +322,34 @@ kbd { font: 11.5px var(--mono); border: 1px solid var(--rim-field); border-botto
 .ed-d { min-height: 0; overflow-y: auto; padding: 14px; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 10px; }
 .p-tit { width: 100%; } .p-tit small { display: block; font-size: 11px; color: var(--sub); }
 .p-tit b { display: block; font-size: 15px; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.p-sec { width: 100%; font-size: 11.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--sub); margin-top: 4px; padding-top: 12px; border-top: 1px solid var(--rim); }
+.p-sec { width: 100%; font-size: 13px; font-weight: 700; margin-top: 4px; padding-top: 12px; border-top: 1px solid var(--rim); }
 .p-dica { width: 100%; font-size: 12px; color: var(--sub); line-height: 1.5; }
 .tf { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1 1 100px; }
 .tf.w100 { flex-basis: 100%; }
 .tf > span { font-size: 12px; font-weight: 550; color: var(--text2); }
-.ctl { height: 32px; border: 1px solid var(--rim-field); border-radius: 8px; padding: 0 8px; background: var(--surface); color: var(--text); font-size: 13px; min-width: 0; width: 100%; }
+.ctl { height: 32px; border: 1px solid var(--rim-field); border-radius: 3px; padding: 0 8px; background: var(--surface); color: var(--text); font-size: 13px; min-width: 0; width: 100%; }
 .ctl:focus { border-color: var(--acc-line); outline: none; }
 .chk { display: flex; align-items: center; gap: 8px; font-size: 13px; flex-basis: 100%; cursor: pointer; }
 .campos-lista { width: 100%; display: flex; flex-direction: column; gap: 2px; }
-.campos-lista button { display: flex; justify-content: space-between; gap: 8px; border: 0; background: transparent; padding: 5px 6px; border-radius: 6px; text-align: left; font-size: 12.5px; color: var(--text2); }
+.campos-lista button { display: flex; justify-content: space-between; gap: 8px; border: 0; background: transparent; padding: 5px 6px; border-radius: 3px; text-align: left; font-size: 12.5px; color: var(--text2); }
 .campos-lista button:hover { background: var(--soft); }
 .campos-lista button span:last-child { color: var(--sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 120px; }
 svg .alvo { cursor: move; }
 svg .selbox { fill: none; stroke: var(--acc-line); stroke-width: 1.5; stroke-dasharray: 5 4; pointer-events: none; vector-effect: non-scaling-stroke; }
 svg .alca { fill: #fff; stroke: var(--acc-line); stroke-width: 1.5; cursor: nwse-resize; vector-effect: non-scaling-stroke; }
-pre.zpl { font: 12px/1.55 var(--mono); background: var(--soft); border: 1px solid var(--rim); border-radius: 10px; padding: 12px; max-height: 56vh; overflow: auto; white-space: pre; }
+pre.zpl { font: 12px/1.55 var(--mono); background: var(--soft); border: 1px solid var(--rim); border-radius: 4px; padding: 12px; max-height: 56vh; overflow: auto; white-space: pre; }
 
+@media (max-width: 1240px) { .imp-lat span:last-child { display: none; } .barra { column-gap: 12px; } }
+@media (max-width: 980px) {
+  .exp { grid-template-columns: 1fr; }
+  .exp-lat { order: 2; }
+  .busca-ped { order: 5; flex-basis: 100%; max-width: none; margin: 0 0 10px; }
+  .raiz[data-tela="inicio"] .busca-ped { display: none; }
+  .imp-lat { margin-left: auto; }
+  .nav > .nav-it, .mais-btn { padding: 0 9px; }
+}
 @media (max-width: 1180px) {
-  .exp, .avu { grid-template-columns: 1fr; }
+  .avu { grid-template-columns: 1fr; }
   .ed { grid-template-columns: 190px minmax(0, 1fr) 250px; }
   .est { grid-template-columns: 1fr; }
 }
@@ -324,77 +357,80 @@ pre.zpl { font: 12px/1.55 var(--mono); background: var(--soft); border: 1px soli
 </head>
 <body>
 <div class="raiz">
-  <aside class="lateral" aria-label="Menu">
-    <div class="marca">
-      <svg width="34" height="34" viewBox="0 0 32 32" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="8" fill="var(--acc)"/><g fill="none" stroke="#111" stroke-linecap="round"><path d="M8.5 8.5h15M8.5 23.5h15" stroke-width="2.6"/><path d="M11 12.5h10M11 16h10M11 19.5h10" stroke-width="1.8" opacity=".85"/></g></svg>
-      <div><b>Spool</b><small>Expedição e etiquetas</small></div>
-    </div>
-    <nav class="nav" id="nav">
+  <header class="barra">
+    <button class="marca" onclick="ir('inicio')" aria-label="Spool, ir para o início"><svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="8" fill="var(--acc)"/><g fill="none" stroke="#111" stroke-linecap="round"><path d="M8.5 8.5h15M8.5 23.5h15" stroke-width="2.6"/><path d="M11 12.5h10M11 16h10M11 19.5h10" stroke-width="1.8" opacity=".85"/></g></svg><b>Spool</b></button>
+    <nav class="nav" id="nav" aria-label="Telas">
       <button class="nav-it on" data-f="inicio" onclick="ir('inicio')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Início</button>
       <button class="nav-it" data-f="expedicao" onclick="ir('expedicao')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg>Expedição</button>
       <button class="nav-it" data-f="reposicao" onclick="ir('reposicao')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>Reposição</button>
       <button class="nav-it" data-f="estoque" onclick="ir('estoque')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg>Estoque</button>
       <button class="nav-it" data-f="layouts" onclick="ir('layouts')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h10M7 13h10M7 17h6"/></svg>Layouts</button>
-      <div class="nav-g">Ferramentas</div>
-      <button class="nav-it" data-f="avulsa" onclick="ir('avulsa')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12l-8 8-9-9V3h8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>Etiqueta avulsa</button>
-      <button class="nav-it" data-f="ajuda" onclick="ir('ajuda')" style="margin-top:8px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14"/><path d="M12 17h.01"/></svg>Ajuda</button>
-    </nav>
-    <div class="lat-pe">
-      <div><div class="rot-p">Impressora</div><div class="imp-lat" title=""><span class="dot off" id="imp-dot"></span><span id="imp-nome">—</span></div></div>
-      <div class="seg" role="group" aria-label="Tema">
-        <button id="tema-light" aria-pressed="true" onclick="definirTema('light')">Claro</button>
-        <button id="tema-dark" aria-pressed="false" onclick="definirTema('dark')">Escuro</button>
+      <div class="mais">
+        <button class="nav-it mais-btn" id="mais-btn" aria-expanded="false" aria-controls="mais-menu" onclick="maisAlternar()">Mais<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+        <div class="mais-menu" id="mais-menu">
+          <button class="nav-it" data-f="avulsa" onclick="ir('avulsa')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12l-8 8-9-9V3h8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>Etiqueta avulsa</button>
+          <button class="nav-it" data-f="ajuda" onclick="ir('ajuda')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14"/><path d="M12 17h.01"/></svg>Ajuda</button>
+          <div class="lat-pe">
+            <div class="seg" role="group" aria-label="Tema">
+              <button id="tema-light" aria-pressed="true" onclick="definirTema('light')">Claro</button>
+              <button id="tema-dark" aria-pressed="false" onclick="definirTema('dark')">Escuro</button>
+            </div>
+            <div class="rodape">Versão aberta · AGPL-3.0<br><span id="versao"></span></div>
+          </div>
+        </div>
       </div>
-      <div class="rodape">Versão aberta · AGPL-3.0<br><span id="versao"></span></div>
-    </div>
-  </aside>
+    </nav>
+    <form class="busca-ped" onsubmit="event.preventDefault();pedAbrir('ped-inp')"><input id="ped-inp" autocomplete="off" spellcheck="false" aria-label="Número do pedido" placeholder="Digite ou bipe o pedido (F2)"><button>Abrir</button></form>
+    <div class="imp-lat" title=""><span class="dot off" id="imp-dot"></span><span id="imp-nome">—</span></div>
+  </header>
 
   <main class="principal">
     <!-- INÍCIO -->
     <section class="view on" id="v-inicio">
-      <header class="topo"><div><h1>Início</h1><p id="ini-sub">Carregando…</p></div><div class="acoes"><button class="btn sm" onclick="ajudaAlternar('inicio')">? Ajuda</button></div></header>
       <div class="corpo"><div id="aj-inicio"></div><div class="inicio" id="ini-corpo"><div class="muted">Carregando…</div></div></div>
     </section>
 
     <!-- EXPEDIÇÃO -->
     <section class="view" id="v-expedicao">
-      <header class="topo"><div class="cli" data-f="expedicao"></div><div><h1>Expedição</h1><p>Buscar pedidos, conferir volumes e imprimir as etiquetas</p></div>
-        <div class="acoes"><button class="btn sm" onclick="ajudaAlternar('expedicao')">? Ajuda</button></div></header>
+      <header class="topo"><div class="cli" data-f="expedicao"></div><h1 class="so-leitor">Expedição</h1><div class="leva" id="exp-leva" hidden></div>
+        <div class="acoes"><button class="btn sm" id="exp-btn-plan" onclick="expAlternarPlanilha()">Carregar planilha</button><button class="btn sm" onclick="ajudaAlternar('expedicao')">? Ajuda</button></div></header>
       <div class="corpo"><div id="aj-expedicao"></div>
         <div class="exp">
+          <aside class="exp-lat">
+            <section class="box pad" id="exp-status"></section>
+            <section class="box pad" id="exp-fila" hidden></section>
+            <section class="box pad"><div class="rot-l"><span class="rot">Registro</span><button class="lnk cinza" onclick="expLimparLog()">Limpar</button></div><div class="log" id="exp-log"></div></section>
+          </aside>
           <div class="exp-main">
-            <section class="box pad" id="exp-entrada"></section>
+            <section class="box pad" id="exp-entrada" hidden></section>
+            <section class="box pad fora" id="exp-sem" hidden></section>
             <section class="box pad fora" id="exp-fora" hidden></section>
             <div id="exp-nao" hidden></div>
-            <section class="box pad" id="exp-ped" hidden>
+            <section class="ficha" id="exp-ped" hidden>
               <div id="exp-ped-tit"></div>
-              <div class="acoes-exp" style="margin-top:14px">
-                <button class="btn pri grande" id="exp-btn-todos" onclick="expImprimir(false)" disabled>Imprimir etiquetas</button>
-                <button class="btn grande" id="exp-btn-marc" onclick="expImprimir(true)" disabled>Imprimir marcados</button>
-                <button class="btn grande" id="exp-btn-rom" onclick="expRomaneio()" disabled>Romaneio</button>
-                <button class="btn grande" id="exp-btn-proc" onclick="expReprocessar()" disabled title="Consulta o banco de novo">Processar de novo</button>
+              <div class="exp-resumo" id="exp-resumo" hidden></div>
+              <div>
+                <div class="acoes-exp">
+                  <button class="btn pri grande" id="exp-btn-todos" onclick="expImprimir(false)" disabled>Imprimir etiquetas</button>
+                  <button class="btn grande" id="exp-btn-marc" onclick="expImprimir(true)" disabled>Imprimir marcados</button>
+                  <button class="btn grande" id="exp-btn-rom" onclick="expRomaneio()" disabled>Romaneio</button>
+                </div>
+                <div class="linha" style="margin-top:12px;gap:18px"><button class="lnk cinza" id="exp-btn-proc" onclick="expReprocessar()" disabled title="Consulta o banco de novo">Processar de novo</button><button class="lnk cinza" onclick="abrirSaida('exp-msg')" title="Romaneios e arquivos .zpl">Abrir pasta de saída</button></div>
               </div>
-              <div style="margin-top:10px"><button class="lnk cinza" onclick="abrirSaida('exp-msg')" title="Romaneios e arquivos .zpl">Abrir pasta de saída</button></div>
             </section>
-            <div class="exp-resumo" id="exp-resumo" hidden></div>
-            <section class="box" id="exp-itens-box" hidden>
-              <div class="hd-tab"><span class="rot">Itens do pedido</span><span class="esp"></span><button class="lnk" onclick="expItens()" id="exp-itens-btn">Mostrar</button></div>
-              <div class="tab-rol tab-itens" id="exp-itens-rol" hidden><table class="t"><thead><tr><th>Referência</th><th>Descrição</th><th>Cor</th><th>Tam.</th><th>EAN</th><th class="r">Pedido</th><th class="r">A entregar</th></tr></thead><tbody id="exp-itens"></tbody></table></div>
-            </section>
+            <section id="exp-avisos-box" aria-label="Conferência" hidden><div id="exp-avisos"></div></section>
+            <div class="msg" id="exp-msg" role="status"></div>
             <section class="box" id="exp-vol-box">
               <div class="hd-tab"><span class="rot">Volumes</span><span class="nota" id="exp-nota"></span>
                 <input class="inp" id="exp-busca" placeholder="Pesquisar volume, referência ou cor" oninput="expRenderVolumes()" style="height:36px;width:250px">
               </div>
               <div class="tab-rol tab-vol"><table class="t"><thead id="exp-vol-hd"></thead><tbody id="exp-vol"></tbody></table></div>
             </section>
-            <div class="msg" id="exp-msg"></div>
+            <section class="box" id="exp-itens-box" hidden>
+              <div class="hd-tab"><span class="rot">Itens do pedido</span><span class="esp"></span><button class="lnk" onclick="expItens()" id="exp-itens-btn">Mostrar</button></div>
+              <div class="tab-rol tab-itens" id="exp-itens-rol" hidden><table class="t"><thead><tr><th>Referência</th><th>Descrição</th><th>Cor</th><th>Tam.</th><th>EAN</th><th class="r">Pedido</th><th class="r">A entregar</th></tr></thead><tbody id="exp-itens"></tbody></table></div>
+            </section>
           </div>
-          <aside class="exp-lat">
-            <section class="box pad" id="exp-status"></section>
-            <section class="box pad" id="exp-fila" hidden></section>
-            <section class="box pad" id="exp-avisos-box" hidden><div class="rot-l"><span class="rot">Conferência</span></div><div id="exp-avisos"></div></section>
-            <section class="box pad"><div class="rot-l"><span class="rot">Registro</span><button class="lnk cinza" onclick="expLimparLog()">Limpar</button></div><div class="log" id="exp-log"></div></section>
-          </aside>
         </div>
       </div>
     </section>
@@ -653,7 +689,7 @@ function renderCli(f) {
   const box = document.querySelector(`.cli[data-f="${f}"]`); if (!box) return;
   const m = infoCli(f, S.cli[f]);
   box.innerHTML = `<button class="cli-btn" aria-haspopup="listbox" aria-expanded="false" onclick="cliAbrir('${f}')">${icoMod(m)}
-    <span><small>${f === 'layouts' && m && m.modelo ? 'Modelo' : 'Cliente'}</small><b>${esc(m ? m.label : 'Nenhum cliente')}</b></span>
+    <span><small>${f === 'layouts' && m && m.modelo ? 'Modelo' : f === 'expedicao' && m && eSt(m.id).auto ? 'Cliente identificado pelo pedido' : 'Cliente'}</small><b>${esc(m ? m.label : 'Nenhum cliente')}</b></span>
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
     <div class="cli-menu" role="listbox" aria-label="Escolher cliente"></div>`;
 }
@@ -670,11 +706,21 @@ function cliFechar() {
   document.querySelectorAll('.cli-menu.on').forEach(m => m.classList.remove('on'));
   document.querySelectorAll('.cli-btn').forEach(b => b.setAttribute('aria-expanded', 'false'));
 }
-document.addEventListener('click', (e) => { if (!e.target.closest('.cli')) cliFechar(); });
+document.addEventListener('click', (e) => { if (!e.target.closest('.cli')) cliFechar(); if (!e.target.closest('.mais')) maisAlternar(false); });
+function maisAlternar(on) {
+  const m = $('#mais-menu'), abre = on === undefined ? !m.classList.contains('on') : on;
+  m.classList.toggle('on', abre); $('#mais-btn').setAttribute('aria-expanded', String(abre));
+}
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') { maisAlternar(false); cliFechar(); }
+  if (e.key !== 'F2' || document.querySelector('.modal.on')) return;
+  e.preventDefault(); pedFocar();
+});
 // cliques com dados (pedido, referência, id): data-clique + data-*; o valor nunca vira código JS
 const CLIQUES = {
   cli: (d) => cliEscolher(d.f, d.id),
   cliente: (d) => abrirCliente(d.id),
+  leva: (d) => levaAbrir(d.id),
   pedido: (d) => expProcessar(d.pedido),
   repo: (d) => repoAbrir(d.pedido),
   lotes: (d) => estLotes(d.ref),
@@ -717,7 +763,9 @@ function ir(f, params) {
   S.funcao = f;
   document.querySelectorAll('#nav .nav-it').forEach(b => b.classList.toggle('on', b.dataset.f === f));
   document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.id === 'v-' + f));
-  cliFechar();
+  $('.raiz').dataset.tela = f;
+  $('#mais-btn').classList.toggle('dentro', !!document.querySelector('#mais-menu .nav-it.on'));
+  cliFechar(); maisAlternar(false);
   const alvo = '#' + f;
   if (location.hash.split('?')[0] !== alvo) history.replaceState(null, '', alvo);
   if (['expedicao', 'reposicao', 'layouts'].includes(f)) {
@@ -741,7 +789,7 @@ window.addEventListener('hashchange', () => { const h = lerHash(); if (h.f !== S
 // ── carga inicial ────────────────────────────────────────────────────
 async function carregarInicio() {
   const r = await api('inicio');
-  if (!r.ok) { $('#ini-corpo').innerHTML = `<div class="aviso err">Não consegui iniciar: ${esc(r.erro)}</div>`; $('#ini-sub').textContent = 'Erro'; return false; }
+  if (!r.ok) { $('#ini-corpo').innerHTML = `<div class="aviso err">Não consegui iniciar: ${esc(r.erro)}</div>`; return false; }
   S.info = r; S.mods = {}; (r.modulos || []).forEach(m => { S.mods[m.id] = m; });
   S.modelos = r.modelos || [];
   const imp = r.impressora || {};
@@ -776,8 +824,8 @@ document.addEventListener('DOMContentLoaded', () => quandoPronto(iniciar));
 
 // ── ajuda ────────────────────────────────────────────────────────────
 const AJUDA = {
-  inicio: ['Início', 'Os cartões mostram cada cliente (módulo) agrupado pelo tipo. Clique num cartão para abrir a Expedição já com ele escolhido. No rodapé do menu fica a impressora ativa: no modo de demonstração as etiquetas viram arquivos .zpl na pasta de saída.'],
-  expedicao: ['Expedição', 'Escolha o cliente no topo e digite um ou vários pedidos (separados por espaço ou vírgula) ou carregue uma planilha. O Spool separa os pedidos de outro cliente numa faixa laranja, monta os volumes e confere bloqueios (sem EAN, outro cliente, sem saldo). Bloqueio em vermelho impede a impressão. Imprima tudo ou marque volumes; o romaneio sai em PDF (ou HTML).'],
+  inicio: ['Início', 'Digite ou bipe o número do pedido: o Spool descobre de qual cliente ele é e abre a Expedição pronta. A mesma caixa fica no alto das outras telas (tecla F2). A lista de clientes serve para abrir um deles sem ter o pedido em mãos. No alto, à direita, fica a impressora ativa: no modo de demonstração as etiquetas viram arquivos .zpl na pasta de saída.'],
+  expedicao: ['Expedição', 'Digite um ou vários pedidos (separados por espaço ou vírgula) na caixa do alto: o cliente é identificado pelo número. Se a leva tiver pedidos de vários clientes, cada um ganha o seu botão, com a própria fila. Para planilha, escolha o cliente e use "Carregar planilha". O Spool monta os volumes e confere bloqueios (sem EAN, outro cliente, sem saldo). Bloqueio em vermelho impede a impressão. Imprima tudo ou marque volumes; o romaneio sai em PDF (ou HTML).'],
   reposicao: ['Reposição', 'Tudo o que foi impresso fica no histórico, por pedido, com versões (nova versão quando os volumes mudam) e eventos (quando, onde e o quê). Escolha o pedido, marque os volumes e clique em Reimprimir: usa o layout atual e não precisa do banco. "Buscar em todos os clientes" procura o número em todos os históricos.'],
   estoque: ['Estoque', 'Busque pela referência ou por parte da descrição. A lista mostra o saldo total; clique numa referência para ver lotes, validade (vencidos em vermelho, perto de vencer em laranja) e endereço no armazém.'],
   layouts: ['Layouts', 'Editor visual da etiqueta. Insira objetos à esquerda, arraste no desenho e ajuste as propriedades à direita. Campos (entre chaves) recebem os dados do pedido; a prévia usa uma amostra. Atalhos: setas movem (Shift = 10), Delete apaga, Ctrl+Z/Ctrl+Y desfazem/refazem, Ctrl+D duplica, Ctrl+S salva. "Ver ZPL" mostra o código que vai para a impressora; "Restaurar padrão" volta ao layout do módulo (o editado fica guardado).'],
@@ -807,33 +855,84 @@ const ICO_P = { imp: 'M6 9V3h12v6M3 9h18v8H3zM6 14h12v7H6z', cli: 'M12 12a4 4 0 
 const ic = (d, s = 20) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
 function renderInicio() {
   const r = S.info; if (!r) return;
-  const e = r.empresa || {};
-  $('#ini-sub').textContent = (e.nome ? `${e.nome}${e.cidade ? ' · ' + e.cidade + (e.uf ? '/' + e.uf : '') : ''} · ` : '') + 'escolha um cliente para abrir a Expedição';
-  const mods = Object.values(S.mods);
-  const imp = r.impressora || {};
-  let h = `<div class="resumo">
-    <div class="box"><span class="ico-st">${ic(ICO_P.imp)}</span><div><small>Impressora ativa${imp.tipo === 'arquivo' ? ' · demonstração' : ''}</small><b title="${esc(imp.nome)}">${esc(imp.tipo === 'arquivo' ? 'Arquivo .zpl' : imp.nome || '—')}</b></div></div>
-    <div class="box"><span class="ico-st">${ic(ICO_P.cli)}</span><div><small>Clientes</small><b>${mods.length} módulo${mods.length === 1 ? '' : 's'}</b></div></div>
-    <div class="box"><span class="ico-st">${ic(ICO_P.mod)}</span><div><small>Modelos avulsos</small><b>${S.modelos.length}</b></div></div>
-    <div class="box"><span class="ico-st">${ic(ICO_P.lay)}</span><div><small>Motor ZPL</small><b>${Object.keys(r.simbologias || {}).length} simbologias</b></div></div>
-  </div>`;
-  if (Object.keys(r.erros_modulos || {}).length) h += Object.entries(r.erros_modulos).map(([id, e]) => `<div class="aviso">Módulo <b>${esc(id)}</b> ficou de fora: ${esc(e)}</div>`).join('');
-  h += '<div class="grupos">' + agrupar(mods).map(([g, ms]) => `<div style="flex:${ms.length} 1 ${ms.length * 256}px"><h2>${esc(g)}</h2><div class="cards">` + ms.map(m => {
-    const rec = m.recursos || {};
-    const tags = [MODOS[m.modo] || m.modo, m.copias > 1 ? `${m.copias} cópias` : '', rec.estoque ? 'Estoque' : ''].filter(Boolean);
-    return `<button class="card" style="--cor:${esc(corMod(m))}" ${m.disponivel ? `data-clique="cliente" data-id="${esc(m.id)}"` : 'disabled title="Módulo sem layout"'}>
-      ${icoMod(m, 'lg')}<span class="card-nome">${esc(m.label)}</span><span class="card-sub">${esc(m.sub)}</span>
-      <span class="card-tags">${tags.map(t => `<span class="tag">${esc(t)}</span>`).join('')}</span>
-      <span class="card-pe">${m.disponivel ? `<span>v${esc(m.version || '—')}</span>` : '<span class="tag warn">Indisponível</span>'}<span aria-hidden="true">Abrir →</span></span></button>`;
-  }).join('') + '</div></div>').join('') + '</div>';
-  h += `<div><h2>Atalhos</h2><div class="atalhos">
-    <button class="atalho" onclick="ir('reposicao')"><span class="ico-st">${ic(ICO_P.hist)}</span><span><b>Reposição</b><span>Reimprimir pelo histórico</span></span></button>
-    <button class="atalho" onclick="ir('estoque')"><span class="ico-st">${ic(ICO_P.est)}</span><span><b>Estoque</b><span>Saldo, lote e endereço</span></span></button>
-    <button class="atalho" onclick="ir('layouts')"><span class="ico-st">${ic(ICO_P.lay)}</span><span><b>Layouts</b><span>Editar a etiqueta</span></span></button>
-    <button class="atalho" onclick="ir('avulsa')"><span class="ico-st">${ic(ICO_P.mod)}</span><span><b>Etiqueta avulsa</b><span>Modelos e ZPL colado</span></span></button>
-  </div></div>`;
+  const antes = $('#ini-ped') ? $('#ini-ped').value : '';
+  let h = `<section class="balcao"><form class="balcao-c" onsubmit="event.preventDefault();pedAbrir('ini-ped')"><h2><label for="ini-ped">Qual pedido vai sair?</label></h2>
+      <div class="balcao-l"><input id="ini-ped" autocomplete="off" spellcheck="false" placeholder="Digite ou bipe o número"><button>Abrir</button></div>
+      <p>O cliente é identificado pelo número. Para vários pedidos, separe por espaço, mesmo que sejam de clientes diferentes.</p></form>
+      <div class="balcao-r" id="ini-res" role="status" hidden></div></section>`;
+  h += Object.entries(r.erros_modulos || {}).map(([id, e]) => `<div class="aviso">Módulo <b>${esc(id)}</b> ficou de fora: ${esc(e)}</div>`).join('');
+  h += '<section class="lista-cli"><h2>Abrir pelo cliente</h2>' + (agrupar(Object.values(S.mods)).map(([g, ms]) => ms.map(m =>
+    `<button class="cli-l" ${m.disponivel ? `data-clique="cliente" data-id="${esc(m.id)}"` : 'disabled title="Módulo sem layout"'}>${icoMod(m)}<b>${esc(m.label)}</b><span class="muted">${esc(g)}${m.sub ? ' · ' + esc(m.sub) : ''}</span>
+      <span class="muted">${m.disponivel ? esc([MODOS[m.modo] || m.modo, m.copias > 1 ? m.copias + ' cópias' : ''].filter(Boolean).join(' · ')) : 'Indisponível'}</span><span class="muted" aria-hidden="true">›</span></button>`).join('')).join('') || '<div class="muted">Nenhum módulo instalado.</div>') + '</section>';
   $('#ini-corpo').innerHTML = h;
+  $('#ini-ped').value = antes;
+  pedPendencias(); pedFocar();
 }
+
+// ── o pedido diz quem é o cliente ────────────────────────────────────
+// P.leva: clientes da última busca, na ordem digitada; P.sem: pedidos que nenhum módulo atende
+const P = { leva: [], sem: [], nao: [], ocupado: false };
+function pedFocar() { const i = $(S.funcao === 'inicio' ? '#ini-ped' : '#ped-inp'); if (i) { i.focus(); i.select(); } }
+function pedErro(t) {
+  const r = $('#ini-res');
+  if (S.funcao === 'inicio' && r) { r.hidden = false; r.innerHTML = `<div class="aviso err">${esc(t)}</div>`; } else toast(t, 'err');
+}
+const pedOcupado = () => Object.values(E).some(e => e.ocupado);
+async function pedAbrir(id) {
+  const inp = document.getElementById(id), txt = inp.value.trim();
+  if (!txt) { pedErro('Digite o número do pedido.'); return; }
+  if (P.ocupado) return;
+  if (pedOcupado()) { pedErro('Aguarde terminar o pedido atual.'); return; }
+  P.ocupado = true;
+  let r;
+  try { r = await api('exp_identificar', { pedidos: txt }); } finally { P.ocupado = false; }
+  if (!r.ok) { pedErro(r.erro || 'Erro ao buscar o pedido.'); inp.select(); return; }
+  if (pedOcupado()) { pedErro('Aguarde terminar o pedido atual e tente de novo.'); return; }
+  const grupos = r.grupos.filter(g => infoCli('expedicao', g.modulo));
+  if (!grupos.length && !r.sem_modulo.length) {
+    pedErro(r.nao_encontrados.length > 1 ? `Nenhum destes pedidos está no banco: ${r.nao_encontrados.join(', ')}.` : `O pedido ${r.nao_encontrados[0] || txt} não está no banco.`);
+    inp.select(); return;
+  }
+  P.leva = grupos.map(g => g.modulo); P.sem = r.sem_modulo; P.nao = r.nao_encontrados;
+  grupos.forEach(g => {
+    expNovaFila(eSt(g.modulo), { modo: 'banco', fila: g.fila, auto: true });
+    expLog(g.modulo, `Cliente identificado: ${g.fila.length} pedido(s) na fila`);
+  });
+  inp.value = '';
+  if (grupos.length) await levaAbrir(P.leva[0]); else if (S.funcao === 'expedicao') expRender(); else if (S.funcao === 'inicio') pedPendencias(); else ir('expedicao');
+  pedFocar();
+}
+function expNovaFila(e, novo) { return Object.assign(e, { fila: [], fora: [], nao: [], pedido: null, feitos: {}, bloq: {}, marc: new Set(), erro: '', impresso: false, auto: false }, novo); }
+async function levaAbrir(mid) {
+  S.cli.expedicao = mid; salvarCli(); msg('exp-msg', ''); ir('expedicao');
+  if (S.funcao !== 'expedicao') return;                // layout com alteração por salvar: quem decide é a pessoa
+  const e = eSt(mid), f = e.fila.find(x => !e.feitos[x.pedido] && !e.bloq[x.pedido]);
+  if (!e.pedido && f) await expProcessar(f.pedido);
+}
+function pedPendenciasHtml() {
+  const op = agrupar(clientesDe('expedicao')).map(([g, ms]) => `<optgroup label="${esc(g)}">${ms.map(m => `<option value="${esc(m.id)}">${esc(m.label)}</option>`).join('')}</optgroup>`).join('');
+  return (P.sem.length ? `<div class="semmod"><b>Nenhum módulo atende ${P.sem.length === 1 ? 'este pedido' : 'estes pedidos'}</b>` + P.sem.map((x, i) =>
+    `<div><b class="mono">${esc(x.pedido)}</b><span>${esc(x.cliente || 'cliente sem nome no banco')}</span>${x.dono ? `<span class="muted">é do módulo "${esc(x.dono)}", que não está disponível aqui</span>`
+      : `<select class="inp" aria-label="Cliente do pedido ${esc(x.pedido)}" id="sem-${i}">${op}</select><button class="btn" onclick="semAbrir(${i})">Abrir neste cliente</button>`}</div>`).join('') + '</div>' : '')
+    + (P.nao.length ? `<div class="aviso"${P.sem.length ? ' style="margin-top:12px"' : ''}>Não está no banco: <b>${P.nao.map(esc).join(', ')}</b></div>` : '');
+}
+function pedPendencias() { const r = $('#ini-res'); if (!r) return; const h = pedPendenciasHtml(); r.hidden = !h; r.innerHTML = h; }
+async function semAbrir(i) {
+  const x = P.sem[i], sel = document.getElementById('sem-' + i); if (!x || !sel || !sel.value) return;
+  if (pedOcupado()) { toast('Aguarde terminar o pedido atual.', 'err'); return; }
+  const mid = sel.value;
+  P.sem.splice(i, 1);
+  if (!P.leva.includes(mid)) { P.leva.push(mid); expNovaFila(eSt(mid), { modo: 'banco' }); }
+  const e = eSt(mid); e.fila.push(x);
+  expLog(mid, `${x.pedido}: cliente escolhido à mão`);
+  S.cli.expedicao = mid; salvarCli(); ir('expedicao');
+  await expProcessar(x.pedido);
+}
+document.addEventListener('paste', (ev) => {           // lista copiada em linhas: a quebra vira espaço, não some
+  const i = ev.target; if (!i || !['ped-inp', 'ini-ped'].includes(i.id)) return;
+  const t = ev.clipboardData.getData('text'); if (!/[\r\n\t]/.test(t)) return;
+  ev.preventDefault(); i.setRangeText(t.trim().replace(/\s+/g, ' '), i.selectionStart, i.selectionEnd, 'end');
+});
 function abrirCliente(id) { S.cli.expedicao = id; salvarCli(); ir('expedicao'); }
 
 // ═════════════════════════════════════════════════════════════════════
@@ -849,26 +948,28 @@ function expLimparLog() { eSt(S.cli.expedicao).log = []; expRender(); }
 
 async function expIniciar(params) {
   const mid = S.cli.expedicao;
-  if (!mid) { $('#exp-entrada').innerHTML = '<div class="muted">Nenhum cliente com impressão.</div>'; return; }
+  if (!mid) { $('#exp-entrada').hidden = false; $('#exp-entrada').innerHTML = '<div class="muted">Nenhum cliente com impressão.</div>'; return; }
   expRender();
   const ped = params && params.get('pedido');
   if (ped) { const e = eSt(mid); e.modo = 'banco'; e.entrada = ped; expRender(); await expBuscar(); }
 }
-function expModo(m) { eSt(S.cli.expedicao).modo = m; expRender(); }
+function expAlternarPlanilha() { const e = eSt(S.cli.expedicao); e.modo = e.modo === 'planilha' ? 'banco' : 'planilha'; expRender(); const i = $('#exp-arq'); if (i) i.focus(); }
 
 function expRender() {
   const mid = S.cli.expedicao; if (!mid) return;
   const m = S.mods[mid] || {}, e = eSt(mid), p = e.pedido;
   const temPlan = S.info && S.info.recursos && S.info.recursos.planilha;
-  $('#exp-entrada').innerHTML = `<div class="rot-l"><span class="rot">Entrada</span>
-      <div class="seg" role="group" aria-label="Origem dos pedidos"><button aria-pressed="${e.modo === 'banco'}" onclick="expModo('banco')">Pedidos do banco</button><button aria-pressed="${e.modo === 'planilha'}" onclick="expModo('planilha')">Planilha</button></div></div>` +
-    (e.modo === 'banco'
-      ? `<div class="linha"><input class="inp" id="exp-ped-inp" placeholder="Um ou vários pedidos (ex.: 100001 100002 100012)" value="${esc(e.entrada)}" oninput="eSt(S.cli.expedicao).entrada=this.value" onkeydown="if(event.key==='Enter')expBuscar()">
-         <button class="btn pri" onclick="expBuscar()" ${e.ocupado ? 'disabled' : ''}>Buscar</button></div>
-         <div class="dica">Separe por espaço, vírgula ou linha. Pedidos de outro cliente ficam separados antes de imprimir.</div>`
-      : `<div class="linha"><input class="inp" id="exp-arq" placeholder="Caminho da planilha (.xlsx, .xlsm ou .csv)" value="${esc(e.caminho)}" oninput="eSt(S.cli.expedicao).caminho=this.value" onkeydown="if(event.key==='Enter')expPlanilha()">
-         <button class="btn" onclick="expEscolher()">Escolher…</button><button class="btn pri" onclick="expPlanilha()" ${e.ocupado ? 'disabled' : ''}>Carregar</button></div>
-         <div class="dica">${temPlan ? 'Colunas iguais às da consulta de itens: PEDIDO, PEDIDO_CLIENTE, CLIENTE, REFERENCIA, DESCRICAO, COR, TAMANHO, EAN, QUANTIDADE.' : 'A leitura de planilha não está instalada nesta versão.'}</div>`);
+  const eb = $('#exp-entrada'); eb.hidden = e.modo !== 'planilha';
+  $('#exp-btn-plan').textContent = e.modo === 'planilha' ? 'Fechar planilha' : 'Carregar planilha';
+  if (e.modo === 'planilha') eb.innerHTML = `<div class="rot-l"><span class="rot">Planilha de ${esc(m.label || mid)}</span></div>
+      <div class="linha"><input class="inp" id="exp-arq" placeholder="Caminho da planilha (.xlsx, .xlsm ou .csv)" value="${esc(e.caminho)}" oninput="eSt(S.cli.expedicao).caminho=this.value" onkeydown="if(event.key==='Enter')expPlanilha()">
+      <button class="btn" onclick="expEscolher()">Escolher…</button><button class="btn pri" onclick="expPlanilha()" ${e.ocupado ? 'disabled' : ''}>Carregar</button></div>
+      <div class="dica">${temPlan ? 'Colunas iguais às da consulta de itens: PEDIDO, PEDIDO_CLIENTE, CLIENTE, REFERENCIA, DESCRICAO, COR, TAMANHO, EAN, QUANTIDADE.' : 'A leitura de planilha não está instalada nesta versão.'}</div>`;
+  // clientes da mesma leva
+  const lb = $('#exp-leva'); lb.hidden = P.leva.length < 2 || !P.leva.includes(mid);
+  lb.innerHTML = lb.hidden ? '' : P.leva.map(id => { const x = eSt(id), n = x.fila.filter(f => x.feitos[f.pedido]).length;
+    return `<button class="${id === mid ? 'on' : ''}${n === x.fila.length ? ' ok' : ''}" data-clique="leva" data-id="${esc(id)}" aria-pressed="${id === mid}">${esc((S.mods[id] || {}).label || id)}<span>${n}/${x.fila.length}</span></button>`; }).join('');
+  const sb = $('#exp-sem'), sh = pedPendenciasHtml(); sb.hidden = !sh; sb.innerHTML = sh;
   // pedidos de outro cliente
   const fb = $('#exp-fora');
   fb.hidden = !e.fora.length;
@@ -884,10 +985,10 @@ function expRender() {
   pb.hidden = rb.hidden = !p;
   if (p) {
     const info = [p.pedido_cliente, p.cliente].filter(Boolean).map(esc).join(' · ');
-    $('#exp-ped-tit').innerHTML = `<div class="ped-tit"><b>Pedido ${esc(p.pedido)}</b><span class="muted">${info}</span>${p.bloqueios.length ? '<span class="tag err">Bloqueado</span>' : (e.impresso ? '<span class="tag ok">Impresso</span>' : '<span class="tag acc">Pronto para imprimir</span>')}</div>`;
+    $('#exp-ped-tit').innerHTML = `<div class="ped-tit"><b>${esc(p.pedido)}</b><span class="muted">${info}</span>${p.bloqueios.length ? '<span class="tag err">Bloqueado</span>' : (e.impresso ? '<span class="tag ok">Impresso</span>' : '<span class="tag acc">Pronto para imprimir</span>')}</div>`;
     const tams = (p.tamanhos || []).join(' · ');
-    rb.innerHTML = `<div class="box"><small>Volumes</small><b>${p.volumes.length}</b></div><div class="box"><small>Peças</small><b>${fmtN(p.total_pecas)}</b></div>
-      <div class="box"><small>Itens</small><b>${p.itens.length}</b></div><div class="box"><small>${tams ? 'Tamanhos' : 'Cópias por etiqueta'}</small><b style="font-size:${tams ? 16 : 21}px">${esc(tams || m.copias || 1)}</b></div>`;
+    rb.innerHTML = [['Volumes', p.volumes.length], ['Peças', fmtN(p.total_pecas)], ['Itens', p.itens.length], tams ? ['Tamanhos', tams] : null, ['Cópias por volume', m.copias || 1]].filter(Boolean)
+      .map(([t, v]) => `<div><small>${t}</small><b>${esc(v)}</b></div>`).join('');
   }
   // itens
   $('#exp-itens-box').hidden = !p;
@@ -918,6 +1019,7 @@ function expRenderStatus() {
   fb.hidden = !e.fila.length;
   if (e.fila.length) {
     const prox = e.fila.find(f => !e.feitos[f.pedido] && (!p || f.pedido !== p.pedido));
+    const levaProx = e.fila.every(f => e.feitos[f.pedido] || e.bloq[f.pedido]) && P.leva.includes(mid) && P.leva.find(id => id !== mid && eSt(id).fila.some(f => !eSt(id).feitos[f.pedido] && !eSt(id).bloq[f.pedido]));
     fb.innerHTML = `<div class="rot-l"><span class="rot">Fila</span><span class="muted" style="font-size:12px">${e.fila.length} pedido${e.fila.length === 1 ? '' : 's'}</span></div>` +
       e.fila.map((f, i) => {
         const at = p && f.pedido === p.pedido, ok = e.feitos[f.pedido], bl = e.bloq[f.pedido];
@@ -925,6 +1027,7 @@ function expRenderStatus() {
           <span>${ok ? esc(ok) : at ? 'atual' : bl ? 'bloqueado' : esc(f.status || 'aguardando')}</span></button>`;
       }).join('') +
       (prox ? `<button class="btn bloco" style="margin-top:12px" data-clique="pedido" data-pedido="${esc(prox.pedido)}">Próximo: ${esc(prox.pedido)}</button>` : '') +
+      (levaProx ? `<button class="btn bloco pri" style="margin-top:12px" data-clique="leva" data-id="${esc(levaProx)}">Próximo cliente: ${esc((S.mods[levaProx] || {}).label || levaProx)}</button>` : '') +
       `<button class="lnk cinza" style="margin-top:12px" onclick="expLimparFila()">Limpar fila</button>`;
   }
   // conferência
@@ -941,7 +1044,7 @@ function expRenderVolumes() {
   $('#exp-vol-hd').innerHTML = `<tr><th class="c"><input type="checkbox" id="exp-todos" aria-label="Marcar todos os visíveis" onclick="expMarcarTodos(this.checked)"></th><th>Vol.</th><th>Referência</th><th>Descrição</th><th>${grade ? 'Cores' : 'Itens'}</th><th class="r">${grade ? 'Peças' : 'Unid.'}</th><th></th></tr>`;
   $('#exp-nota').textContent = p ? `${p.volumes.length} volume${p.volumes.length === 1 ? '' : 's'} · ${S.mods[mid] && S.mods[mid].copias > 1 ? S.mods[mid].copias + ' cópias por volume' : '1 cópia por volume'}` : '';
   const corpo = $('#exp-vol');
-  if (!p) { corpo.innerHTML = `<tr><td colspan="7" class="vazio">${e.fila.length ? 'Escolha um pedido da fila.' : 'Digite os pedidos e clique em Buscar.'}</td></tr>`; return; }
+  if (!p) { corpo.innerHTML = `<tr><td colspan="7" class="vazio">${e.fila.length ? 'Escolha um pedido da fila.' : 'Digite ou bipe um pedido na caixa do alto.'}</td></tr>`; return; }
   const termos = norm($('#exp-busca').value).split(/\s+/).filter(Boolean);
   const vis = p.volumes.filter(v => { const t = norm([v.vol, (v.extra || {}).referencia, (v.extra || {}).descricao, ...(v.grade || []).map(g => (g.cor || '') + ' ' + (g.referencia || ''))].join(' ')); return termos.every(x => t.includes(x)); });
   corpo.innerHTML = vis.map(v => `<tr class="row${e.marc.has(v.vol) ? ' sel' : ''}" onclick="expMarcar(${v.vol})">
@@ -972,18 +1075,17 @@ function expMarcarTodos(on) {
 }
 function expItens() { const e = eSt(S.cli.expedicao); e.verItens = !e.verItens; expRender(); }
 function expVerVolume(vol) { const p = eSt(S.cli.expedicao).pedido; const v = p.volumes.find(x => x.vol === vol); verVolume(v, p.tamanhos, p); }
-function expLimparFila() { const e = eSt(S.cli.expedicao); Object.assign(e, { fila: [], fora: [], nao: [], pedido: null, feitos: {}, bloq: {}, marc: new Set(), erro: '', impresso: false }); expRender(); }
+function expLimparFila() { const mid = S.cli.expedicao; expNovaFila(eSt(mid)); P.leva = P.leva.filter(x => x !== mid); P.sem = []; P.nao = []; expRender(); }
 
 async function expBuscar() {
   const mid = S.cli.expedicao, e = eSt(mid);
-  const inp = $('#exp-ped-inp'); if (inp) e.entrada = inp.value.trim();
   if (!e.entrada) { msg('exp-msg', 'Informe o(s) pedido(s).', 'err'); return; }
   if (e.ocupado) return;
   e.ocupado = true; msg('exp-msg', 'Buscando no banco…');
   const r = await api('exp_buscar', { mid, pedidos: e.entrada });
   e.ocupado = false;
   if (!r.ok) { msg('exp-msg', r.erro || 'Erro ao buscar.', 'err'); expLog(mid, 'Erro: ' + (r.erro || '')); expRender(); return; }
-  Object.assign(e, { fila: r.fila || [], fora: r.fora || [], nao: r.nao_encontrados || [], pedido: null, feitos: {}, bloq: {}, marc: new Set(), erro: '', impresso: false });
+  expNovaFila(e, { fila: r.fila || [], fora: r.fora || [], nao: r.nao_encontrados || [] });
   expLog(mid, `${e.fila.length} pedido(s) na fila` + (e.fora.length ? `, ${e.fora.length} de outro cliente` : '') + (e.nao.length ? `, ${e.nao.length} não encontrado(s)` : ''));
   msg('exp-msg', '');
   expRender();
@@ -999,7 +1101,7 @@ async function expProcessar(pedido) {
   else {
     e.pedido = r.pedido; e.erro = ''; e.marc = new Set(); e.impresso = !!e.feitos[pedido];
     if (r.pedido.bloqueios.length) e.bloq[pedido] = true; else delete e.bloq[pedido];
-    msg('exp-msg', r.pedido.bloqueios.length ? 'Pedido bloqueado: veja a conferência ao lado.' : `${r.pedido.volumes.length} volume(s) montado(s).`, r.pedido.bloqueios.length ? 'err' : 'ok');
+    msg('exp-msg', r.pedido.bloqueios.length ? 'Pedido bloqueado: veja o motivo acima.' : `${r.pedido.volumes.length} volume(s) montado(s).`, r.pedido.bloqueios.length ? 'err' : 'ok');
     expLog(mid, `${pedido}: ${r.pedido.volumes.length} volume(s), ${r.pedido.total_pecas} peça(s)` + (r.pedido.bloqueios.length ? ' · BLOQUEADO' : ''));
   }
   expRender();
@@ -1019,7 +1121,7 @@ async function expPlanilha() {
   const r = await api('exp_planilha', { mid, caminho: e.caminho });
   e.ocupado = false;
   if (!r.ok) { msg('exp-msg', r.erro, 'err'); expLog(mid, 'Planilha: ' + r.erro); expRender(); return; }
-  Object.assign(e, { fila: [], fora: [], nao: [], pedido: r.pedido, feitos: {}, bloq: {}, marc: new Set(), erro: '', impresso: false });
+  expNovaFila(e, { pedido: r.pedido });
   expLog(mid, `Planilha ${r.arquivo}: ${r.linhas} linha(s), ${r.pedido.volumes.length} volume(s)`);
   msg('exp-msg', `${r.pedido.volumes.length} volume(s) montado(s) a partir da planilha.`, 'ok');
   expRender();
@@ -1039,7 +1141,7 @@ async function expImprimir(soMarcados) {
   e.impresso = true; e.feitos[p.pedido] = `${r.total} etiqueta${r.total === 1 ? '' : 's'}`;
   expRender();
   const prox = e.fila.find(f => !e.feitos[f.pedido] && !e.bloq[f.pedido]);
-  if (prox) { expLog(mid, `Próximo: ${prox.pedido}`); setTimeout(() => { if (S.cli.expedicao === mid) expProcessar(prox.pedido); }, 700); }
+  if (prox) { expLog(mid, `Próximo: ${prox.pedido}`); setTimeout(() => { if (S.cli.expedicao === mid && e.fila.includes(prox) && !P.ocupado) expProcessar(prox.pedido); }, 700); }
   else if (e.fila.length) expLog(mid, 'Todos os pedidos da fila foram impressos.');
 }
 async function expRomaneio() {

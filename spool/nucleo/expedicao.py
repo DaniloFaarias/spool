@@ -231,6 +231,54 @@ class Expedicao:
             p = self._processados.get(validar_id(mid))
         return copy.deepcopy(p) if p else None
 
+    # ── identificar ──────────────────────────────────────────────────────
+    def identificar(self, pedidos) -> dict:
+        """Números de pedido → clientes, sem ninguém escolher o módulo antes.
+
+        grupos: um por módulo, na ordem em que os pedidos foram digitados, cada um com a sua fila.
+        sem_modulo: o pedido existe, mas nenhum módulo atende o cliente; "dono" vem preenchido
+        quando o banco aponta um módulo que não está instalado (ou não imprime).
+        """
+        vazio = {"grupos": [], "sem_modulo": [], "nao_encontrados": []}
+        lista = _limpar_pedidos(pedidos)
+        if not lista:
+            return {"ok": False, "erro": "Informe ao menos um pedido.", **vazio}
+        if len(lista) > MAX_PEDIDOS:
+            return {"ok": False, "erro": f"No máximo {MAX_PEDIDOS} pedidos por vez.", **vazio}
+        try:
+            donos = self._donos(lista)
+        except Exception as e:
+            log.exception("identificar: consulta de pedidos falhou")
+            return {"ok": False, "erro": f"Erro ao consultar pedidos: {e}", **vazio}
+        grupos, sem, nao = {}, [], []
+        for p in lista:
+            l = donos.get(p)
+            if l is None:
+                nao.append(p)
+                continue
+            dono = self._dono(l)
+            item = self._item_fila(p, l, dono)
+            if dono and self._imprime(dono):
+                g = grupos.setdefault(dono, {"modulo": dono, "label": self._label(dono), "fila": []})
+                g["fila"].append(item)
+            else:
+                sem.append({**item, "dono": dono})
+        log.info(f"identificar: {len(lista)} pedido(s), {len(grupos)} cliente(s), {len(sem)} sem módulo, "
+                 f"{len(nao)} não encontrado(s)")
+        return {"ok": True, "grupos": list(grupos.values()), "sem_modulo": sem, "nao_encontrados": nao}
+
+    @staticmethod
+    def _item_fila(pedido: str, linha: dict, dono: str) -> dict:
+        return {"pedido": pedido, "pedido_cliente": _s(_v(linha, "PEDIDO_CLIENTE")),
+                "cliente": _s(_v(linha, "CLIENTE")), "status": _s(_v(linha, "STATUS")), "modulo": dono}
+
+    def _imprime(self, mid: str) -> bool:
+        try:
+            meta = self.modulos.obter(mid).meta
+            return bool(meta["disponivel"] and meta["recursos"].get("impressao"))
+        except (KeyError, ValueError):
+            return False
+
     # ── buscar ───────────────────────────────────────────────────────────
     def buscar(self, mid, pedidos) -> dict:
         """Pedidos → fila do módulo; pedido de outro cliente vai para "fora"."""
@@ -252,8 +300,7 @@ class Expedicao:
                 nao.append(p)
                 continue
             dono = self._dono(l)
-            item = {"pedido": p, "pedido_cliente": _s(_v(l, "PEDIDO_CLIENTE")), "cliente": _s(_v(l, "CLIENTE")),
-                    "status": _s(_v(l, "STATUS")), "modulo": dono}
+            item = self._item_fila(p, l, dono)
             if dono and dono != mid:
                 fora.append({**item, "label": self._label(dono)})
             else:
