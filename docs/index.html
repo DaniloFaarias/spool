@@ -4,429 +4,716 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Spool · Expedição sem erro de etiqueta</title>
-<meta name="description" content="Spool imprime a etiqueta certa de cada cliente direto na impressora térmica, monta os volumes, barra o que está errado e guarda o histórico de tudo o que saiu.">
+<meta name="description" content="O Spool imprime a etiqueta certa de cada cliente direto na impressora térmica, monta os volumes, barra o que está errado e guarda o histórico de tudo o que saiu.">
 <meta property="og:title" content="Spool · Expedição sem erro de etiqueta">
 <meta property="og:description" content="Etiqueta certa de cada cliente direto na Zebra, volumes automáticos, conferência antes de imprimir e histórico de tudo o que saiu.">
 <meta property="og:image" content="img/expedicao.png">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232563EB'/%3E%3Cpath d='M9 10h14M9 16h14M9 22h14' stroke='white' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#0B0B0C">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23FFC400'/%3E%3Cpath d='M8.5 8.5h15M8.5 23.5h15' stroke='%23111' stroke-width='2.6' stroke-linecap='round'/%3E%3Cpath d='M11 12.5h10M11 16h10M11 19.5h10' stroke='%23111' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E">
 <style>
 :root{
-  --bg:#F5F6F8;--surface:#fff;--soft:#F8F9FB;--chip:#F0F2F5;--rim:#E3E6EA;--line:#EDEFF2;
-  --text:#15181D;--text2:#30363F;--sub:#5E6672;
-  --acc:#2563EB;--acc-h:#1D4ED8;--acc-txt:#1E40AF;--acc-tint:#EAF1FE;
-  --ok:#16A34A;--ok-bg:#E8F5EC;--ok-txt:#166534;
-  --warn:#D97706;--warn-bg:#FEF4E6;--warn-txt:#8A4B08;--warn-rim:#F3D6AB;
-  --err-bg:#FDECEC;--err-txt:#991B1B;
-  --navy:#111827;--sans:'Segoe UI',system-ui,-apple-system,'Helvetica Neue',Arial,sans-serif;
+  --preto:#0B0B0C;--preto2:#141416;--preto3:#1C1D20;--linha:#2A2B30;
+  --am:#FFC400;--am2:#FFD54A;--am-tint:rgba(255,196,0,.12);
+  --verm:#E5383B;--verm-tint:rgba(229,56,59,.14);
+  --verde:#22C55E;
+  --branco:#F5F5F4;--cinza:#A1A1AA;--cinza2:#71717A;
+  --sans:'Segoe UI',system-ui,-apple-system,'Helvetica Neue',Arial,sans-serif;
   --mono:ui-monospace,'Cascadia Mono',Consolas,monospace;
-  --shadow:0 18px 50px rgba(16,24,40,.14);--r:16px;
 }
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth}
-body{font-family:var(--sans);color:var(--text);background:var(--bg);font-size:17px;line-height:1.6;-webkit-font-smoothing:antialiased}
+body{font-family:var(--sans);background:var(--preto);color:var(--branco);font-size:17px;line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+a{color:var(--am)}
 img{max-width:100%;display:block}
-a{color:var(--acc-txt)}
-.wrap{max-width:1160px;margin:0 auto;padding:0 24px}
-:focus-visible{outline:3px solid var(--acc);outline-offset:3px;border-radius:6px}
+.wrap{max-width:1200px;margin:0 auto;padding:0 24px}
+:focus-visible{outline:3px solid var(--am);outline-offset:3px;border-radius:6px}
+.kicker{display:inline-flex;align-items:center;gap:10px;font:700 13px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--am)}
+.kicker::before{content:"";width:28px;height:2px;background:var(--am)}
+h2{font-size:clamp(34px,5vw,60px);line-height:1.02;letter-spacing:-.025em;font-weight:850;margin-top:14px}
+h2 em{font-style:normal;color:var(--am)}
+.intro{color:var(--cinza);font-size:19px;max-width:680px;margin-top:18px}
+.faixa{height:14px;background:repeating-linear-gradient(-45deg,var(--am) 0 18px,var(--preto) 18px 36px)}
 
-/* topo */
-.nav{position:sticky;top:0;z-index:50;background:rgba(17,24,39,.86);backdrop-filter:blur(10px);border-bottom:1px solid rgba(255,255,255,.08)}
-.nav .wrap{display:flex;align-items:center;gap:28px;height:62px}
-.marca{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font-weight:800;font-size:19px}
-.logo{width:30px;height:30px;border-radius:8px;background:var(--acc);display:grid;place-items:center}
-.nav nav{display:flex;gap:22px;margin-left:auto}
-.nav nav a{color:#CBD5E1;text-decoration:none;font-size:15px;font-weight:500}
-.nav nav a:hover{color:#fff}
-.btn{display:inline-flex;align-items:center;gap:8px;padding:12px 20px;border-radius:12px;font-weight:650;font-size:16px;text-decoration:none;border:1px solid transparent;transition:transform .15s,background .15s}
-.btn:hover{transform:translateY(-1px)}
-.btn.pri{background:var(--acc);color:#fff}
-.btn.pri:hover{background:var(--acc-h)}
-.btn.sec{background:rgba(255,255,255,.08);color:#fff;border-color:rgba(255,255,255,.2)}
-.btn.sm{padding:8px 14px;font-size:14px}
-@media(max-width:820px){.nav nav{display:none}.nav .wrap>.btn{margin-left:auto}}
+/* barra de progresso e topo */
+.prog{position:fixed;top:0;left:0;height:3px;width:0;background:var(--am);z-index:100}
+.nav{position:fixed;top:0;left:0;right:0;z-index:90;transition:background .3s,border-color .3s;border-bottom:1px solid transparent}
+.nav.sol{background:rgba(11,11,12,.86);backdrop-filter:blur(12px);border-color:var(--linha)}
+.nav .wrap{display:flex;align-items:center;gap:30px;height:66px}
+.marca{display:flex;align-items:center;gap:10px;color:var(--branco);text-decoration:none;font-weight:850;font-size:20px;letter-spacing:-.01em}
+.logo{width:32px;height:32px;flex:0 0 32px}
+.nav nav{display:flex;gap:24px;margin-left:auto}
+.nav nav a{color:var(--cinza);text-decoration:none;font-size:15px;font-weight:550}
+.nav nav a:hover{color:var(--branco)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;padding:14px 22px;border-radius:12px;font-weight:750;font-size:16px;text-decoration:none;border:2px solid transparent;transition:transform .15s,background .15s,box-shadow .2s;cursor:pointer}
+.btn:hover{transform:translateY(-2px)}
+.btn.am{background:var(--am);color:#111;box-shadow:0 10px 30px rgba(255,196,0,.25)}
+.btn.am:hover{background:var(--am2)}
+.btn.vz{border-color:var(--linha);color:var(--branco);background:rgba(255,255,255,.03)}
+.btn.vz:hover{border-color:var(--cinza2)}
+.btn.sm{padding:9px 16px;font-size:14px;border-radius:10px}
+@media(max-width:860px){.nav nav{display:none}.nav .btn{margin-left:auto}}
 
-/* hero */
-.hero{background:radial-gradient(1200px 500px at 70% -10%,rgba(59,130,246,.45),transparent 60%),linear-gradient(160deg,#1D4ED8 0%,#111827 62%);color:#fff;padding:80px 0 0;overflow:hidden}
-.hero .wrap{display:grid;grid-template-columns:1fr;gap:44px;text-align:center}
-.selo{display:inline-flex;gap:8px;align-items:center;margin:0 auto;padding:6px 14px;border-radius:99px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);font-size:14px;color:#DBEAFE}
-.hero h1{font-size:clamp(38px,6vw,66px);line-height:1.05;letter-spacing:-.02em;font-weight:800;max-width:900px;margin:18px auto 0}
-.hero h1 em{font-style:normal;background:linear-gradient(90deg,#93C5FD,#fff);-webkit-background-clip:text;background-clip:text;color:transparent}
-.hero p.lead{font-size:clamp(18px,2.2vw,21px);color:#CBD5E1;max-width:760px;margin:20px auto 0}
-.hero .acoes{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:30px}
-.tela{border-radius:14px 14px 0 0;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.14);border-bottom:0;background:#fff;max-width:1040px;margin:0 auto}
-.tela .barra{display:flex;gap:7px;align-items:center;padding:10px 14px;background:#E9ECF0}
-.tela .barra i{width:11px;height:11px;border-radius:50%;background:#CBD2DA}
-.tela .barra span{margin-left:10px;font-size:12px;color:var(--sub)}
+/* ── hero ── */
+.hero{min-height:100vh;display:grid;align-items:center;position:relative;overflow:hidden;padding:110px 0 60px}
+.hero::before{content:"";position:absolute;inset:0;background:radial-gradient(900px 520px at 78% 30%,rgba(255,196,0,.16),transparent 62%),radial-gradient(700px 400px at 10% 90%,rgba(255,196,0,.06),transparent 60%);pointer-events:none}
+.hero .grade{position:absolute;inset:0;background-image:linear-gradient(var(--linha) 1px,transparent 1px),linear-gradient(90deg,var(--linha) 1px,transparent 1px);background-size:64px 64px;mask-image:radial-gradient(ellipse at 60% 40%,#000 20%,transparent 70%);opacity:.35;pointer-events:none}
+.hero .wrap{display:grid;grid-template-columns:1.05fr .95fr;gap:50px;align-items:center;position:relative}
+.selo{display:inline-flex;gap:10px;align-items:center;padding:7px 14px;border-radius:99px;border:1px solid var(--linha);background:var(--preto2);font-size:14px;color:var(--cinza)}
+.selo b{width:8px;height:8px;border-radius:50%;background:var(--verde);box-shadow:0 0 0 4px rgba(34,197,94,.18)}
+.hero h1{white-space:nowrap;font-size:clamp(40px,5.7vw,82px);line-height:.95;letter-spacing:-.04em;font-weight:900;margin-top:22px}
+.hero h1 span{display:block}
+.hero h1 .am{color:var(--am)}
+.hero h1 .riscado{position:relative;display:inline-block;color:var(--cinza2)}
+.hero h1 .riscado::after{content:"";position:absolute;left:-4px;right:-4px;top:54%;height:.11em;background:var(--verm);transform-origin:left;transform:scaleX(0);animation:risca .7s .9s cubic-bezier(.7,0,.2,1) forwards}
+@keyframes risca{to{transform:scaleX(1)}}
+.hero p.lead{font-size:clamp(18px,2vw,21px);color:var(--cinza);max-width:560px;margin-top:24px}
+.hero .acoes{display:flex;gap:12px;flex-wrap:wrap;margin-top:32px}
+.rolar{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:8px;color:var(--cinza2);font:600 12px var(--mono);letter-spacing:.12em;text-transform:uppercase}
+.rolar i{width:22px;height:34px;border:2px solid var(--cinza2);border-radius:12px;position:relative}
+.rolar i::after{content:"";position:absolute;left:50%;top:6px;width:3px;height:7px;margin-left:-1.5px;border-radius:2px;background:var(--am);animation:rodinha 1.6s infinite}
+@keyframes rodinha{0%{opacity:0;transform:translateY(0)}30%{opacity:1}100%{opacity:0;transform:translateY(11px)}}
 
-/* seções */
-section.s{padding:92px 0}
-.kicker{font-size:14px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--acc)}
-h2{font-size:clamp(30px,4vw,44px);line-height:1.12;letter-spacing:-.015em;margin-top:10px;font-weight:800}
-.intro{color:var(--sub);font-size:19px;max-width:720px;margin-top:14px}
-.centro{text-align:center}.centro .intro{margin-left:auto;margin-right:auto}
+/* impressora do hero */
+.impressora{position:relative;width:min(440px,100%);margin:0 auto;aspect-ratio:1/1.08}
+.imp-corpo{position:absolute;left:0;right:0;top:0;height:46%;border-radius:22px 22px 14px 14px;background:linear-gradient(180deg,#2A2B30,#17181B);border:1px solid #34353B;box-shadow:0 30px 80px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.06)}
+.imp-corpo::before{content:"";position:absolute;left:8%;right:8%;bottom:16%;height:12px;border-radius:6px;background:#050505;box-shadow:inset 0 2px 4px rgba(0,0,0,.9)}
+.imp-corpo .luz{position:absolute;right:9%;top:16%;width:10px;height:10px;border-radius:50%;background:var(--verde);box-shadow:0 0 12px var(--verde);animation:pisca 1.2s infinite}
+.imp-corpo .tela{position:absolute;left:9%;top:13%;padding:6px 12px;border-radius:7px;background:#0A1A0F;color:#7CF29C;font:600 12px var(--mono);letter-spacing:.06em}
+.imp-corpo .nome{position:absolute;left:9%;top:38%;font:800 13px var(--sans);letter-spacing:.2em;color:#55565C}
+@keyframes pisca{50%{opacity:.35}}
+.saida{position:absolute;left:10%;right:10%;top:calc(46% - 24px);bottom:0;overflow:hidden;pointer-events:none}
+.etq-voa{position:absolute;left:0;right:0;top:0;transform:translateY(-102%);animation:sai 4.8s cubic-bezier(.45,0,.2,1) infinite}
+.etq-voa:nth-child(2){animation-delay:1.6s}
+.etq-voa:nth-child(3){animation-delay:3.2s}
+@keyframes sai{0%{transform:translateY(-102%) rotate(0)}38%{transform:translateY(0) rotate(0)}62%{transform:translateY(0) rotate(0);opacity:1}100%{transform:translateY(120%) rotate(6deg);opacity:0}}
 
-.dor{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-top:44px}
-.cartao{background:var(--surface);border:1px solid var(--rim);border-radius:var(--r);padding:26px}
-.cartao h3{font-size:19px;margin:12px 0 6px}
-.cartao p{color:var(--sub);font-size:16px}
-.ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--acc-tint);color:var(--acc)}
-.ic.w{background:var(--warn-bg);color:var(--warn)}
-.ic.e{background:var(--err-bg);color:var(--err-txt)}
-.ic.o{background:var(--ok-bg);color:var(--ok)}
-@media(max-width:860px){.dor{grid-template-columns:1fr}}
+/* etiqueta (mesma linguagem das etiquetas do Spool) */
+.etq{background:#fff;color:#000;border-radius:4px;padding:3.2% 3.6%;font-family:Arial,Helvetica,sans-serif;box-shadow:0 14px 40px rgba(0,0,0,.45);aspect-ratio:100/70;display:flex;flex-direction:column;border:1px solid #ddd}
+.etq .l1{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #000;padding-bottom:2%}
+.etq .cli{font-weight:900;font-size:1.05em;letter-spacing:.01em}
+.etq .vol{text-align:right;line-height:1}
+.etq .vol small{display:block;font-size:.48em;font-weight:700}
+.etq .vol b{font-size:1.5em;font-weight:900}
+.etq .l2{display:flex;gap:9%;margin-top:2%}
+.etq .l2 div small{display:block;font-size:.45em;font-weight:700}
+.etq .l2 div b{font-size:.95em;font-weight:900}
+.etq .ref{font-weight:800;font-size:.62em;margin-top:1.5%}
+.etq table{width:100%;border-collapse:collapse;margin-top:2%;font-size:.55em;font-weight:800}
+.etq th{background:#000;color:#fff;padding:1px 2px}
+.etq td{text-align:center;padding:0 2px;border-bottom:1px solid #000}
+.etq td:first-child{text-align:left}
+.etq .l3{display:flex;justify-content:space-between;align-items:flex-end;margin-top:auto}
+.barras{height:2.1em;width:13em;max-width:100%;background:#000;-webkit-mask:var(--b) left/100% 100%;mask:var(--b) left/100% 100%}
+.etq .pc{text-align:right;line-height:1}
+.etq .pc small{display:block;font-size:.45em;font-weight:700}
+.etq .pc b{font-size:1.3em;font-weight:900}
+.etq .num{font:700 .42em var(--mono);letter-spacing:.2em}
 
-/* recursos com gif */
-.rec{display:grid;grid-template-columns:5fr 7fr;gap:56px;align-items:center;margin-top:84px}
-.rec:nth-of-type(even){grid-template-columns:7fr 5fr}
-.rec:nth-of-type(even) .txt{order:2}
-.rec .num{font-family:var(--mono);color:var(--acc);font-weight:700;font-size:15px}
-.rec h3{font-size:30px;line-height:1.15;margin:8px 0 12px;letter-spacing:-.01em}
-.rec p{color:var(--text2)}
-.rec ul{list-style:none;margin-top:16px;display:grid;gap:9px}
-.rec li{display:flex;gap:10px;color:var(--text2);font-size:16px}
-.rec li::before{content:"";flex:0 0 20px;height:20px;margin-top:3px;border-radius:50%;background:var(--ok-bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M6 10.5l2.5 2.5L14 7.5' fill='none' stroke='%2316A34A' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/20px no-repeat}
-.midia{border-radius:14px;overflow:hidden;box-shadow:var(--shadow);border:1px solid var(--rim);background:#fff}
-@media(max-width:900px){.rec,.rec:nth-of-type(even){grid-template-columns:1fr;gap:26px}.rec:nth-of-type(even) .txt{order:0}}
+/* ── história com rolagem ── */
+.historia{position:relative}
+.hist-grade{display:grid;grid-template-columns:minmax(0,.62fr) minmax(0,1.5fr);gap:64px}
+.historia .wrap{max-width:1440px}
+.passos-txt{padding:30vh 0 40vh}
+.passo{min-height:92vh;display:flex;flex-direction:column;justify-content:center;opacity:.22;transition:opacity .4s}
+.passo.on{opacity:1}
+.passo .n{font:700 14px var(--mono);color:var(--am);letter-spacing:.12em}
+.passo h3{font-size:clamp(28px,3.4vw,42px);line-height:1.06;letter-spacing:-.02em;margin:10px 0 14px;font-weight:850}
+.passo p{color:var(--cinza);font-size:18px}
+.passo ul{list-style:none;margin-top:18px;display:grid;gap:10px}
+.passo li{display:flex;gap:10px;color:#D4D4D8;font-size:16px}
+.passo li::before{content:"";flex:0 0 18px;height:18px;margin-top:4px;border-radius:5px;background:var(--am) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5.5 10.5l3 3 6-7' fill='none' stroke='%23111' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/16px no-repeat}
+.palco{position:sticky;top:0;height:100vh;display:flex;align-items:center;justify-content:center}
+.palco,.passos-txt{min-width:0}
+.moldura{width:100%;min-width:0;position:relative}
+.escala{width:1000px;height:640px;transform-origin:top left;position:absolute;left:0;top:0}
+.trilho{position:absolute;left:-30px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:10px}
+.trilho i{width:6px;height:6px;border-radius:50%;background:var(--linha);transition:all .3s}
+.trilho i.on{background:var(--am);height:22px;border-radius:4px}
+@media(max-width:980px){
+  .hist-grade{display:flex;flex-direction:column;gap:0}
+  .palco{order:-1;top:66px;height:auto;padding:12px 0;z-index:5;background:linear-gradient(var(--preto) 85%,transparent)}
+  .passos-txt{padding:4vh 0 30vh}
+  .passo{min-height:80vh;justify-content:flex-start;padding-top:8vh}
+  .trilho{display:none}
+}
 
-.mais{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:64px}
-.mais .cartao{padding:20px}
-.mais h3{font-size:17px;margin-top:10px}
-.mais p{font-size:15px}
-@media(max-width:900px){.mais{grid-template-columns:1fr 1fr}}
-@media(max-width:560px){.mais{grid-template-columns:1fr}}
+/* ── janela simulada do Spool (base 1000×640) ── */
+.app{position:absolute;inset:0;display:grid;grid-template-columns:196px 1fr;border-radius:16px;overflow:hidden;background:#F5F6F8;color:#15181D;font-size:13px;box-shadow:0 40px 120px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.08);font-family:var(--sans)}
+.app-lat{background:#0E0F11;color:#C9CDD3;padding:16px 12px;display:flex;flex-direction:column;gap:2px}
+.app-lat .mc{display:flex;align-items:center;gap:9px;padding:0 4px 14px;color:#F3F4F6}
+.app-lat .mc b{font-size:16px;display:block}.app-lat .mc small{font-size:10px;color:#8B9099;display:block}
+.app-lat .it{padding:8px 10px;border-radius:8px;display:flex;gap:9px;align-items:center;font-size:12.5px;transition:background .25s,color .25s}
+.app-lat .it.on{background:rgba(255,196,0,.14);color:#FFC400;font-weight:700}
+.app-lat .it i{width:14px;height:14px;border:1.6px solid currentColor;border-radius:4px;opacity:.8}
+.app-lat .g{font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:#6B7079;padding:12px 10px 4px;font-weight:700}
+.app-lat .pe{margin-top:auto;border-top:1px solid #24262B;padding:10px 6px 0;font-size:10.5px;color:#8B9099}
+.app-lat .pe b{display:flex;align-items:center;gap:6px;color:#E5E7EB;font-weight:600;font-size:11.5px;margin-top:2px}
+.app-lat .pe b::before{content:"";width:7px;height:7px;border-radius:50%;background:#16A34A}
+.app-main{position:relative;overflow:hidden}
+.app-topo{height:58px;background:#fff;border-bottom:1px solid #E3E6EA;display:flex;align-items:center;gap:14px;padding:0 18px}
+.app-topo .clisel{display:flex;align-items:center;gap:8px;border:1px solid #D3D8DE;border-radius:10px;padding:5px 10px 5px 6px;min-width:160px}
+.app-topo .clisel .ic{width:26px;height:26px;border-radius:7px;background:#F1E8FF;color:#6D28D9;display:grid;place-items:center;font-size:10px;font-weight:800}
+.app-topo .clisel small{display:block;font-size:9px;color:#5E6672}.app-topo .clisel b{font-size:12.5px}
+.app-topo h4{font-size:16px}.app-topo p{font-size:10.5px;color:#5E6672}
+.tela-app{position:absolute;left:0;right:0;top:58px;bottom:0;padding:16px 18px;opacity:0;transform:translateY(10px);transition:opacity .35s,transform .35s;pointer-events:none}
+.tela-app.on{opacity:1;transform:none}
+.cx{background:#fff;border:1px solid #E5E8EC;border-radius:12px;padding:12px 14px}
+.rot{font-size:9.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:#5E6672}
+.bt{white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;height:32px;padding:0 14px;border-radius:9px;border:1px solid #D3D8DE;background:#fff;font-weight:650;font-size:12px;transition:transform .12s,box-shadow .2s,background .2s}
+.bt.pri{background:#FFC400;border-color:#FFC400;color:#111}
+.bt.aperta{transform:scale(.94);box-shadow:0 0 0 6px rgba(255,196,0,.35)}
+.inpt{height:34px;border:1.5px solid #D3D8DE;border-radius:9px;display:flex;align-items:center;padding:0 10px;font-size:13px;background:#fff;flex:1}
+.inpt.foco{border-color:#D99A00;box-shadow:0 0 0 3px rgba(255,196,0,.2)}
+.cursor-txt{display:inline-block;width:1.5px;height:15px;background:#111;margin-left:1px;animation:pisca 1s steps(1) infinite}
+.tag{display:inline-block;white-space:nowrap;font-size:10px;font-weight:700;padding:2px 7px;border-radius:99px;background:#F0F2F5;color:#5E6672}
+.tag.ok{background:#E8F5EC;color:#166534}.tag.am{background:#FFF5D1;color:#7A5800}.tag.vm{background:#FDECEC;color:#991B1B}
+.chip{display:inline-block;font-size:10px;font-weight:700;padding:1px 6px;border-radius:5px;background:#F0F2F5;margin-right:4px}
 
-/* vídeo */
-.video{background:var(--navy);color:#fff}
-.video .intro{color:#94A3B8}
-.video video{width:100%;max-width:960px;margin:40px auto 0;border-radius:14px;box-shadow:0 30px 80px rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.12)}
+/* início */
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px}
+.card{background:#fff;border:1px solid #E5E8EC;border-radius:12px;padding:12px;position:relative;overflow:hidden;transition:transform .3s,box-shadow .3s}
+.card::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:var(--c)}
+.card .ic{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;font-size:11px;font-weight:800;background:color-mix(in srgb,var(--c) 15%,#fff);color:var(--c)}
+.card b{display:block;margin-top:8px;font-size:13px}.card small{color:#5E6672;font-size:10.5px}
+.card.alvo{transform:translateY(-3px) scale(1.03);box-shadow:0 12px 28px rgba(0,0,0,.12),0 0 0 2px #FFC400}
+.ponteiro{position:absolute;width:22px;height:22px;z-index:20;pointer-events:none;transition:left .5s cubic-bezier(.4,0,.2,1),top .5s cubic-bezier(.4,0,.2,1),opacity .3s;filter:drop-shadow(0 3px 4px rgba(0,0,0,.35))}
+.ponteiro.clica::after{content:"";position:absolute;left:-10px;top:-10px;width:22px;height:22px;border-radius:50%;border:2px solid #FFC400;animation:onda .5s ease-out}
+@keyframes onda{from{transform:scale(.3);opacity:1}to{transform:scale(1.8);opacity:0}}
+
+/* expedição */
+.exp{display:grid;grid-template-columns:1fr 220px;gap:12px;height:100%}
+.exp-col{display:flex;flex-direction:column;gap:10px;min-height:0}
+.fora{background:#FEF4E6;border:1px solid #F3D6AB;border-radius:12px;padding:10px 12px;max-height:0;opacity:0;overflow:hidden;transition:max-height .45s,opacity .35s,padding .35s;padding-top:0;padding-bottom:0}
+.fora.on{max-height:120px;opacity:1;padding:10px 12px}
+.fora.treme{animation:treme .45s}
+@keyframes treme{20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}
+.fora .rot{color:#8A4B08}
+.fora .lin{display:flex;gap:16px;margin-top:6px;font-size:12px;align-items:center}
+.fora .x{width:20px;height:20px;border-radius:50%;background:#E5383B;color:#fff;display:grid;place-items:center;font-weight:900;font-size:12px}
+.nums{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.nums .cx{padding:8px 10px}.nums small{font-size:10px;color:#5E6672}.nums b{display:block;font-size:18px}
+.tab{width:100%;border-collapse:collapse;font-size:11.5px}
+.tab th{font-size:9.5px;text-transform:uppercase;letter-spacing:.06em;color:#5E6672;text-align:left;padding:6px;border-bottom:1px solid #EDEFF2}
+.tab td{padding:6px;border-bottom:1px solid #EDEFF2}
+.tab tr.lin{opacity:0;transform:translateX(16px);transition:opacity .3s,transform .3s}
+.tab tr.lin.on{opacity:1;transform:none}
+.tab tr.sel td{background:#FFF8DC}
+.lado .cx+.cx{margin-top:10px}
+.lado .grande{font-size:17px;font-weight:800;margin-top:2px}
+.barra{height:6px;border-radius:99px;background:#EBEDF0;overflow:hidden;margin-top:8px}
+.barra i{display:block;height:100%;width:0;background:#FFC400;transition:width .3s}
+.conf{margin-top:6px;padding:7px 9px;border-radius:8px;font-size:11.5px;font-weight:600;background:#E8F5EC;color:#166534}
+.reg{font-size:10.5px;color:#30363F;line-height:1.55;margin-top:4px}
+.reg div{opacity:0;transition:opacity .3s}.reg div.on{opacity:1}
+
+/* impressão: etiquetas saindo */
+.bandeja{position:absolute;right:16px;bottom:16px;width:300px;height:330px;pointer-events:none}
+.bandeja .etq{position:absolute;left:0;right:0;bottom:0;font-size:12px;opacity:0;transform:translateY(60px) rotate(0);transition:transform .5s cubic-bezier(.3,1.3,.5,1),opacity .3s}
+.bandeja .etq.on{opacity:1}
+.carimbo{position:absolute;right:10%;top:34%;border:3px solid #E5383B;color:#E5383B;font:900 1.1em var(--sans);letter-spacing:.1em;padding:2px 8px;transform:rotate(-12deg);border-radius:4px;background:rgba(255,255,255,.85)}
+
+/* reposição */
+.repo{display:grid;grid-template-columns:230px 1fr;gap:12px;height:100%}
+.ck{width:14px;height:14px;border:1.5px solid #B8BEC6;border-radius:4px;display:inline-grid;place-items:center;vertical-align:middle;transition:all .2s}
+.ck.on{background:#FFC400;border-color:#D99A00}
+.ck.on::after{content:"";width:7px;height:4px;border-left:2px solid #111;border-bottom:2px solid #111;transform:rotate(-45deg) translate(1px,-1px)}
+.ev{display:flex;justify-content:space-between;font-size:11px;padding:5px 0;border-bottom:1px solid #EDEFF2;opacity:0;transition:opacity .3s}.ev.on{opacity:1}
+
+/* editor */
+.ed{display:grid;grid-template-columns:150px 1fr 190px;gap:10px;height:100%}
+.ed .ins{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+.ed .ins span{border:1px solid #E3E6EA;border-radius:8px;padding:8px 4px;text-align:center;font-size:10px;color:#30363F;background:#fff}
+.ed-canvas{background:#E9ECF0;border-radius:12px;display:grid;place-items:center;position:relative;background-image:radial-gradient(#cfd4da 1px,transparent 1px);background-size:14px 14px}
+#ed-etq{width:90%}
+.ed-canvas .etq{width:100%;font-size:15px;position:relative}
+.arrasta{position:relative;outline:1.5px dashed #D99A00;outline-offset:3px;transition:none}
+.arrasta .alca{position:absolute;right:-8px;bottom:-8px;width:9px;height:9px;background:#fff;border:1.5px solid #D99A00}
+.props .campo{margin-top:8px}
+.props .campo small{display:block;font-size:9.5px;color:#5E6672;font-weight:600}
+.props .campo div{border:1px solid #D3D8DE;border-radius:7px;padding:5px 8px;font-size:12px;margin-top:2px;background:#fff;font-variant-numeric:tabular-nums}
+.salvo{position:absolute;left:50%;top:14px;transform:translate(-50%,-10px);background:#111;color:#FFC400;font-weight:700;font-size:12px;padding:7px 14px;border-radius:99px;opacity:0;transition:all .3s}
+.salvo.on{opacity:1;transform:translate(-50%,0)}
+
+/* estoque */
+.est .busca{display:flex;gap:8px}
+.est .duas{display:grid;grid-template-columns:1fr 1.2fr;gap:12px;margin-top:12px}
+.venc{color:#991B1B;font-weight:800}
+.dest td{background:#FFF8DC!important}
+
+/* ── seções comuns ── */
+section.s{padding:120px 0;position:relative}
+.claro{background:var(--branco);color:#111}
+.claro .intro{color:#52525B}
+.claro .kicker{color:#8A6500}.claro .kicker::before{background:#8A6500}
+
+/* números */
+.numeros{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--linha);border-bottom:1px solid var(--linha)}
+.numeros div{padding:44px 26px;border-right:1px solid var(--linha)}
+.numeros div:last-child{border-right:0}
+.numeros b{display:block;font-size:clamp(44px,5vw,68px);font-weight:900;letter-spacing:-.03em;color:var(--am);line-height:1;font-variant-numeric:tabular-nums}
+.numeros span{color:var(--cinza);font-size:15px;display:block;margin-top:10px}
+@media(max-width:860px){.numeros{grid-template-columns:1fr 1fr}.numeros div:nth-child(2){border-right:0}.numeros div{border-bottom:1px solid var(--linha)}}
+
+/* setores */
+.setores{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-top:56px}
+.setor{background:#fff;border:1px solid #E4E4E7;border-radius:18px;padding:18px;transition:transform .3s,box-shadow .3s}
+.setor:hover{transform:translateY(-6px);box-shadow:0 24px 50px rgba(0,0,0,.12)}
+.setor .etq{font-size:9px;box-shadow:0 8px 20px rgba(0,0,0,.12)}
+.setor h3{font-size:19px;margin-top:16px}
+.setor p{color:#52525B;font-size:14.5px;margin-top:4px}
+.setor .tg{display:inline-block;margin-top:10px;font:700 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;padding:4px 8px;border-radius:6px;background:#111;color:var(--am)}
+@media(max-width:980px){.setores{grid-template-columns:1fr 1fr}}
+@media(max-width:560px){.setores{grid-template-columns:1fr}}
 
 /* segurança */
-.seg{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:44px}
-.seg .cartao{padding:30px}
-.seg h3{display:flex;align-items:center;gap:10px;font-size:21px}
-.tag{display:inline-block;font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;background:var(--chip);color:var(--sub);letter-spacing:.02em}
-.tag.ok{background:var(--ok-bg);color:var(--ok-txt)}
-.tag.acc{background:var(--acc-tint);color:var(--acc-txt)}
-.tag.warn{background:var(--warn-bg);color:var(--warn-txt)}
-.lista{list-style:none;margin-top:18px;display:grid;gap:14px}
-.lista li{display:grid;grid-template-columns:28px 1fr;gap:10px}
-.lista b{display:block;font-size:16px}
-.lista span{color:var(--sub);font-size:15px}
-.lista .bolinha{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:var(--ok-bg);color:var(--ok)}
-.seg .cartao.pago{background:linear-gradient(160deg,#fff,#F3F7FF);border-color:#C9DAFB}
-.seg .cartao.pago .bolinha{background:var(--acc-tint);color:var(--acc)}
-@media(max-width:900px){.seg{grid-template-columns:1fr}}
+.seg-grade{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:56px}
+.seg-cx{border:1px solid var(--linha);border-radius:20px;padding:30px;background:var(--preto2)}
+.seg-cx.ouro{border-color:rgba(255,196,0,.4);background:linear-gradient(160deg,rgba(255,196,0,.08),var(--preto2) 55%)}
+.seg-cx h3{font-size:22px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pill{font:700 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;padding:4px 9px;border-radius:99px;background:rgba(34,197,94,.14);color:#86EFAC}
+.pill.am{background:var(--am-tint);color:var(--am)}
+.seg-l{list-style:none;margin-top:22px;display:grid;gap:18px}
+.seg-l li{display:grid;grid-template-columns:36px 1fr;gap:12px}
+.seg-l .ico{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:rgba(34,197,94,.12);color:#86EFAC;font-weight:900}
+.seg-cx.ouro .ico{background:var(--am-tint);color:var(--am)}
+.seg-l b{display:block;font-size:16px}
+.seg-l span{color:var(--cinza);font-size:14.5px}
+.cadeado{width:84px;height:84px;margin:0 auto 6px;position:relative}
+.cadeado .arco{position:absolute;left:20px;top:2px;width:44px;height:46px;border:9px solid var(--am);border-bottom:0;border-radius:24px 24px 0 0;transition:transform .6s cubic-bezier(.5,1.6,.4,1)}
+.cadeado .corpo{position:absolute;left:8px;right:8px;bottom:0;height:46px;border-radius:10px;background:var(--am);display:grid;place-items:center}
+.cadeado .corpo::after{content:"";width:10px;height:16px;border-radius:5px;background:#111}
+.cadeado:not(.fecha) .arco{transform:translateY(-12px) rotate(-12deg);transform-origin:right bottom}
+@media(max-width:900px){.seg-grade{grid-template-columns:1fr}}
 
-/* prévia */
-.previa{background:linear-gradient(180deg,#EEF3FD,var(--bg))}
-.abas{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:36px}
-.abas button{border:1px solid var(--rim);background:#fff;color:var(--text2);padding:10px 16px;border-radius:99px;font:600 15px var(--sans);cursor:pointer}
-.abas button[aria-selected="true"]{background:var(--acc);color:#fff;border-color:var(--acc)}
-.palco{margin-top:28px;display:grid;grid-template-columns:7fr 4fr;gap:32px;align-items:center}
-.palco .desc h3{font-size:26px;line-height:1.2}
-.palco .desc p{color:var(--text2);margin-top:10px}
-.palco .desc ul{margin-top:14px;padding-left:20px;color:var(--text2);display:grid;gap:6px;font-size:16px}
-@media(max-width:900px){.palco{grid-template-columns:1fr}}
+/* versão completa: trilho horizontal */
+.horiz{position:relative}
+.horiz-palco{position:sticky;top:0;height:100vh;overflow:hidden;display:flex;flex-direction:column;justify-content:center}
+.horiz-cab{padding:0 24px;max-width:1200px;margin:0 auto;width:100%}
+.horiz-trilho{display:flex;gap:28px;padding:40px 24px 0 max(24px,calc((100vw - 1200px)/2 + 24px));will-change:transform}
+.tela-pv{flex:0 0 min(620px,84vw)}
+.tela-pv .jan{background:#F5F6F8;color:#15181D;border-radius:16px;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.5);font-size:13px}
+.tela-pv .jan .tp{display:flex;align-items:center;gap:10px;padding:12px 16px;background:#fff;border-bottom:1px solid #EDEFF2}
+.tela-pv .jan .tp b{font-size:15px}.tela-pv .jan .tp .tag{margin-left:auto}
+.tela-pv .jan .cp{padding:14px;display:grid;gap:10px}
+.tela-pv h3{font-size:24px;margin-top:20px}
+.tela-pv p{color:var(--cinza);font-size:15.5px;margin-top:6px}
+.dev{background:#FFF5D1;color:#7A5800;font:700 10px var(--mono);letter-spacing:.1em;text-transform:uppercase;padding:6px 16px;border-bottom:1px solid #F3D6AB}
+.passos5{display:flex;gap:5px}.passos5 span{flex:1;padding:7px 2px;border-radius:7px;background:#F0F2F5;color:#5E6672;font-weight:700;font-size:10.5px;text-align:center}
+.passos5 span.f{background:#E8F5EC;color:#166534}.passos5 span.a{background:#111;color:#FFC400}
+.campos2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.campos2 small{display:block;font-size:10px;color:#5E6672;font-weight:600;margin-bottom:3px}
+.campos2 div div{border:1px solid #D3D8DE;border-radius:7px;padding:6px 9px;background:#fff}
+.sw{width:32px;height:18px;border-radius:99px;background:#111;position:relative}.sw::after{content:"";position:absolute;right:3px;top:3px;width:12px;height:12px;border-radius:50%;background:#FFC400}
+.sw.off{background:#CBD2DA}.sw.off::after{right:auto;left:3px;background:#fff}
+.chave{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid #EDEFF2}.chave:last-child{border:0}
+.bancos{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.bancos div{border:1px solid #E3E6EA;border-radius:9px;padding:9px 2px;text-align:center;font-weight:700;font-size:11px;background:#fff}
+.bancos div.on{border-color:#111;background:#111;color:#FFC400}
+.trava{display:flex;gap:8px;align-items:center;margin-top:10px;padding:8px 11px;border-radius:9px;background:#E8F5EC;color:#166534;font-weight:650;font-size:12px}
+.pt{display:inline-block;width:8px;height:8px;border-radius:50%;background:#16A34A;margin-right:6px}.pt.c{background:#CBD2DA}
+.progb{height:8px;border-radius:99px;background:#EBEDF0;overflow:hidden;margin-top:8px}.progb i{display:block;height:100%;width:68%;background:#FFC400}
 
-/* janela simulada (mesmo estilo do Spool) */
-.app{background:var(--bg);border:1px solid var(--rim);border-radius:14px;box-shadow:var(--shadow);overflow:hidden;font-size:13px;position:relative}
-.app .topo{display:flex;align-items:center;gap:10px;padding:12px 16px;background:#fff;border-bottom:1px solid var(--line)}
-.app .topo b{font-size:15px}
-.app .topo .tag{margin-left:auto}
-.app .corpo{padding:16px;display:grid;gap:12px}
-.caixa{background:#fff;border:1px solid var(--rim);border-radius:12px;padding:14px}
-.rot{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--sub)}
-.passos{display:flex;gap:6px}
-.passos span{flex:1;padding:8px;border-radius:8px;background:var(--chip);color:var(--sub);font-weight:600;font-size:12px;text-align:center}
-.passos span.f{background:var(--ok-bg);color:var(--ok-txt)}
-.passos span.a{background:var(--acc);color:#fff}
-.campos{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
-.campo label{display:block;font-size:11px;color:var(--sub);margin-bottom:4px;font-weight:600}
-.campo div{border:1px solid #D3D8DE;border-radius:8px;padding:8px 10px;background:#fff;color:var(--text)}
-.chave{display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)}
-.chave:last-child{border:0}
-.sw{width:34px;height:20px;border-radius:99px;background:var(--acc);position:relative}
-.sw::after{content:"";position:absolute;right:3px;top:3px;width:14px;height:14px;border-radius:50%;background:#fff}
-.sw.off{background:#CBD2DA}.sw.off::after{right:auto;left:3px}
-.bt{display:inline-block;padding:8px 14px;border-radius:8px;font-weight:650;font-size:12px;background:var(--acc);color:#fff}
-.bt.l{background:#fff;color:var(--text2);border:1px solid var(--rim)}
-.tab{width:100%;border-collapse:collapse}
-.tab th{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--sub);text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}
-.tab td{padding:8px;border-bottom:1px solid var(--line)}
-.ponto{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ok);margin-right:6px}
-.ponto.c{background:#CBD2DA}
-.bancos{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
-.bancos div{border:1px solid var(--rim);border-radius:10px;padding:10px 6px;text-align:center;font-weight:650;font-size:12px;background:#fff}
-.bancos div.on{border-color:var(--acc);background:var(--acc-tint);color:var(--acc-txt)}
-.cadeado{display:flex;align-items:center;gap:8px;margin-top:10px;padding:9px 12px;border-radius:10px;background:var(--ok-bg);color:var(--ok-txt);font-weight:600}
-.barraprog{height:8px;border-radius:99px;background:var(--chip);overflow:hidden;margin-top:10px}
-.barraprog i{display:block;height:100%;width:68%;background:var(--acc);border-radius:99px}
-.faixa-previa{background:var(--warn-bg);color:var(--warn-txt);border-bottom:1px solid var(--warn-rim);font-weight:700;font-size:11px;letter-spacing:.08em;padding:6px 16px;text-transform:uppercase}
-.nota-previa{margin-top:28px;text-align:center;color:var(--sub);font-size:15px}
-
+@media(max-width:760px){.horiz{padding:80px 0 20px}.horiz-palco{position:static;height:auto;overflow:visible}.horiz-trilho{overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:24px}.tela-pv{scroll-snap-align:center}}
 /* comparação */
-.comp{margin-top:44px;background:#fff;border:1px solid var(--rim);border-radius:var(--r);overflow:hidden}
-.comp table{width:100%;border-collapse:collapse;font-size:16px}
-.comp th,.comp td{padding:14px 20px;border-bottom:1px solid var(--line);text-align:left}
-.comp thead th{background:var(--soft);font-size:14px;text-transform:uppercase;letter-spacing:.05em;color:var(--sub)}
-.comp td:nth-child(n+2),.comp th:nth-child(n+2){text-align:center;width:160px}
+.comp{margin-top:50px;border:1px solid var(--linha);border-radius:20px;overflow:hidden}
+.comp table{width:100%;border-collapse:collapse}
+.comp th,.comp td{padding:15px 22px;border-bottom:1px solid var(--linha);text-align:left;font-size:16px}
+.comp thead th{font:700 12px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--cinza);background:var(--preto2)}
+.comp thead th.d{background:var(--am);color:#111}
+.comp td:nth-child(n+2),.comp th:nth-child(n+2){text-align:center;width:150px}
 .comp tr:last-child td{border:0}
-.sim{color:var(--ok);font-weight:800}.nao{color:#B6BEC8}
-.comp thead th.dest{background:var(--acc);color:#fff}
+.comp tbody tr{transition:background .2s}.comp tbody tr:hover{background:var(--preto2)}
+.s1{color:var(--verde);font-weight:900;font-size:18px}.s0{color:#3F3F46}
+@media(max-width:640px){.comp{overflow-x:auto}.comp th,.comp td{padding:12px;font-size:14px}.comp td:nth-child(n+2),.comp th:nth-child(n+2){width:70px}}
 
-/* passos de implantação */
-.imp{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-top:44px;counter-reset:p}
-.imp .cartao{position:relative;padding-top:52px}
-.imp .cartao::before{counter-increment:p;content:counter(p);position:absolute;top:20px;left:26px;width:26px;height:26px;border-radius:8px;background:var(--acc);color:#fff;font-weight:800;display:grid;place-items:center;font-size:14px}
-@media(max-width:900px){.imp{grid-template-columns:1fr 1fr}}
-@media(max-width:560px){.imp{grid-template-columns:1fr}}
+/* implantação */
+.linha-tempo{position:relative;margin-top:60px;display:grid;grid-template-columns:repeat(4,1fr);gap:24px}
+.linha-tempo::before{content:"";position:absolute;left:0;right:0;top:22px;height:3px;background:#E4E4E7}
+.linha-tempo .enche{position:absolute;left:0;top:22px;height:3px;background:#111;width:0}
+.etapa{position:relative;padding-top:64px}
+.etapa::before{content:attr(data-n);position:absolute;top:0;left:0;width:46px;height:46px;border-radius:12px;background:#fff;border:3px solid #E4E4E7;display:grid;place-items:center;font-weight:900;color:#A1A1AA;transition:all .3s}
+.etapa.on::before{background:#111;border-color:#111;color:var(--am)}
+.etapa h3{font-size:20px}.etapa p{color:#52525B;font-size:15px;margin-top:6px}
+@media(max-width:860px){.linha-tempo{grid-template-columns:1fr 1fr}.linha-tempo::before,.linha-tempo .enche{display:none}}
 
-/* chamada final */
-.cta{background:linear-gradient(160deg,#1D4ED8,#111827);color:#fff;text-align:center}
-.cta .intro{color:#CBD5E1}
-.cta .acoes{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:30px}
-footer{background:#0B1120;color:#94A3B8;font-size:14px;padding:28px 0}
+/* perguntas */
+.faq{margin-top:46px;display:grid;gap:12px;max-width:880px}
+.faq details{border:1px solid var(--linha);border-radius:14px;background:var(--preto2);padding:0 22px;transition:border-color .2s}
+.faq details[open]{border-color:rgba(255,196,0,.45)}
+.faq summary{cursor:pointer;list-style:none;padding:20px 0;font-weight:700;font-size:18px;display:flex;justify-content:space-between;gap:16px}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";color:var(--am);font-size:24px;line-height:1;transition:transform .25s}
+.faq details[open] summary::after{transform:rotate(45deg)}
+.faq details p{color:var(--cinza);padding:0 0 20px;font-size:16px}
+
+/* contato */
+.contato{background:var(--am);color:#111;overflow:hidden}
+.contato h2{color:#111}.contato .intro{color:#3F3A2A}
+.contato .kicker{color:#111}.contato .kicker::before{background:#111}
+.contato-grade{display:grid;grid-template-columns:1.2fr .8fr;gap:50px;align-items:center}
+.cartao-autor{background:#111;color:var(--branco);border-radius:22px;padding:30px;box-shadow:0 30px 70px rgba(0,0,0,.3)}
+.cartao-autor b{font-size:22px;display:block}
+.cartao-autor span{color:var(--cinza);font-size:15px}
+.cartao-autor .btn{width:100%;margin-top:14px}
+.btn.li{background:#0A66C2;color:#fff}
+.btn.pr{background:#111;color:var(--am)}
+@media(max-width:860px){.contato-grade{grid-template-columns:1fr}}
+footer{border-top:1px solid var(--linha);color:var(--cinza2);font-size:14px;padding:30px 0}
 footer .wrap{display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between}
-footer a{color:#CBD5E1}
+footer a{color:var(--cinza)}
 
-html,body{overflow-x:hidden}
-.palco>*,.rec>*,.seg>*,.dor>*,.mais>*,.imp>*{min-width:0}
-@media(max-width:640px){.comp{overflow-x:auto}.comp th,.comp td{padding:12px 12px;font-size:14px}.comp td:nth-child(n+2),.comp th:nth-child(n+2){width:74px}.bancos{grid-template-columns:repeat(3,1fr)}.campos{grid-template-columns:1fr}.passos span{font-size:10px;padding:6px 2px}.app .tab td,.app .tab th{padding:6px 4px}.hero{padding-top:48px}.hero .acoes .btn{width:100%;justify-content:center}section.s{padding:64px 0}.rec{margin-top:56px}}
-.js .rev{opacity:0;transform:translateY(18px);transition:opacity .6s ease,transform .6s ease}
+/* aparecer ao rolar */
+.js .rev{opacity:0;transform:translateY(26px);transition:opacity .7s cubic-bezier(.2,.7,.2,1),transform .7s cubic-bezier(.2,.7,.2,1)}
 .js .rev.on{opacity:1;transform:none}
-@media(prefers-reduced-motion:reduce){.js .rev{opacity:1;transform:none;transition:none}html{scroll-behavior:auto}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.js .rev{opacity:1;transform:none}.etq-voa{animation:none;transform:none}.etq-voa:nth-child(n+2){display:none}*{animation-duration:.01ms!important}}
+@media(max-width:980px){.hero .wrap{grid-template-columns:1fr}.impressora{width:min(340px,86%)}.rolar{display:none}}
 </style>
 </head>
 <body>
+<div class="prog" id="prog"></div>
 
-<header class="nav">
+<header class="nav" id="nav">
   <div class="wrap">
-    <a class="marca" href="#"><span class="logo"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M3 4h10M3 8h10M3 12h10" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg></span>Spool</a>
+    <a class="marca" href="#topo" aria-label="Spool, início da página">
+      <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#FFC400"/><g fill="none" stroke="#111" stroke-linecap="round"><path d="M8.5 8.5h15M8.5 23.5h15" stroke-width="2.6"/><path d="M11 12.5h10M11 16h10M11 19.5h10" stroke-width="1.8"/></g></svg>Spool
+    </a>
     <nav aria-label="Seções">
       <a href="#como">Como funciona</a>
+      <a href="#setores">Setores</a>
       <a href="#seguranca">Segurança</a>
       <a href="#completa">Versão completa</a>
-      <a href="#versoes">Aberta x completa</a>
+      <a href="#perguntas">Perguntas</a>
     </nav>
-    <a class="btn pri sm" href="https://github.com/DaniloFaarias/spool">Ver no GitHub</a>
+    <a class="btn am sm" href="#contato">Falar comigo</a>
   </div>
 </header>
 
+<main id="topo">
+<!-- ═════════ HERO ═════════ -->
 <section class="hero">
+  <div class="grade" aria-hidden="true"></div>
   <div class="wrap">
     <div>
-      <span class="selo">● Código aberto · roda no seu computador</span>
-      <h1>Expedição <em>sem erro de etiqueta.</em></h1>
-      <p class="lead">O Spool imprime a etiqueta certa de cada cliente direto na impressora térmica, monta os volumes a partir do pedido, barra o que está errado antes de sair e guarda o histórico de tudo o que foi impresso.</p>
+      <span class="selo"><b></b>Código aberto · roda no seu computador</span>
+      <h1><span>Etiqueta</span><span><span class="riscado">montada à mão</span></span><span class="am">nunca mais.</span></h1>
+      <p class="lead">O Spool imprime a etiqueta certa de cada cliente direto na impressora térmica, monta os volumes, barra o que está errado antes de sair e guarda o histórico de tudo o que foi impresso.</p>
       <div class="acoes">
-        <a class="btn pri" href="#video">▶ Ver em 1 minuto</a>
-        <a class="btn sec" href="https://github.com/DaniloFaarias/spool#rodar-a-demonstração">Rodar a demonstração</a>
+        <a class="btn am" href="#como">Ver o Spool trabalhando ↓</a>
+        <a class="btn vz" href="https://github.com/DaniloFaarias/spool">Código no GitHub</a>
       </div>
     </div>
-    <div class="tela">
-      <div class="barra"><i></i><i></i><i></i><span>Spool · Expedição</span></div>
-      <img src="img/gif/expedicao.gif" width="960" height="540" alt="Animação: pedidos digitados, pedido de outro cliente separado, volumes montados e etiquetas impressas">
+    <div class="impressora" aria-hidden="true">
+      <div class="saida" id="saida-hero"></div>
+      <div class="imp-corpo"><span class="tela">IMPRIMINDO 3/5</span><span class="nome">SPOOL · ZPL</span><span class="luz"></span></div>
+    </div>
+  </div>
+  <div class="rolar" aria-hidden="true"><i></i>role</div>
+</section>
+<div class="faixa" aria-hidden="true"></div>
+
+<!-- ═════════ HISTÓRIA COM ROLAGEM ═════════ -->
+<section class="historia" id="como">
+  <div class="wrap hist-grade">
+    <div class="passos-txt">
+      <div class="passo" data-p="0">
+        <span class="n">01 / 07 · INÍCIO</span>
+        <h3>Cada cliente é um módulo.</h3>
+        <p>A etiqueta, as regras e o jeito de montar volumes de cada cliente ficam configurados uma vez. Ninguém precisa lembrar "como é a etiqueta do cliente X".</p>
+      </div>
+      <div class="passo" data-p="1">
+        <span class="n">02 / 07 · PEDIDOS</span>
+        <h3>Digite os pedidos. Só isso.</h3>
+        <p>O Spool busca os itens no banco ou na planilha. Um pedido ou vários de uma vez, separados por espaço.</p>
+      </div>
+      <div class="passo" data-p="2">
+        <span class="n">03 / 07 · CONFERÊNCIA</span>
+        <h3>Pedido errado não passa.</h3>
+        <p>O 100011 é de outro cliente: fica separado e não é impresso aqui. Item sem código de barras ou sem saldo também bloqueia.</p>
+        <ul><li>Pedido de outro cliente sai da fila</li><li>Sem EAN, sem saldo ou vazio: bloqueado</li></ul>
+      </div>
+      <div class="passo" data-p="3">
+        <span class="n">04 / 07 · VOLUMES</span>
+        <h3>Volumes montados sozinhos.</h3>
+        <p>Por grade de cor × tamanho, por itens ou volume único, respeitando o limite de peças por caixa de cada cliente.</p>
+      </div>
+      <div class="passo" data-p="4">
+        <span class="n">05 / 07 · IMPRESSÃO</span>
+        <h3>Um clique. Direto na Zebra.</h3>
+        <p>As etiquetas saem em ZPL pela rede, pela fila do Windows ou em arquivo. Com o número de cópias que o cliente pede.</p>
+        <ul><li>Code128, Code39, EAN-13, ITF e QR</li><li>Tudo fica registrado no histórico</li></ul>
+      </div>
+      <div class="passo" data-p="5">
+        <span class="n">06 / 07 · REPOSIÇÃO</span>
+        <h3>Perdeu uma? Reimprima só ela.</h3>
+        <p>Toda impressão fica no histórico, com versão, posto e horário. Marque o volume que falta e pronto, sem consultar o banco de novo.</p>
+      </div>
+      <div class="passo" data-p="6">
+        <span class="n">07 / 07 · EDITOR E ESTOQUE</span>
+        <h3>Mudou o padrão? Arraste.</h3>
+        <p>O editor ajusta a etiqueta sem programar. Cole o ZPL que você já usa e ele vira modelo. E o estoque mostra saldo por lote, validade e endereço.</p>
+      </div>
+    </div>
+
+    <div class="palco" id="palco">
+      <div class="moldura" id="moldura">
+        <div class="trilho" id="trilho" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="escala" id="escala" role="img" aria-label="Simulação da tela do Spool acompanhando o texto">
+          <div class="app">
+            <aside class="app-lat">
+              <div class="mc"><svg width="28" height="28" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#FFC400"/><g fill="none" stroke="#111" stroke-linecap="round"><path d="M8.5 8.5h15M8.5 23.5h15" stroke-width="2.6"/><path d="M11 12.5h10M11 16h10M11 19.5h10" stroke-width="1.8"/></g></svg><div><b>Spool</b><small>Expedição e etiquetas</small></div></div>
+              <div class="it" data-nav="inicio"><i></i>Início</div>
+              <div class="it" data-nav="exp"><i></i>Expedição</div>
+              <div class="it" data-nav="repo"><i></i>Reposição</div>
+              <div class="it" data-nav="est"><i></i>Estoque</div>
+              <div class="it" data-nav="ed"><i></i>Layouts</div>
+              <div class="g">Ferramentas</div>
+              <div class="it"><i></i>Etiqueta avulsa</div>
+              <div class="pe">Impressora<b>Zebra · doca 1</b></div>
+            </aside>
+            <div class="app-main">
+              <div class="app-topo">
+                <div class="clisel"><span class="ic">AT</span><div><small>Cliente</small><b>Atena Têxtil</b></div></div>
+                <div><h4 id="t-tit">Início</h4><p id="t-sub">Argo Logística · escolha um cliente</p></div>
+              </div>
+
+              <!-- início -->
+              <div class="tela-app" data-t="inicio">
+                <div class="rot">Varejo · Distribuidor · Alimentos · E-commerce</div>
+                <div class="cards">
+                  <div class="card" id="card-atena" style="--c:#7C3AED"><span class="ic">AT</span><b>Atena Têxtil</b><small>Grade cor × tamanho · 2 cópias</small></div>
+                  <div class="card" style="--c:#EA580C"><span class="ic">HF</span><b>Hefesto Autopeças</b><small>Itens por volume</small></div>
+                  <div class="card" style="--c:#DB2777"><span class="ic">SE</span><b>Selene Cosméticos</b><small>Volume único · compacta</small></div>
+                  <div class="card" style="--c:#16A34A"><span class="ic">DM</span><b>Deméter Alimentos</b><small>Lote e validade</small></div>
+                </div>
+              </div>
+
+              <!-- expedição -->
+              <div class="tela-app" data-t="exp">
+                <div class="exp">
+                  <div class="exp-col">
+                    <div class="cx"><div class="rot">Entrada</div>
+                      <div style="display:flex;gap:8px;margin-top:6px"><div class="inpt" id="e-inp"><span id="e-txt"></span><span class="cursor-txt"></span></div><span class="bt pri" id="e-buscar">Buscar</span></div></div>
+                    <div class="fora" id="e-fora"><div class="rot">Pedido de outro cliente · fora da impressão</div>
+                      <div class="lin"><span class="x">✕</span><b>100011</b><span>Hefesto Autopeças</span><span class="tag vm">bloqueado</span></div></div>
+                    <div class="cx" id="e-ped" style="display:flex;align-items:center;gap:10px"><b style="font-size:14px;white-space:nowrap">Pedido 100001</b><span style="color:#5E6672;font-size:11px;white-space:nowrap">AT-2026-0001</span><span class="tag am" id="e-status">aguardando</span><span class="bt pri" id="e-imp" style="margin-left:auto">Imprimir 10 etiquetas</span></div>
+                    <div class="nums"><div class="cx"><small>Volumes</small><b id="n-vol">0</b></div><div class="cx"><small>Peças</small><b id="n-pc">0</b></div><div class="cx"><small>Itens</small><b id="n-it">0</b></div><div class="cx"><small>Tamanhos</small><b id="n-tam" style="font-size:13px;line-height:27px;white-space:nowrap">–</b></div></div>
+                    <div class="cx" style="flex:1;min-height:0;padding:8px 10px"><div class="rot" style="padding:2px 6px 6px">Volumes · 2 cópias por volume</div>
+                      <table class="tab"><thead><tr><th>Vol.</th><th>Ref.</th><th>Descrição</th><th>Cores</th><th style="text-align:right">Peças</th></tr></thead><tbody id="e-vols"></tbody></table></div>
+                  </div>
+                  <div class="lado">
+                    <div class="cx"><div class="rot">Status</div><div class="grande" id="s-tit">Aguardando</div><div style="font-size:11px;color:#5E6672" id="s-sub">digite um pedido</div><div class="barra"><i id="s-bar"></i></div></div>
+                    <div class="cx"><div class="rot">Conferência</div><div class="conf" id="s-conf" style="opacity:0">✓ Tudo certo para imprimir</div></div>
+                    <div class="cx"><div class="rot">Registro</div><div class="reg" id="s-reg"><div>17:52 · 1 pedido na fila, 1 de outro cliente</div><div>17:52 · 100001: 5 volumes, 192 peças</div><div>17:53 · 10 etiquetas enviadas à impressora</div></div></div>
+                  </div>
+                </div>
+                <div class="bandeja" id="bandeja"></div>
+              </div>
+
+              <!-- reposição -->
+              <div class="tela-app" data-t="repo">
+                <div class="repo">
+                  <div class="cx"><div class="rot">Pedidos impressos</div>
+                    <table class="tab" style="margin-top:6px"><tbody><tr class="sel"><td><b>100001</b></td><td>AT-2026-0001</td><td><span class="tag ok">hoje</span></td></tr><tr><td>100004</td><td>AT-2026-0004</td><td><span class="tag">ontem</span></td></tr><tr><td>100007</td><td>AT-2026-0007</td><td><span class="tag">ontem</span></td></tr></tbody></table></div>
+                  <div style="display:flex;flex-direction:column;gap:10px">
+                    <div class="cx"><div class="rot">100001 · versão 1 · 5 volumes · 192 peças</div>
+                      <table class="tab" style="margin-top:4px"><thead><tr><th></th><th>Vol.</th><th>Ref.</th><th>Cores</th><th style="text-align:right">Peças</th></tr></thead><tbody id="r-vols"></tbody></table>
+                      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:10px"><span class="bt">Reimprimir todos</span><span class="bt pri" id="r-btn">Reimprimir marcados</span></div></div>
+                    <div class="cx"><div class="rot">Eventos desta versão</div><div class="ev on"><span><span class="tag ok">Impressão</span> todos os volumes</span><span>EXPEDICAO-01 · 17:53</span></div><div class="ev" id="r-ev"><span><span class="tag am">Reimpressão</span> vol. 2</span><span>EXPEDICAO-01 · 18:10</span></div></div>
+                  </div>
+                </div>
+                <div class="bandeja" id="bandeja2" style="width:260px;height:200px"></div>
+              </div>
+
+              <!-- editor -->
+              <div class="tela-app" data-t="ed">
+                <div class="ed">
+                  <div class="cx"><div class="rot">Inserir</div><div class="ins"><span>Texto</span><span>Campo</span><span>Barras</span><span>QR</span><span>Caixa</span><span>Linha</span><span>Grade</span><span>Imagem</span></div></div>
+                  <div class="ed-canvas" id="ed-canvas"><div id="ed-etq"></div><div class="salvo" id="ed-salvo">✓ Layout de Atena salvo</div></div>
+                  <div class="cx props"><div class="rot">Texto · Volume</div><div class="campo"><small>X</small><div id="ed-x">560</div></div><div class="campo"><small>Y</small><div id="ed-y">62</div></div><div class="campo"><small>Conteúdo</small><div>Campo do pedido</div></div><div class="campo"><small>Campo</small><div>Volume (1/5)</div></div><div class="campo"><small>Altura · largura</small><div>70 · 60</div></div></div>
+                </div>
+              </div>
+
+              <!-- estoque -->
+              <div class="tela-app est" data-t="est">
+                <div class="cx busca"><div class="inpt foco" style="flex:1"><span id="es-txt"></span><span class="cursor-txt"></span></div><span class="bt pri">Buscar</span></div>
+                <div class="duas">
+                  <div class="cx"><div class="rot">Referências</div><table class="tab" style="margin-top:4px"><thead><tr><th>Ref.</th><th>Descrição</th><th style="text-align:right">Saldo</th></tr></thead><tbody><tr class="lin" id="es-ref"><td><b>AL001</b></td><td>Café torrado 500 g</td><td style="text-align:right"><b>186</b> pc</td></tr></tbody></table></div>
+                  <div class="cx"><div class="rot">Lotes · AL001</div><table class="tab" style="margin-top:4px"><thead><tr><th>Lote</th><th>Validade</th><th>Endereço</th><th style="text-align:right">Qtde</th></tr></thead><tbody id="es-lotes"></tbody></table></div>
+                </div>
+              </div>
+
+              <svg class="ponteiro" id="ponteiro" viewBox="0 0 24 24" style="left:520px;top:400px;opacity:0"><path d="M4 2l15 9-6.5 1.5L9 19z" fill="#111" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 </section>
 
-<section class="s" id="problema">
-  <div class="wrap centro">
-    <span class="kicker">O problema</span>
-    <h2>Cada cliente pede uma etiqueta diferente.</h2>
-    <p class="intro">Campos, código de barras, cópias, grade de tamanhos, regra de caixa. Na maioria das expedições isso é feito à mão ou depende de uma pessoa que "sabe fazer a etiqueta do cliente X".</p>
-    <div class="dor">
-      <div class="cartao rev"><div class="ic e"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 9v4M12 17h.01M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/></svg></div><h3>Carga recusada e multa</h3><p>Etiqueta fora do manual do varejista vira devolução, multa ou retrabalho na doca.</p></div>
-      <div class="cartao rev"><div class="ic w"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg></div><h3>Depende de uma pessoa</h3><p>Quando quem sabe montar a etiqueta falta, a expedição para ou sai errado.</p></div>
-      <div class="cartao rev"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 3v18h18"/><path d="M7 14l4-4 3 3 5-6"/></svg></div><h3>Sem rastro do que saiu</h3><p>Perdeu uma etiqueta? Sem histórico, é refazer o pedido inteiro e torcer para bater.</p></div>
-    </div>
+<!-- ═════════ NÚMEROS ═════════ -->
+<section style="padding:0">
+  <div class="wrap numeros">
+    <div class="rev"><b data-conta="1">0</b><span>clique para imprimir todos os volumes do pedido</span></div>
+    <div class="rev"><b data-conta="5">0</b><span>simbologias: Code128, Code39, EAN-13, ITF e QR</span></div>
+    <div class="rev"><b data-conta="198">0</b><span>testes automáticos no código aberto</span></div>
+    <div class="rev"><b data-conta="0">0</b><span>dados enviados para a nuvem: roda no seu computador</span></div>
   </div>
 </section>
 
-<section class="s" id="como" style="padding-top:20px">
+<!-- ═════════ SETORES ═════════ -->
+<section class="s claro" id="setores">
   <div class="wrap">
-    <div class="centro">
-      <span class="kicker">Como funciona</span>
-      <h2>Do pedido à etiqueta, sem montar nada à mão.</h2>
-      <p class="intro">Cada cliente é um módulo: a etiqueta, as regras e o jeito de montar volumes ficam configurados uma vez.</p>
-    </div>
-
-    <div class="rec rev">
-      <div class="txt">
-        <span class="num">01 · Expedição</span>
-        <h3>Digite o pedido. O Spool faz o resto.</h3>
-        <p>Busca os itens no banco ou na planilha, monta os volumes e confere tudo antes de imprimir.</p>
-        <ul>
-          <li>Volumes por grade de cor × tamanho, por itens ou volume único</li>
-          <li>Pedido de outro cliente sai da fila sozinho</li>
-          <li>Item sem código de barras ou sem saldo bloqueia a impressão</li>
-          <li>Impressão direta na Zebra: rede, fila do Windows ou arquivo</li>
-        </ul>
-      </div>
-      <div class="midia"><img src="img/gif/expedicao.gif" loading="lazy" width="960" height="540" alt="Animação da tela de expedição"></div>
-    </div>
-
-    <div class="rec rev">
-      <div class="txt">
-        <span class="num">02 · Reposição</span>
-        <h3>Perdeu uma etiqueta? Reimprima só o volume que falta.</h3>
-        <p>Toda impressão fica no histórico, com versões, posto e horário. Não precisa consultar o banco de novo.</p>
-        <ul>
-          <li>Busca por pedido ou por pedido do cliente</li>
-          <li>Marca um ou vários volumes e reimprime</li>
-          <li>Cada reimpressão fica registrada</li>
-        </ul>
-      </div>
-      <div class="midia"><img src="img/gif/reposicao.gif" loading="lazy" width="960" height="540" alt="Animação da reposição de um volume"></div>
-    </div>
-
-    <div class="rec rev">
-      <div class="txt">
-        <span class="num">03 · Editor de etiqueta</span>
-        <h3>Mudou o padrão do cliente? Ajuste arrastando.</h3>
-        <p>Textos, campos do pedido, códigos de barras (Code128, Code39, EAN-13, ITF), QR, caixas, linhas, imagens e a tabela de grade.</p>
-        <ul>
-          <li>Cole um ZPL que você já usa e ele vira modelo editável</li>
-          <li>Salvar, voltar ao anterior e restaurar o padrão</li>
-          <li>Imprime teste antes de liberar</li>
-        </ul>
-      </div>
-      <div class="midia"><img src="img/gif/layouts.gif" loading="lazy" width="960" height="540" alt="Animação do editor de etiqueta"></div>
-    </div>
-
-    <div class="rec rev">
-      <div class="txt">
-        <span class="num">04 · Estoque</span>
-        <h3>Saldo por referência, lote, validade e endereço.</h3>
-        <p>Consulta rápida para quem separa e para quem confere, no mesmo programa.</p>
-        <ul>
-          <li>Busca por referência ou parte da descrição</li>
-          <li>Lotes com validade e posição no armazém</li>
-        </ul>
-      </div>
-      <div class="midia"><img src="img/gif/estoque.gif" loading="lazy" width="960" height="540" alt="Animação da consulta de estoque por lote"></div>
-    </div>
-
-    <div class="mais">
-      <div class="cartao rev"><div class="ic o">▦</div><h3>Planilha ou banco</h3><p>Pedidos de CSV/Excel ou do banco de dados, sempre só leitura.</p></div>
-      <div class="cartao rev"><div class="ic o">⎙</div><h3>Romaneio</h3><p>PDF com volumes, quantidades e campo de conferência.</p></div>
-      <div class="cartao rev"><div class="ic o">◎</div><h3>Qualquer setor</h3><p>Moda, autopeças, alimentos, cosméticos, e-commerce.</p></div>
-      <div class="cartao rev"><div class="ic o">⌂</div><h3>Roda local</h3><p>Sem internet para imprimir. Seus dados ficam com você.</p></div>
-    </div>
+    <span class="kicker">Qualquer setor</span>
+    <h2>Uma etiqueta para cada cliente.<br>Todas no mesmo lugar.</h2>
+    <p class="intro">Os clientes da demonstração são fictícios, mas cada um mostra um jeito diferente de expedir.</p>
+    <div class="setores" id="setores-grade"></div>
   </div>
 </section>
 
-<section class="s video" id="video">
-  <div class="wrap centro">
-    <span class="kicker" style="color:#93C5FD">Demonstração</span>
-    <h2>O Spool em 1 minuto.</h2>
-    <p class="intro">Empresa e clientes fictícios, do jeito que roda na versão aberta.</p>
-    <video controls preload="metadata" poster="img/expedicao.png" width="1280" height="720">
-      <source src="video/spool-demo.mp4" type="video/mp4">
-      Seu navegador não toca vídeo. <a href="video/spool-demo.mp4">Baixe o vídeo</a>.
-    </video>
-  </div>
-</section>
-
+<!-- ═════════ SEGURANÇA ═════════ -->
 <section class="s" id="seguranca">
   <div class="wrap">
-    <div class="centro">
+    <div class="cadeado" id="cadeado" aria-hidden="true"><div class="arco"></div><div class="corpo"></div></div>
+    <div style="text-align:center">
       <span class="kicker">Segurança</span>
-      <h2>Feito para não mexer no que não deve.</h2>
-      <p class="intro">O Spool só lê o banco da empresa. Nunca grava, apaga ou altera um pedido. E não abre portas para fora do computador.</p>
+      <h2>Lê o seu banco.<br><em>Nunca escreve nele.</em></h2>
+      <p class="intro" style="margin-left:auto;margin-right:auto">O Spool nunca grava, apaga ou altera um pedido, e não abre portas para fora do computador.</p>
     </div>
-    <div class="seg">
-      <div class="cartao rev">
-        <h3>Em todas as versões <span class="tag ok">disponível</span></h3>
-        <ul class="lista">
-          <li><span class="bolinha">✓</span><div><b>Banco em modo só leitura, com quatro travas</b><span>Conexão somente leitura, bloqueio de escrita na sessão, autorizador que só libera leitura e anexo de outros bancos desligado.</span></div></li>
-          <li><span class="bolinha">✓</span><div><b>Consultas validadas e liberadas por cliente</b><span>Só <code>SELECT</code>, um comando por arquivo, parâmetros separados do texto. Cada consulta diz quais módulos podem usá-la; o resto é negado.</span></div></li>
-          <li><span class="bolinha">✓</span><div><b>Nada exposto na rede</b><span>No modo navegador, o servidor escuta só no próprio computador, com chave de sessão, conferência de origem e proteção contra uso dentro de outra página.</span></div></li>
-          <li><span class="bolinha">✓</span><div><b>Histórico à prova de queda de energia</b><span>Gravação atômica com cópia de segurança e recuperação automática. Duas impressões ao mesmo tempo não se atropelam.</span></div></li>
-          <li><span class="bolinha">✓</span><div><b>Código aberto e testado</b><span>Quase 200 testes automáticos. Qualquer pessoa pode auditar o que o programa faz.</span></div></li>
+    <div class="seg-grade">
+      <div class="seg-cx rev">
+        <h3>Em todas as versões <span class="pill">no ar</span></h3>
+        <ul class="seg-l">
+          <li><span class="ico">✓</span><div><b>Banco só leitura, com quatro travas</b><span>Conexão somente leitura, bloqueio de escrita na sessão, autorizador que só libera leitura e anexo de outros bancos desligado.</span></div></li>
+          <li><span class="ico">✓</span><div><b>Consultas validadas e liberadas por cliente</b><span>Só SELECT, um comando por arquivo, parâmetros separados do texto. O que não foi liberado é negado.</span></div></li>
+          <li><span class="ico">✓</span><div><b>Nada exposto na rede</b><span>O servidor escuta só no próprio computador, com chave de sessão e conferência de origem.</span></div></li>
+          <li><span class="ico">✓</span><div><b>Histórico à prova de queda de energia</b><span>Gravação atômica, cópia de segurança e recuperação automática.</span></div></li>
         </ul>
       </div>
-      <div class="cartao pago rev">
-        <h3>Na versão completa <span class="tag acc">criptografia</span></h3>
-        <ul class="lista">
-          <li><span class="bolinha">🔒</span><div><b>Credenciais do banco cifradas</b><span>Usuário e senha do ERP nunca ficam em texto aberto no disco.</span></div></li>
-          <li><span class="bolinha">🔒</span><div><b>Consultas cifradas</b><span>As consultas ao seu ERP, que revelam a estrutura do banco, ficam protegidas.</span></div></li>
-          <li><span class="bolinha">🔒</span><div><b>Backup cifrado</b><span>Histórico, layouts e módulos com cópia automática protegida.</span></div></li>
-          <li><span class="bolinha">🔒</span><div><b>Auditoria por posto</b><span>Quem imprimiu, reimprimiu ou mudou uma etiqueta, quando e onde.</span></div></li>
+      <div class="seg-cx ouro rev">
+        <h3>Na versão completa <span class="pill am">criptografia</span></h3>
+        <ul class="seg-l">
+          <li><span class="ico">🔒</span><div><b>Credenciais cifradas</b><span>Usuário e senha do ERP cifrados pelo Windows, nunca em texto aberto no disco.</span></div></li>
+          <li><span class="ico">🔒</span><div><b>Consultas cifradas</b><span>As consultas ao ERP, que revelam a estrutura do seu banco, ficam protegidas.</span></div></li>
+          <li><span class="ico">🔒</span><div><b>Backup cifrado com senha</b><span>Histórico, layouts e módulos em cópia protegida.</span></div></li>
+          <li><span class="ico">🔒</span><div><b>Auditoria que acusa alteração</b><span>Quem imprimiu, reimprimiu ou mudou uma etiqueta, quando e onde. Se uma linha do registro for editada, a tela avisa.</span></div></li>
         </ul>
       </div>
     </div>
   </div>
 </section>
 
-<section class="s previa" id="completa">
-  <div class="wrap">
-    <div class="centro">
-      <span class="kicker">Versão completa · prévia</span>
-      <h2>Implantado na sua operação.</h2>
-      <p class="intro">A versão aberta mostra como o Spool funciona. A completa conecta no seu ERP, ganha instalador e criptografia e vem com os seus clientes já configurados.</p>
+<!-- ═════════ VERSÃO COMPLETA (trilho horizontal) ═════════ -->
+<section class="horiz" id="completa">
+  <div class="horiz-palco">
+    <div class="horiz-cab">
+      <span class="kicker">Versão completa · em desenvolvimento</span>
+      <h2>Implantada na sua operação.</h2>
     </div>
-    <div class="abas" role="tablist" aria-label="Recursos da versão completa">
-      <button role="tab" aria-selected="true" aria-controls="pv" data-i="0">Criador de módulos</button>
-      <button role="tab" aria-selected="false" aria-controls="pv" data-i="1">Conexão com o ERP</button>
-      <button role="tab" aria-selected="false" aria-controls="pv" data-i="2">Postos e auditoria</button>
-      <button role="tab" aria-selected="false" aria-controls="pv" data-i="3">Instalador e atualização</button>
+    <div class="horiz-trilho" id="horiz-trilho">
+      <div class="tela-pv">
+        <div class="jan"><div class="dev">Prévia · em desenvolvimento</div><div class="tp"><b>Novo módulo</b><span class="tag am">rascunho</span></div><div class="cp">
+          <div class="passos5"><span class="f">1 Cliente</span><span class="f">2 Pedidos</span><span class="a">3 Volumes</span><span>4 Etiqueta</span><span>5 Testar</span></div>
+          <div class="cx"><div class="rot">Montagem dos volumes</div><div class="campos2"><div><small>Tipo</small><div>Grade cor × tamanho</div></div><div><small>Máx. por volume</small><div>12 pares</div></div><div><small>Cópias</small><div>2</div></div><div><small>Cores por volume</small><div>até 3</div></div></div></div>
+          <div class="cx"><div class="rot">Bloqueios</div><div class="chave">Pedido de outro cliente <span class="sw"></span></div><div class="chave">Item sem EAN <span class="sw"></span></div><div class="chave">Sem saldo <span class="sw off"></span></div></div></div></div>
+        <h3>Criador de módulos</h3><p>Cliente novo sem programar: um assistente gera o módulo, a etiqueta e as regras.</p>
+      </div>
+      <div class="tela-pv">
+        <div class="jan"><div class="dev">Prévia · em desenvolvimento</div><div class="tp"><b>Conexão com o ERP</b><span class="tag ok">só leitura</span></div><div class="cp">
+          <div class="bancos"><div class="on">SQL Server</div><div>Oracle</div><div>Firebird</div><div>MySQL</div><div>PostgreSQL</div></div>
+          <div class="cx"><div class="campos2"><div><small>Servidor</small><div>erp-servidor</div></div><div><small>Banco</small><div>ERP_LOGISTICA</div></div><div><small>Usuário</small><div>spool_leitura</div></div><div><small>Senha</small><div>••••••••••</div></div></div><div class="trava">🔒 Credenciais cifradas neste computador</div></div>
+          <div class="cx"><div class="chave"><span><span class="pt"></span>Conexão</span><span>42 ms</span></div><div class="chave"><span><span class="pt"></span>Permissão de escrita</span><b style="color:#166534">negada ✓</b></div></div></div></div>
+        <h3>Conexão com o ERP</h3><p>SQL Server, Oracle, Firebird, MySQL e PostgreSQL, sempre só leitura.</p>
+      </div>
+      <div class="tela-pv">
+        <div class="jan"><div class="dev">Prévia · em desenvolvimento</div><div class="tp"><b>Auditoria</b><span class="tag ok">registro íntegro</span></div><div class="cp">
+          <div class="cx"><div class="rot">Postos</div><div class="chave"><span><span class="pt"></span>EXPEDICAO-01 · doca 1</span><span>184 etiquetas</span></div><div class="chave"><span><span class="pt"></span>EXPEDICAO-02 · doca 2</span><span>97 etiquetas</span></div><div class="chave"><span><span class="pt c"></span>CONFERENCIA</span><span>desligado</span></div></div>
+          <div class="cx"><div class="rot">Eventos</div><div class="chave"><span>17:52 · <span class="tag ok">impressão</span> 100001</span><span>EXPEDICAO-01</span></div><div class="chave"><span>17:49 · <span class="tag am">reimpressão</span> 100014 vol. 2</span><span>EXPEDICAO-02</span></div><div class="chave"><span>17:31 · <span class="tag">layout salvo</span> Atena v4</span><span>EXPEDICAO-01</span></div></div></div></div>
+        <h3>Postos e auditoria</h3><p>Vários computadores, cada um com a sua impressora, no mesmo histórico.</p>
+      </div>
+      <div class="tela-pv">
+        <div class="jan"><div class="dev">Prévia · em desenvolvimento</div><div class="tp"><b>Atualização disponível</b><span class="tag am">versão nova</span></div><div class="cp">
+          <div class="cx"><div class="rot">O que mudou</div><div style="margin-top:6px;line-height:1.8">• Etiqueta da Selene com QR de rastreio<br>• Romaneio com assinatura do motorista<br>• Envio do romaneio por e-mail</div></div>
+          <div class="cx"><div class="rot">Instalando</div><div class="progb"><i></i></div><div style="display:flex;justify-content:space-between;margin-top:6px;color:#5E6672;font-size:12px"><span>Backup cifrado feito ✓</span><span>68%</span></div></div></div></div>
+        <h3>Instalador e atualização</h3><p>Instala como qualquer programa do Windows e se atualiza com backup antes, assinado digitalmente.</p>
+      </div>
     </div>
-    <div class="palco" id="pv" role="tabpanel" aria-live="polite"></div>
-    <p class="nota-previa">Telas ilustrativas: os recursos da versão completa estão em desenvolvimento e são entregues na implantação.</p>
   </div>
 </section>
 
-<section class="s" id="versoes">
+<!-- ═════════ COMPARAÇÃO E IMPLANTAÇÃO ═════════ -->
+<section class="s" id="versoes" style="padding-top:60px">
   <div class="wrap">
-    <div class="centro">
-      <span class="kicker">Aberta x completa</span>
-      <h2>Comece pela demonstração. Implante quando fizer sentido.</h2>
-    </div>
+    <span class="kicker">Aberta × completa</span>
+    <h2>Comece pela demonstração.<br>Implante quando fizer sentido.</h2>
     <div class="comp rev">
       <table>
-        <thead><tr><th>Recurso</th><th>Aberta</th><th class="dest">Completa</th></tr></thead>
+        <thead><tr><th>Recurso</th><th>Aberta</th><th class="d">Completa</th></tr></thead>
         <tbody>
-          <tr><td>Expedição, volumes e conferência antes de imprimir</td><td class="sim">✓</td><td class="sim">✓</td></tr>
-          <tr><td>Editor de etiqueta e importação de ZPL</td><td class="sim">✓</td><td class="sim">✓</td></tr>
-          <tr><td>Histórico, reposição e romaneio em PDF</td><td class="sim">✓</td><td class="sim">✓</td></tr>
-          <tr><td>Estoque por lote e validade</td><td class="sim">✓</td><td class="sim">✓</td></tr>
-          <tr><td>Pedidos por planilha e banco SQLite</td><td class="sim">✓</td><td class="sim">✓</td></tr>
-          <tr><td>Banco só leitura e servidor só local</td><td class="sim">✓</td><td class="sim">✓</td></tr>
-          <tr><td>Conexão com o banco do ERP (SQL Server, Oracle e outros)</td><td class="nao">–</td><td class="sim">✓</td></tr>
-          <tr><td>Credenciais, consultas e backup cifrados</td><td class="nao">–</td><td class="sim">✓</td></tr>
-          <tr><td>Criador de módulos dentro do programa</td><td class="nao">–</td><td class="sim">✓</td></tr>
-          <tr><td>Vários postos com auditoria</td><td class="nao">–</td><td class="sim">✓</td></tr>
-          <tr><td>Instalador para Windows com atualização automática</td><td class="nao">–</td><td class="sim">✓</td></tr>
-          <tr><td>Regras sob medida, lista de separação e envio por e-mail</td><td class="nao">–</td><td class="sim">✓</td></tr>
-          <tr><td>Implantação com os seus clientes configurados, treinamento e suporte</td><td class="nao">–</td><td class="sim">✓</td></tr>
+          <tr><td>Expedição, volumes e conferência antes de imprimir</td><td class="s1">✓</td><td class="s1">✓</td></tr>
+          <tr><td>Editor de etiqueta e importação de ZPL</td><td class="s1">✓</td><td class="s1">✓</td></tr>
+          <tr><td>Histórico, reposição e romaneio em PDF</td><td class="s1">✓</td><td class="s1">✓</td></tr>
+          <tr><td>Estoque por lote e validade</td><td class="s1">✓</td><td class="s1">✓</td></tr>
+          <tr><td>Banco só leitura e servidor só local</td><td class="s1">✓</td><td class="s1">✓</td></tr>
+          <tr><td>Conexão com o banco do ERP</td><td class="s0">—</td><td class="s1">✓</td></tr>
+          <tr><td>Credenciais, consultas e backup cifrados</td><td class="s0">—</td><td class="s1">✓</td></tr>
+          <tr><td>Criador de módulos dentro do programa</td><td class="s0">—</td><td class="s1">✓</td></tr>
+          <tr><td>Vários postos com auditoria</td><td class="s0">—</td><td class="s1">✓</td></tr>
+          <tr><td>Instalador com atualização automática</td><td class="s0">—</td><td class="s1">✓</td></tr>
+          <tr><td>Romaneio por e-mail e lista de separação</td><td class="s0">—</td><td class="s1">✓</td></tr>
+          <tr><td>Implantação com os seus clientes, treinamento e suporte</td><td class="s0">—</td><td class="s1">✓</td></tr>
         </tbody>
       </table>
     </div>
-
-    <div class="centro" style="margin-top:84px">
-      <span class="kicker">Implantação</span>
-      <h2>Do primeiro contato à expedição rodando.</h2>
-    </div>
-    <div class="imp">
-      <div class="cartao rev"><h3>Conversa de 15 minutos</h3><p>Quantos clientes com etiqueta própria, de onde vêm os pedidos, qual impressora.</p></div>
-      <div class="cartao rev"><h3>Configuração</h3><p>Cada cliente vira um módulo, a partir da etiqueta ou do ZPL que vocês já usam.</p></div>
-      <div class="cartao rev"><h3>Rodada em paralelo</h3><p>O Spool roda ao lado do processo atual até um dia inteiro sem diferença.</p></div>
-      <div class="cartao rev"><h3>Treinamento e suporte</h3><p>Equipe treinada, manual curto e suporte remoto.</p></div>
-    </div>
   </div>
 </section>
 
-<section class="s cta" id="contato">
+<section class="s claro" id="implantacao">
   <div class="wrap">
-    <h2>Quer ver com os seus clientes?</h2>
-    <p class="intro" style="margin:14px auto 0">Mostro o Spool em 15 minutos com dados de exemplo e te digo o que seria preciso para a sua expedição.</p>
-    <div class="acoes">
-      <a class="btn pri" href="https://github.com/DaniloFaarias/spool/issues/new?title=Contato">Falar comigo</a>
-      <a class="btn sec" href="https://github.com/DaniloFaarias/spool">Código no GitHub</a>
+    <span class="kicker">Implantação</span>
+    <h2>Do primeiro contato à<br>expedição rodando.</h2>
+    <div class="linha-tempo" id="linha-tempo">
+      <div class="enche" id="enche"></div>
+      <div class="etapa" data-n="1"><h3>Conversa de 15 min</h3><p>Quantos clientes têm etiqueta própria, de onde vêm os pedidos, qual impressora.</p></div>
+      <div class="etapa" data-n="2"><h3>Configuração</h3><p>Cada cliente vira um módulo, a partir da etiqueta ou do ZPL que vocês já usam.</p></div>
+      <div class="etapa" data-n="3"><h3>Rodada em paralelo</h3><p>O Spool roda ao lado do processo atual até um dia inteiro sem diferença.</p></div>
+      <div class="etapa" data-n="4"><h3>Treinamento e suporte</h3><p>Equipe treinada, manual curto e suporte remoto.</p></div>
     </div>
   </div>
 </section>
+
+<!-- ═════════ PERGUNTAS ═════════ -->
+<section class="s" id="perguntas">
+  <div class="wrap">
+    <span class="kicker">Perguntas</span>
+    <h2>O que costumam perguntar.</h2>
+    <div class="faq">
+      <details><summary>Precisa de internet para imprimir?</summary><p>Não. O Spool roda no computador da expedição e fala direto com a impressora. Se a internet cair, a expedição continua.</p></details>
+      <details><summary>Funciona com a impressora que eu já tenho?</summary><p>Funciona com Zebra e compatíveis com ZPL, pela rede (porta 9100) ou pela fila do Windows.</p></details>
+      <details><summary>Funciona com o meu ERP?</summary><p>A versão aberta lê planilha (CSV ou Excel) e SQLite. A versão completa conecta direto no banco do ERP (SQL Server, Oracle, Firebird, MySQL e PostgreSQL), sempre só leitura.</p></details>
+      <details><summary>Já uso BarTender. Qual a diferença?</summary><p>O BarTender desenha a etiqueta. O Spool sabe a regra de cada cliente, monta os volumes, barra o pedido errado e guarda o que saiu. E dá para importar o ZPL que vocês já usam.</p></details>
+      <details><summary>E se você parar de atender?</summary><p>O código da versão completa fica em depósito e é entregue ao cliente se o suporte for encerrado. Isso está no contrato.</p></details>
+      <details><summary>Quanto custa?</summary><p>Depende de quantos clientes, postos e de onde vêm os pedidos. Numa conversa de 15 minutos dá para passar uma proposta fechada, com implantação e suporte.</p></details>
+    </div>
+  </div>
+</section>
+
+<!-- ═════════ CONTATO ═════════ -->
+<section class="s contato" id="contato">
+  <div class="wrap contato-grade">
+    <div>
+      <span class="kicker">Contato</span>
+      <h2>Quer ver com os<br>seus clientes?</h2>
+      <p class="intro">Mostro o Spool em 15 minutos com dados de exemplo e digo o que seria preciso para a sua expedição. Feito por quem trabalha com expedição no dia a dia.</p>
+    </div>
+    <div class="cartao-autor rev">
+      <b>Danilo Farias</b>
+      <span>Desenvolvedor do Spool · logística e expedição</span>
+      <a class="btn li" href="https://www.linkedin.com/in/danilo-farias-borges-a7bb19239/" target="_blank" rel="noopener">Falar pelo LinkedIn</a>
+      <a class="btn pr" href="https://github.com/DaniloFaarias/spool" target="_blank" rel="noopener">Ver o código no GitHub</a>
+    </div>
+  </div>
+</section>
+</main>
 
 <footer>
   <div class="wrap">
@@ -436,54 +723,233 @@ html,body{overflow-x:hidden}
 </footer>
 
 <script>
-if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('js');
-const PV = [
-{ t:'Criador de módulos', d:'Cliente novo sem programar. Um assistente pergunta o que importa e gera o módulo, a etiqueta e as regras.',
-  l:['Origem do pedido: planilha ou consulta ao ERP','Regras de volume: peças por caixa, grade, cópias','Bloqueios ligados com um clique','Teste com um pedido real antes de liberar'],
-  h:`<div class="app"><div class="faixa-previa">Prévia · em desenvolvimento</div><div class="topo"><b>Novo módulo</b><span class="tag warn">rascunho</span></div><div class="corpo">
-   <div class="passos"><span class="f">1 Cliente</span><span class="f">2 Pedidos</span><span class="a">3 Volumes</span><span>4 Etiqueta</span><span>5 Testar</span></div>
-   <div class="caixa"><div class="rot">Cliente</div><div class="campos"><div class="campo"><label>Nome</label><div>Íris Calçados</div></div><div class="campo"><label>Setor</label><div>Moda · calçados</div></div></div></div>
-   <div class="caixa"><div class="rot">Montagem dos volumes</div><div class="campos"><div class="campo"><label>Tipo</label><div>Grade cor × tamanho</div></div><div class="campo"><label>Máx. por volume</label><div>12 pares</div></div><div class="campo"><label>Cópias da etiqueta</label><div>2</div></div><div class="campo"><label>Cores por volume</label><div>até 3</div></div></div></div>
-   <div class="caixa"><div class="rot">Bloqueios</div><div class="chave">Pedido de outro cliente <span class="sw"></span></div><div class="chave">Item sem EAN <span class="sw"></span></div><div class="chave">Sem saldo em estoque <span class="sw off"></span></div></div>
-   <div style="display:flex;gap:8px;justify-content:flex-end"><span class="bt l">Voltar</span><span class="bt">Próximo: etiqueta →</span></div></div></div>` },
-{ t:'Conexão com o banco do ERP', d:'O Spool lê os pedidos direto do seu ERP, sempre em modo só leitura, com as credenciais cifradas no computador.',
-  l:['SQL Server, Oracle, Firebird, MySQL e PostgreSQL','Usuário só leitura, conferido ao conectar','Senha e consultas cifradas no disco','Tempo limite por consulta'],
-  h:`<div class="app"><div class="faixa-previa">Prévia · em desenvolvimento</div><div class="topo"><b>Conexão com o ERP</b><span class="tag ok">conectado · só leitura</span></div><div class="corpo">
-   <div class="bancos"><div class="on">SQL Server</div><div>Oracle</div><div>Firebird</div><div>MySQL</div><div>PostgreSQL</div></div>
-   <div class="caixa"><div class="campos"><div class="campo"><label>Servidor</label><div>erp-servidor\\PRODUCAO</div></div><div class="campo"><label>Banco</label><div>ERP_LOGISTICA</div></div><div class="campo"><label>Usuário</label><div>spool_leitura</div></div><div class="campo"><label>Senha</label><div>••••••••••••</div></div></div>
-   <div class="cadeado">🔒 Credenciais cifradas neste computador · nunca em texto aberto</div></div>
-   <div class="caixa"><div class="rot">Teste de conexão</div><table class="tab"><tr><td><span class="ponto"></span>Conexão</td><td style="text-align:right">42 ms</td></tr><tr><td><span class="ponto"></span>Permissão de escrita</td><td style="text-align:right;color:var(--ok-txt);font-weight:700">negada ✓</td></tr><tr><td><span class="ponto"></span>Consultas liberadas</td><td style="text-align:right">7 de 7</td></tr></table></div>
-   <div style="display:flex;gap:8px;justify-content:flex-end"><span class="bt l">Testar de novo</span><span class="bt">Salvar</span></div></div></div>` },
-{ t:'Vários postos, uma expedição', d:'Cada computador da expedição imprime com a sua impressora, e tudo cai no mesmo histórico com auditoria.',
-  l:['Quem imprimiu, reimprimiu ou alterou uma etiqueta','Filtro por posto, pedido ou cliente','Exportação para planilha','Alerta de reimpressão fora do padrão'],
-  h:`<div class="app"><div class="faixa-previa">Prévia · em desenvolvimento</div><div class="topo"><b>Auditoria</b><span class="tag">hoje</span></div><div class="corpo">
-   <div class="caixa"><div class="rot">Postos</div><table class="tab"><tr><td><span class="ponto"></span>EXPEDICAO-01</td><td>Zebra ZT230 · doca 1</td><td style="text-align:right">184 etiquetas</td></tr><tr><td><span class="ponto"></span>EXPEDICAO-02</td><td>Zebra ZD220 · doca 2</td><td style="text-align:right">97 etiquetas</td></tr><tr><td><span class="ponto c"></span>CONFERENCIA</td><td>sem impressora</td><td style="text-align:right">desligado</td></tr></table></div>
-   <div class="caixa"><div class="rot">Eventos</div><table class="tab"><thead><tr><th>Hora</th><th>Posto</th><th>Ação</th><th>Pedido</th></tr></thead>
-   <tr><td>17:52</td><td>EXPEDICAO-01</td><td><span class="tag ok">impressão</span></td><td>100001 · 5 vol.</td></tr>
-   <tr><td>17:49</td><td>EXPEDICAO-02</td><td><span class="tag warn">reimpressão</span></td><td>100014 · vol. 2</td></tr>
-   <tr><td>17:31</td><td>EXPEDICAO-01</td><td><span class="tag acc">layout salvo</span></td><td>Atena · v4</td></tr>
-   <tr><td>17:10</td><td>EXPEDICAO-02</td><td><span class="tag ok">impressão</span></td><td>100022 · 3 vol.</td></tr></table></div></div></div>` },
-{ t:'Instalador e atualização automática', d:'Instala como qualquer programa do Windows e se atualiza sozinho, guardando uma cópia antes de cada versão.',
-  l:['Sem Python nem configuração manual','Aviso antes de atualizar, com o que mudou','Cópia de histórico e layouts antes de cada versão','Volta para a versão anterior com um clique'],
-  h:`<div class="app"><div class="faixa-previa">Prévia · em desenvolvimento</div><div class="topo"><b>Atualização disponível</b><span class="tag acc">versão nova</span></div><div class="corpo">
-   <div class="caixa"><div class="rot">O que mudou</div><ul style="margin:10px 0 0 18px;display:grid;gap:6px;color:var(--text2)"><li>Etiqueta do cliente Selene com QR de rastreio</li><li>Romaneio com assinatura do motorista</li><li>Consulta de estoque 3× mais rápida</li></ul></div>
-   <div class="caixa"><div class="rot">Instalando</div><div class="barraprog"><i></i></div><div style="display:flex;justify-content:space-between;margin-top:8px;color:var(--sub)"><span>Cópia de segurança feita ✓</span><span>68%</span></div></div>
-   <div class="cadeado">🔒 Backup cifrado de histórico, layouts e módulos</div>
-   <div style="display:flex;gap:8px;justify-content:flex-end"><span class="bt l">Lembrar depois</span><span class="bt">Atualizar agora</span></div></div></div>` },
-];
-const palco = document.getElementById('pv');
-const abas = [...document.querySelectorAll('.abas button')];
-function mostra(i){
-  const p = PV[i];
-  abas.forEach((b,k)=>b.setAttribute('aria-selected', k===i));
-  palco.innerHTML = `${p.h}<div class="desc"><h3>${p.t}</h3><p>${p.d}</p><ul>${p.l.map(x=>`<li>${x}</li>`).join('')}</ul></div>`;
-}
-abas.forEach(b=>b.addEventListener('click',()=>{ mostra(+b.dataset.i); clearInterval(auto); }));
-let atual = 0; mostra(0);
-const auto = setInterval(()=>{ atual = (atual+1)%PV.length; mostra(atual); }, 7000);
+(() => {
+const reduz = matchMedia('(prefers-reduced-motion: reduce)').matches;
+if (!reduz) document.documentElement.classList.add('js');
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 
-const io = new IntersectionObserver(es=>es.forEach(e=>{ if(e.isIntersecting){ e.target.classList.add('on'); io.unobserve(e.target); } }),{threshold:.12});
-document.querySelectorAll('.rev').forEach(el=>io.observe(el));
+/* ── código de barras: máscara SVG com barras pseudoaleatórias estáveis ── */
+function barras(semente) {
+  let x = semente * 9301 + 49297, pos = 0, r = '';
+  while (pos < 200) { x = (x * 9301 + 49297) % 233280; const w = 1 + (x % 4); if ((x >> 3) % 2) r += `<rect x="${pos}" width="${w}" height="10"/>`; pos += w + 1 + ((x >> 5) % 2); }
+  return `url('data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="200" height="10" viewBox="0 0 200 10" preserveAspectRatio="none">${r}</svg>`)}')`;
+}
+
+function qr(semente) {
+  let x = semente * 7919, r = '';
+  const olho = (a, b) => `<path d="M${a} ${b}h7v7h-7z M${a + 1} ${b + 1}v5h5v-5z M${a + 2} ${b + 2}h3v3h-3z" fill-rule="evenodd"/>`;
+  for (let i = 0; i < 21; i++) for (let k = 0; k < 21; k++) { x = (x * 9301 + 49297) % 233280; const canto = (i < 8 && k < 8) || (i > 12 && k < 8) || (i < 8 && k > 12); if (!canto && x % 2) r += `<path d="M${i} ${k}h1v1h-1z"/>`; }
+  return `<svg viewBox="0 0 21 21" width="4.6em" height="4.6em" aria-hidden="true">${olho(0, 0)}${olho(14, 0)}${olho(0, 14)}${r}</svg>`;
+}
+
+/* ── dados da demonstração (fictícios) ── */
+const VOLS = [
+  { v: 1, ref: 'MD001', desc: 'Camiseta básica algodão', cores: [['PRETO', [4, 6, 6, 4]], ['VERDE', [2, 4, 4, 2]]], pc: 32 },
+  { v: 2, ref: 'MD002', desc: 'Calça jeans reta', cores: [['AZUL', [8, 10, 10, 8]], ['BRANCO', [3, 3, 3, 3]]], pc: 48 },
+  { v: 3, ref: 'MD003', desc: 'Moletom com capuz', cores: [['BRANCO', [10, 14, 14, 10]]], pc: 48 },
+  { v: 4, ref: 'MD003', desc: 'Moletom com capuz', cores: [['VERDE', [6, 6, 6, 6]]], pc: 24 },
+  { v: 5, ref: 'MD004', desc: 'Bermuda sarja', cores: [['CINZA', [8, 12, 12, 8]]], pc: 40 },
+];
+const TAMS = ['P', 'M', 'G', 'GG'];
+function etiqueta(vol, o = {}) {
+  const cli = o.cli || 'ATENA TÊXTIL', ped = o.ped || '100001', pc = o.pcli || 'AT-2026-0001';
+  const linhas = vol.cores.map(([c, q]) => `<tr><td>${c}</td>${q.map(n => `<td>${n}</td>`).join('')}<td>${q.reduce((a, b) => a + b, 0)}</td></tr>`).join('');
+  return `<div class="etq" style="${o.estilo || ''}"><div class="l1"><span class="cli">${cli}</span><span class="vol"><small>VOLUME</small><b>${vol.v}/5</b></span></div>
+    <div class="l2"><div><small>PEDIDO</small><b>${ped}</b></div><div><small>PEDIDO CLIENTE</small><b>${pc}</b></div></div>
+    <div class="ref">${vol.ref} · ${vol.desc.toUpperCase()}</div>
+    <table><tr><th>COR</th>${TAMS.map(t => `<th>${t}</th>`).join('')}<th>TOTAL</th></tr>${linhas}</table>
+    <div class="l3"><div><div class="barras" style="--b:${barras(vol.v + 3)}"></div><div class="num">${ped}${String(vol.v).padStart(3, '0')}</div></div><span class="pc"><small>PEÇAS</small><b>${vol.pc}</b></span></div>${o.carimbo ? '<span class="carimbo">REIMPRESSÃO</span>' : ''}</div>`;
+}
+
+/* hero: etiquetas saindo da impressora */
+$('#saida-hero').innerHTML = [0, 1, 2].map(i => `<div class="etq-voa" style="font-size:${window.innerWidth < 600 ? 9 : 12}px">${etiqueta(VOLS[i])}</div>`).join('');
+
+/* ── palco: escala da janela simulada ── */
+const escala = $('#escala'), moldura = $('#moldura');
+function ajustaEscala() {
+  const w = moldura.clientWidth, mobile = innerWidth <= 980;
+  const maxH = mobile ? innerHeight * 0.42 : innerHeight * 0.82;
+  const k = Math.min(w / 1000, maxH / 640);
+  escala.style.transform = `scale(${k})`;
+  moldura.style.height = (640 * k) + 'px';
+  escala.style.marginLeft = mobile ? ((w - 1000 * k) / 2) + 'px' : '0';
+}
+addEventListener('resize', ajustaEscala); ajustaEscala();
+
+/* ── estado da simulação, função pura de (passo, t) ── */
+const tit = { inicio: ['Início', 'Argo Logística · escolha um cliente'], exp: ['Expedição', 'Buscar pedidos, conferir volumes e imprimir'], repo: ['Reposição', 'Reimprimir pelo histórico, sem consultar o banco'], ed: ['Layouts', '100 × 70 mm · 203 dpi · Atena Têxtil'], est: ['Estoque', 'Saldo por referência, lote, validade e endereço'] };
+function tela(t) {
+  $$('.tela-app').forEach(e => e.classList.toggle('on', e.dataset.t === t));
+  $$('.app-lat .it[data-nav]').forEach(e => e.classList.toggle('on', e.dataset.nav === t));
+  $('#t-tit').textContent = tit[t][0]; $('#t-sub').textContent = tit[t][1];
+}
+const pont = $('#ponteiro');
+function ponteiro(x, y, vis = 1, clica = false) {
+  pont.style.left = x + 'px'; pont.style.top = y + 'px'; pont.style.opacity = vis;
+  if (clica && !pont.classList.contains('clica')) { pont.classList.add('clica'); setTimeout(() => pont.classList.remove('clica'), 520); }
+}
+function aponta(el, vis, clica) {          // leva o cursor ao centro do elemento
+  const r = el.getBoundingClientRect(), b = $('.app-main').getBoundingClientRect(), k = escala.getBoundingClientRect().width / 1000;
+  ponteiro((r.left - b.left + r.width / 2) / k, (r.top - b.top + r.height / 2) / k, vis, clica);
+}
+$('#e-vols').innerHTML = VOLS.map(v => `<tr class="lin"><td>${v.v}/5</td><td><b>${v.ref}</b></td><td>${v.desc}</td><td>${v.cores.map(([c, q]) => `<span class="chip">${c} ${q.reduce((a, b) => a + b, 0)}</span>`).join('')}</td><td style="text-align:right"><b>${v.pc}</b></td></tr>`).join('');
+$('#r-vols').innerHTML = VOLS.map(v => `<tr><td><span class="ck" data-ck="${v.v}"></span></td><td>${v.v}/5</td><td>${v.ref}</td><td>${v.cores.map(([c]) => `<span class="chip">${c}</span>`).join('')}</td><td style="text-align:right">${v.pc}</td></tr>`).join('');
+$('#bandeja').innerHTML = VOLS.map(v => etiqueta(v)).join('');
+$('#bandeja2').innerHTML = etiqueta(VOLS[1], { carimbo: true });
+$('#ed-etq').innerHTML = etiqueta(VOLS[0], { cli: 'CLIENTE DE TESTE', ped: '000000', pcli: 'TESTE-0001' });
+$('#es-lotes').innerHTML = [['L24481', '05/10/2027', 'B12-4', 96, 1], ['L24502', '18/01/2028', 'B12-5', 60, 0], ['L24533', '02/04/2028', 'C03-1', 30, 0]]
+  .map(([l, v, e, q, d]) => `<tr class="lin${d ? ' dest' : ''}"><td><b>${l}</b></td><td class="${d ? 'venc' : ''}">${v}</td><td>${e}</td><td style="text-align:right">${q}</td></tr>`).join('');
+
+let ultimo = '';
+function render(p, t) {
+  const chave = p + ':' + t.toFixed(3);
+  if (chave === ultimo) return; ultimo = chave;
+  $$('#trilho i').forEach((e, i) => e.classList.toggle('on', i === p));
+  const card = $('#card-atena');
+  // valores padrão
+  const linhas = $$('#e-vols tr'), etqs = $$('#bandeja .etq');
+  if (p === 0) {
+    tela('inicio');
+    card.classList.toggle('alvo', t > .55);
+    if (t < .3) ponteiro(640, 420, t > .1 ? 1 : 0); else aponta(card, 1, t > .75);
+    return;
+  }
+  card.classList.remove('alvo');
+  if (p >= 1 && p <= 4) {
+    tela('exp');
+    const txt = '100001 100011';
+    const n = p === 1 ? Math.round(clamp(t / .7) * txt.length) : txt.length;
+    $('#e-txt').textContent = txt.slice(0, n);
+    $('#e-inp').classList.toggle('foco', p === 1);
+    $('#e-buscar').classList.toggle('aperta', p === 1 && t > .8 && t < .95);
+    const buscou = p > 1 || t > .85;
+    const fora = $('#e-fora');
+    const temFora = buscou;
+    if (temFora && !fora.classList.contains('on')) { fora.classList.add('on'); if (p === 2) { fora.classList.remove('treme'); void fora.offsetWidth; fora.classList.add('treme'); } }
+    if (!temFora) fora.classList.remove('on');
+    // volumes
+    const nv = p < 3 ? 0 : (p === 3 ? Math.round(clamp(t / .75) * 5) : 5);
+    linhas.forEach((l, i) => l.classList.toggle('on', i < nv));
+    const pcs = VOLS.slice(0, nv).reduce((a, v) => a + v.pc, 0);
+    $('#n-vol').textContent = nv; $('#n-pc').textContent = pcs; $('#n-it').textContent = nv ? Math.min(8, nv * 2 - (nv > 3 ? 1 : 0)) : 0; $('#n-tam').textContent = nv ? 'P · M · G · GG' : '–';
+    $('#s-tit').textContent = buscou ? 'Pedido 100001' : 'Aguardando';
+    $('#s-sub').textContent = nv ? `${nv} volumes · ${pcs} peças` : (buscou ? '1 pedido na fila' : 'digite um pedido');
+    $('#s-conf').style.opacity = nv === 5 ? 1 : 0;
+    const impresso = p === 4 ? clamp((t - .15) / .7) : 0;
+    $('#s-bar').style.width = (p === 4 ? impresso * 100 : nv * 12) + '%';
+    $('#e-status').textContent = p === 4 && impresso >= 1 ? 'impresso' : (nv === 5 ? 'pronto para imprimir' : 'aguardando');
+    $('#e-status').className = 'tag ' + (p === 4 && impresso >= 1 ? 'ok' : 'am');
+    $('#e-imp').classList.toggle('aperta', p === 4 && t > .05 && t < .2);
+    const reg = $$('#s-reg div');
+    reg[0].classList.toggle('on', buscou); reg[1].classList.toggle('on', nv === 5); reg[2].classList.toggle('on', impresso >= 1);
+    // etiquetas saindo
+    const ne = p === 4 ? impresso * 5 : 0;
+    etqs.forEach((e, i) => {
+      const f = clamp(ne - i);
+      e.classList.toggle('on', f > 0);
+      e.style.transform = `translateY(${(1 - f) * 70 - i * 16}px) translateX(${-i * 6}px) rotate(${(i % 2 ? 1 : -1) * (1 + i)}deg)`;
+    });
+    if (p === 1) aponta($('#e-buscar'), t > .7 ? 1 : 0, t > .82);
+    else if (p === 4) aponta($('#e-imp'), t < .3 ? 1 : 0, t > .06 && t < .14);
+    else ponteiro(0, 0, 0);
+    return;
+  }
+  etqs.forEach(e => e.classList.remove('on'));
+  if (p === 5) {
+    tela('repo');
+    const marcou = t > .3;
+    $$('#r-vols .ck').forEach(c => c.classList.toggle('on', marcou && c.dataset.ck === '2'));
+    $('#r-btn').classList.toggle('aperta', t > .55 && t < .68);
+    const sai = clamp((t - .6) / .3);
+    const e2 = $('#bandeja2 .etq');
+    e2.classList.toggle('on', sai > 0); e2.style.transform = `translateY(${(1 - sai) * 60}px) rotate(-3deg)`;
+    $('#r-ev').classList.toggle('on', sai >= 1);
+    aponta(t < .45 ? $('#r-vols [data-ck="2"]') : $('#r-btn'), t > .1 && t < .75 ? 1 : 0, (t > .28 && t < .34) || (t > .56 && t < .62));
+    return;
+  }
+  if (p === 6) {
+    if (t < .55) {
+      tela('ed');
+      const etq = $('#ed-etq .etq'), vol = etq.querySelector('.vol');
+      const dx = Math.round(clamp((t - .1) / .3) * -70), dy = Math.round(clamp((t - .1) / .3) * 0);
+      vol.style.transform = `translate(${dx}px,${dy}px)`; vol.classList.add('arrasta');
+      if (!vol.querySelector('.alca')) vol.insertAdjacentHTML('beforeend', '<span class="alca"></span>');
+      $('#ed-x').textContent = 560 + Math.round(dx * 1.6); $('#ed-y').textContent = 62;
+      $('#ed-salvo').classList.toggle('on', t > .42);
+      aponta(vol, t > .05 && t < .45 ? 1 : 0);
+    } else {
+      tela('est');
+      const tx = 'AL001', u = clamp((t - .55) / .15);
+      $('#es-txt').textContent = tx.slice(0, Math.round(u * tx.length));
+      $('#es-ref').classList.toggle('on', t > .72);
+      $$('#es-lotes tr').forEach((l, i) => l.classList.toggle('on', t > .78 + i * .05));
+      ponteiro(0, 0, 0);
+    }
+  }
+}
+
+/* ── rolagem: qual passo e quanto dele ── */
+const passos = $$('.passo');
+function rolagem() {
+  const h = document.documentElement;
+  $('#prog').style.width = (h.scrollTop / (h.scrollHeight - h.clientHeight) * 100) + '%';
+  $('#nav').classList.toggle('sol', h.scrollTop > 40);
+  // história
+  const meio = innerHeight * (innerWidth <= 980 ? .62 : .5);
+  let p = 0, t = 0;
+  passos.forEach((el, i) => {
+    const r = el.getBoundingClientRect();
+    if (r.top <= meio) { p = i; t = clamp((meio - r.top) / r.height); }
+    el.classList.toggle('on', r.top < meio && r.bottom > meio * .55);
+  });
+  if (passos[0].getBoundingClientRect().top > meio) { p = 0; t = 0; }
+  render(p, reduz ? 1 : t);
+  // trilho horizontal da versão completa
+  const hz = $('#completa'), tr = $('#horiz-trilho');
+  const hr = hz.getBoundingClientRect(), extra = tr.scrollWidth - innerWidth + 48;
+  if (innerWidth > 760) {
+    hz.style.height = (innerHeight + Math.max(0, extra)) + 'px';
+    const f = clamp(-hr.top / Math.max(1, hr.height - innerHeight));
+    tr.style.transform = `translateX(${-f * Math.max(0, extra)}px)`;
+  } else { hz.style.height = ''; tr.style.transform = ''; }
+  // linha do tempo
+  const lt = $('#linha-tempo').getBoundingClientRect();
+  const fl = clamp((innerHeight * .8 - lt.top) / (lt.height + innerHeight * .2));
+  $('#enche').style.width = (fl * 100) + '%';
+  $$('.etapa').forEach((e, i) => e.classList.toggle('on', fl > i / 4 + .05));
+}
+addEventListener('scroll', () => requestAnimationFrame(rolagem), { passive: true });
+addEventListener('resize', rolagem);
+rolagem();
+
+/* ── setores: uma etiqueta diferente por cliente ── */
+const SET = [
+  { n: 'Atena Têxtil', s: 'Moda · grade de cor e tamanho', tg: 'varejo', h: etiqueta(VOLS[0]) },
+  { n: 'Hefesto Autopeças', s: 'Itens por volume, com código do fornecedor', tg: 'distribuidor', h: `<div class="etq"><div class="l1"><span class="cli">HEFESTO AUTOPEÇAS</span><span class="vol"><small>VOLUME</small><b>2/3</b></span></div><div class="l2"><div><small>PEDIDO</small><b>100014</b></div><div><small>NF</small><b>48.221</b></div></div><table><tr><th>CÓDIGO</th><th>DESCRIÇÃO</th><th>QTD</th></tr><tr><td>HF-2210</td><td>Pastilha freio</td><td>12</td></tr><tr><td>HF-0871</td><td>Filtro óleo</td><td>24</td></tr></table><div class="l3"><div><div class="barras" style="--b:${barras(11)}"></div><div class="num">100014002</div></div><span class="pc"><small>ITENS</small><b>36</b></span></div></div>` },
+  { n: 'Deméter Alimentos', s: 'Lote e validade na etiqueta', tg: 'alimentos', h: `<div class="etq"><div class="l1"><span class="cli">DEMÉTER ALIMENTOS</span><span class="vol"><small>VOLUME</small><b>1/2</b></span></div><div class="l2"><div><small>PEDIDO</small><b>100023</b></div><div><small>LOTE</small><b>L24481</b></div></div><div class="ref">AL001 · CAFÉ TORRADO 500 G</div><div class="l2"><div><small>VALIDADE</small><b>05/10/2027</b></div><div><small>ENDEREÇO</small><b>B12-4</b></div></div><div class="l3"><div><div class="barras" style="--b:${barras(23)}"></div><div class="num">100023001</div></div><span class="pc"><small>UN</small><b>48</b></span></div></div>` },
+  { n: 'Selene Cosméticos', s: 'E-commerce · etiqueta compacta com QR', tg: 'e-commerce', h: `<div class="etq"><div class="l1"><span class="cli">SELENE COSMÉTICOS</span><span class="vol"><small>VOLUME</small><b>1/1</b></span></div><div class="l2"><div><small>PEDIDO</small><b>100035</b></div><div><small>CANAL</small><b>LOJA ONLINE</b></div></div><div class="ref">KIT HIDRATAÇÃO · 3 ITENS</div><div class="l3">${qr(35)}<span class="pc"><small>PESO</small><b>0,8 kg</b></span></div></div>` },
+];
+$('#setores-grade').innerHTML = SET.map(x => `<div class="setor rev">${x.h}<h3>${x.n}</h3><p>${x.s}</p><span class="tg">${x.tg}</span></div>`).join('');
+
+/* ── aparecer ao rolar, contadores e cadeado ── */
+const io = new IntersectionObserver(es => es.forEach(e => {
+  if (!e.isIntersecting) return;
+  const el = e.target;
+  el.classList.add('on');
+  const b = el.querySelector('[data-conta]');
+  if (b) {
+    const alvo = +b.dataset.conta, t0 = performance.now();
+    const passo = now => { const f = clamp((now - t0) / 1200); b.textContent = Math.round(alvo * (1 - Math.pow(1 - f, 3))); if (f < 1) requestAnimationFrame(passo); };
+    reduz ? (b.textContent = alvo) : requestAnimationFrame(passo);
+  }
+  if (el.id === 'cadeado') el.classList.add('fecha');
+  io.unobserve(el);
+}), { threshold: .2 });
+$$('.rev').forEach(el => io.observe(el));
+io.observe($('#cadeado'));
+if (reduz) $('#cadeado').classList.add('fecha');
+})();
 </script>
 </body>
 </html>

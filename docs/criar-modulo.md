@@ -80,3 +80,7 @@ def conferir(pedido):
 ```
 
 Na versão completa, o criador de módulos faz tudo isso pela tela, sem editar arquivos.
+
+## Consulta de itens própria (opcional)
+
+Por padrão os itens vêm de `comum/pedido_itens`. Para usar outra consulta, declare no `modulo.json`: `"consultas": {"itens": "comum/minha_consulta"}`. A consulta continua precisando liberar o módulo na linha `-- modulos:`.

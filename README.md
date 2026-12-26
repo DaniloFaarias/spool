@@ -6,12 +6,12 @@
 
 O Spool imprime a etiqueta certa de cada cliente direto na impressora térmica, monta os volumes a partir do pedido, barra o que está errado antes de sair e guarda o histórico de tudo o que foi impresso.
 
-[![Licença AGPL-3.0](https://img.shields.io/badge/licen%C3%A7a-AGPL--3.0-2563EB)](LICENSE)
-![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-2563EB)
-![192 testes](https://img.shields.io/badge/testes-192%20passando-16A34A)
+[![Licença AGPL-3.0](https://img.shields.io/badge/licen%C3%A7a-AGPL--3.0-FFC400)](LICENSE)
+![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-FFC400)
+![198 testes](https://img.shields.io/badge/testes-198%20passando-16A34A)
 ![Zebra ZPL](https://img.shields.io/badge/impress%C3%A3o-ZPL%20%C2%B7%20Zebra-111827)
 
-**[Site](https://danilofaarias.github.io/spool/)** · **[Vídeo de 1 minuto](https://danilofaarias.github.io/spool/#video)** · **[Rodar a demonstração](#rodar-a-demonstração)** · **[Versão completa](#versão-completa-prévia)**
+**[Site](https://danilofaarias.github.io/spool/)** · **[Ver funcionando](https://danilofaarias.github.io/spool/#como)** · **[Rodar a demonstração](#rodar-a-demonstração)** · **[Versão completa](#versão-completa-prévia)**
 
 <img src="docs/img/gif/expedicao.gif" width="860" alt="Expedição: pedidos digitados, pedido de outro cliente separado, volumes montados e etiquetas impressas">
 
@@ -83,7 +83,7 @@ O Spool **só lê** o banco da empresa: nunca grava, apaga ou altera um pedido. 
 | **Consultas validadas** | só `SELECT`/`WITH`, um comando por arquivo, parâmetros separados do texto; cada consulta diz quais módulos podem usá-la (o resto é negado) |
 | **Nada exposto na rede** | no modo navegador o servidor escuta só em `127.0.0.1`, com chave de sessão, conferência de `Host` e `Origin` e proteção contra uso dentro de outra página |
 | **Histórico à prova de queda** | gravação atômica com cópia de segurança e recuperação automática; impressões simultâneas não se atropelam |
-| **Auditável** | código aberto e 192 testes automáticos |
+| **Auditável** | código aberto e 198 testes automáticos |
 
 | 🔒 Na versão completa | |
 |---|---|
@@ -184,7 +184,7 @@ A versão aberta mostra como o Spool funciona. A versão completa é implantada 
 | Regras sob medida, lista de separação e envio por e-mail | – | ✅ |
 | Implantação, treinamento e suporte | – | ✅ |
 
-**Quer ver com os seus clientes?** Abra uma [*issue* com o assunto "Contato"](https://github.com/DaniloFaarias/spool/issues/new?title=Contato) ou chame pelo perfil do autor.
+**Quer ver com os seus clientes?** [Fale comigo pelo LinkedIn](https://www.linkedin.com/in/danilo-farias-borges-a7bb19239/).
 
 ## Licença
 

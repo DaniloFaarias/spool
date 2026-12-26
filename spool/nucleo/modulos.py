@@ -95,6 +95,10 @@ def normalizar_meta(mid: str, bruto, tem_layout: bool = True) -> dict:
             raise ValueError(f"Bloqueio {i + 1} desconhecido: '{tipo}'.")
         bloqueios.append({**(b if isinstance(b, dict) else {}), "tipo": tipo})
 
+    consultas = bruto.get("consultas") or {}
+    if not isinstance(consultas, dict) or not all(isinstance(v, str) for v in consultas.values()):
+        raise ValueError("'consultas' deve ser um objeto com nomes de consulta.")
+
     zpl = bruto.get("zpl") or {}
     if not isinstance(zpl, dict):
         raise ValueError("'zpl' deve ser um objeto.")

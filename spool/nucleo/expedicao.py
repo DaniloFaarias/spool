@@ -272,7 +272,7 @@ class Expedicao:
         if not ped:
             raise ValueError("Pedido inválido.")
         consultar = self.banco.para_modulo(mod.id)
-        itens = linhas_dict(consultar(CONSULTA_ITENS, [ped]))
+        itens = linhas_dict(consultar((mod.meta.get("consultas") or {}).get("itens") or CONSULTA_ITENS, [ped]))
         itens = [l for l in itens if _s(_v(l, "PEDIDO")) in ("", ped)]
         primeiro = itens[0] if itens else {}
 
