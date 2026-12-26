@@ -129,6 +129,7 @@ Regras para todo o código:
   Nome do arquivo: `historico.nome_arquivo(pedido)` = parte legível + `-` + 8 caracteres do sha1 do pedido + `.json.gz`; nunca monte o caminho na mão.
   Arquivo: `{"formato": 1, "modulo", "pedido", "pedido_cliente", "cliente", "versoes": [{"id", "tamanhos", "total_volumes", "total_pecas", "volumes", "eventos": [{"quando", "origem", "posto", "volumes"?}]}]}`. Nova versão só quando os volumes mudam; até 30 versões; `posto` = nome do PC, nunca o usuário.
 - `expedicao.Expedicao(banco, modulos, layouts, historico, impressora, motor=None)`:
+  - `identificar(pedidos) -> {"ok", "grupos": [{"modulo", "label", "fila"}], "sem_modulo": [{..., "dono"}], "nao_encontrados"}`: de qual cliente é cada pedido, numa consulta só
   - `buscar(mid, pedidos) -> {"ok", "fila", "fora": [{..., "modulo", "label"}], "nao_encontrados"}`
   - `processar(mid, pedido) -> pedido processado` (com `total_pecas`); `processado(mid)`; `conferir_atual(mid, pedido)` → cópia do processado se for `pedido`, senão `ValueError`
   - `processar_linhas(mid, linhas, pedido=None, pedido_cliente=None, cliente=None) -> pedido processado`: mesmas colunas de `comum/pedido_itens`, vindas de planilha (pacote Essencial, sem ERP). Os parâmetros valem mais que a planilha; mais de um pedido ou nenhum → `ValueError`; `outro_cliente` decide pelo nome do cliente (`modulo_do_cliente`); cliente não reconhecido gera aviso.

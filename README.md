@@ -13,7 +13,7 @@ O Spool imprime a etiqueta certa de cada cliente direto na impressora térmica, 
 
 **[Site](https://danilofaarias.github.io/spool/)** · **[Ver funcionando](https://danilofaarias.github.io/spool/#como)** · **[Rodar a demonstração](#rodar-a-demonstração)** · **[Versão completa](#versão-completa-prévia)**
 
-<img src="docs/img/gif/expedicao.gif" width="860" alt="Expedição: pedidos digitados, pedido de outro cliente separado, volumes montados e etiquetas impressas">
+<img src="docs/img/gif/expedicao.gif" width="860" alt="Expedição: pedidos digitados, cliente identificado pelo número, volumes montados e etiquetas impressas">
 
 </div>
 
@@ -32,10 +32,10 @@ O Spool resolve com **um módulo por cliente**: a etiqueta, as regras e o jeito 
 <td width="40%" valign="middle">
 
 ### 1 · Expedição
-Digite o pedido. O Spool busca os itens no banco ou na planilha, monta os volumes e confere antes de imprimir.
+Digite ou bipe o pedido. O Spool descobre o cliente pelo número, busca os itens no banco, monta os volumes e confere antes de imprimir.
 
 - Volumes por grade de cor × tamanho, por itens ou volume único
-- Pedido de outro cliente sai da fila sozinho
+- Vários pedidos de clientes diferentes de uma vez: cada cliente ganha a própria fila
 - Item sem código de barras ou sem saldo bloqueia
 - Impressão direta na Zebra: rede (9100), fila do Windows ou arquivo
 
@@ -111,10 +111,10 @@ python -m pip install pywebview reportlab openpyxl
 ```
 
 ### Roteiro de 2 minutos
-1. **Início:** os quatro clientes da Argo Logística, cada um de um setor.
-2. **Expedição › Atena Têxtil:** digite `100001`. O Spool monta os volumes com a grade de cor e tamanho. Clique em **Imprimir**.
-3. Digite `100011` ainda na Atena: é um pedido da Hefesto, e ele fica separado como "de outro cliente".
-4. **Planilha:** carregue `demo/pedido_exemplo.csv` na Atena.
+1. **Início:** digite `100001 100011` e tecle Enter. O Spool reconhece os dois clientes, abre a Atena Têxtil e monta os volumes com a grade de cor e tamanho. Clique em **Imprimir**.
+2. Clique em **Próximo cliente: Hefesto Autopeças**: é o `100011`, com outra etiqueta e outra regra de volumes.
+3. Tecle **F2** em qualquer tela e digite `100002`: o pedido abre bloqueado, com o motivo.
+4. **Planilha:** escolha a Atena, clique em **Carregar planilha** e use `demo/pedido_exemplo.csv`.
 5. **Reposição:** busque `100001` e reimprima só o volume 2.
 6. **Layouts:** arraste um campo, salve e imprima um teste.
 7. **Estoque:** busque `AL001` e veja os lotes com validade.
