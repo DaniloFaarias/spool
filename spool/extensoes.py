@@ -58,6 +58,14 @@ class Extensoes:
                 log.exception(f"extensão: ouvinte falhou no evento {evento}")
 
 
+SEGREDOS = ("senha", "segredo", "token")
+
+
+def sem_segredos(dados: dict) -> dict:
+    """Cópia dos dados de uma ação sem os campos de senha: é o que os ouvintes recebem."""
+    return {k: v for k, v in dados.items() if not any(s in str(k).lower() for s in SEGREDOS)}
+
+
 def _pacote():
     try:
         return importlib.import_module(PACOTE)

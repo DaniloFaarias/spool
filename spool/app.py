@@ -194,7 +194,7 @@ class SpoolAPI:
                 r = {"ok": True, "dados": r}
             r.setdefault("ok", True)
             if travada and r.get("ok") and self.ext.ouvintes:
-                self.ext.avisar(acao, dados, r)
+                self.ext.avisar(acao, extensoes.sem_segredos(dados), r)
             return _json_seguro(r)
         except ErroAmigavel as e:
             return {"ok": False, "erro": str(e)}

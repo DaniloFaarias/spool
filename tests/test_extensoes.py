@@ -103,6 +103,12 @@ class TestComPacote(_ComPacote):
         finally:
             api.fechar()
 
+    def test_ouvinte_nao_recebe_segredos(self):
+        from spool.extensoes import sem_segredos
+        d = {"usuario": "leitor", "senha": "x", "nova_senha": "y", "Token": "z", "porta": 1}
+        self.assertEqual(sem_segredos(d), {"usuario": "leitor", "porta": 1})
+        self.assertIn("senha", d)                        # a ação continua com os dados inteiros
+
     def test_nome_de_acao_invalido(self):
         with self.assertRaises(ValueError):
             extensoes.Extensoes().acao("Nome Ruim", lambda d: {})
