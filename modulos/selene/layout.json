@@ -1,0 +1,19 @@
+{
+  "versao": 3, "largura": 800, "altura": 400,
+  "global": {"escala": 1.0, "desloc_x": 0, "desloc_y": 0},
+  "elementos": [
+    {"id": "moldura", "tipo": "caixa", "nome": "Moldura", "x": 12, "y": 12, "w": 776, "h": 376, "esp": 3, "preenchido": false},
+    {"id": "cliente", "tipo": "texto", "nome": "Cliente", "x": 30, "y": 30, "fonte": 34, "larg": 34, "campo": "cliente", "fb": 500, "align": "L"},
+    {"id": "divisor", "tipo": "linha", "nome": "Divisor", "x": 12, "y": 80, "w": 528, "esp": 2, "orient": "H"},
+    {"id": "rot_pedcli", "tipo": "texto", "nome": "Rótulo pedido do cliente", "x": 30, "y": 98, "fonte": 22, "larg": 22, "texto": "PEDIDO LOJA"},
+    {"id": "pedido_cliente", "tipo": "texto", "nome": "Pedido do cliente", "x": 30, "y": 124, "fonte": 48, "larg": 44, "campo": "pedido_cliente", "fb": 500},
+    {"id": "rot_pedido", "tipo": "texto", "nome": "Rótulo pedido", "x": 30, "y": 190, "fonte": 22, "larg": 22, "texto": "PEDIDO"},
+    {"id": "pedido", "tipo": "texto", "nome": "Pedido", "x": 30, "y": 216, "fonte": 34, "larg": 34, "campo": "pedido"},
+    {"id": "rot_itens", "tipo": "texto", "nome": "Rótulo itens", "x": 270, "y": 190, "fonte": 22, "larg": 22, "texto": "ITENS"},
+    {"id": "itens", "tipo": "texto", "nome": "Itens", "x": 270, "y": 216, "fonte": 34, "larg": 34, "campo": "itens"},
+    {"id": "rot_volume", "tipo": "texto", "nome": "Rótulo volume", "x": 400, "y": 190, "fonte": 22, "larg": 22, "texto": "VOL."},
+    {"id": "volume", "tipo": "texto", "nome": "Volume", "x": 400, "y": 216, "fonte": 34, "larg": 34, "campo": "volume"},
+    {"id": "codigo", "tipo": "barcode", "nome": "Código do pedido", "x": 30, "y": 278, "campo": "pedido", "simb": "code128", "h": 60, "modulo": 2, "legenda": true},
+    {"id": "qr", "tipo": "qrcode", "nome": "QR do pedido", "x": 560, "y": 60, "campo": "pedido", "mag": 8, "nivel": "M"}
+  ]
+}

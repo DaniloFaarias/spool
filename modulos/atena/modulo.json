@@ -1,0 +1,20 @@
+{
+  "id": "atena",
+  "label": "Atena Têxtil",
+  "grupo": "Varejo",
+  "sub": "Expedição · ZPL",
+  "icon": "AT",
+  "accent": "#7c5cff",
+  "version": "1.0.0",
+  "clientes_banco": ["ATENA"],
+  "recursos": {"impressao": true, "historico": true, "zpl": true, "estoque": true},
+  "copias": 2,
+  "volumes": {"modo": "grade", "max_por_volume": 48, "ordem_tamanhos": ["PP", "P", "M", "G", "GG"]},
+  "campos": [
+    {"id": "referencia", "rotulo": "Referência", "origem": "referencia", "amostra": "MD001"},
+    {"id": "descricao", "rotulo": "Descrição", "origem": "DESCRICAO", "amostra": "Camiseta básica algodão"},
+    {"id": "pecas", "rotulo": "Peças", "origem": "total", "amostra": "32"}
+  ],
+  "bloqueios": [{"tipo": "outro_cliente"}, {"tipo": "sem_ean"}],
+  "zpl": {"max_cores": 5}
+}

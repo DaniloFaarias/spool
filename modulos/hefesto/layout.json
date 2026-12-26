@@ -1,0 +1,21 @@
+{
+  "versao": 3, "largura": 800, "altura": 560,
+  "global": {"escala": 1.0, "desloc_x": 0, "desloc_y": 0},
+  "elementos": [
+    {"id": "moldura", "tipo": "caixa", "nome": "Moldura", "x": 16, "y": 16, "w": 768, "h": 528, "esp": 3, "preenchido": false},
+    {"id": "cliente", "tipo": "texto", "nome": "Cliente", "x": 35, "y": 34, "fonte": 36, "larg": 36, "campo": "cliente", "fb": 500, "align": "L"},
+    {"id": "divisor", "tipo": "linha", "nome": "Divisor", "x": 16, "y": 150, "w": 768, "esp": 3, "orient": "H"},
+    {"id": "rot_pedido", "tipo": "texto", "nome": "Rótulo pedido", "x": 35, "y": 84, "fonte": 22, "larg": 22, "texto": "PEDIDO"},
+    {"id": "pedido", "tipo": "texto", "nome": "Pedido", "x": 35, "y": 106, "fonte": 38, "larg": 38, "campo": "pedido"},
+    {"id": "rot_pedcli", "tipo": "texto", "nome": "Rótulo pedido do cliente", "x": 260, "y": 84, "fonte": 22, "larg": 22, "texto": "PEDIDO CLIENTE"},
+    {"id": "pedido_cliente", "tipo": "texto", "nome": "Pedido do cliente", "x": 260, "y": 106, "fonte": 38, "larg": 38, "campo": "pedido_cliente"},
+    {"id": "rot_volume", "tipo": "texto", "nome": "Rótulo volume", "x": 560, "y": 34, "fonte": 22, "larg": 22, "texto": "VOLUME", "fb": 200, "align": "C"},
+    {"id": "volume", "tipo": "texto", "nome": "Volume", "x": 560, "y": 62, "fonte": 70, "larg": 60, "campo": "volume", "fb": 200, "align": "C"},
+    {"id": "rot_ref", "tipo": "texto", "nome": "Rótulo referência", "x": 35, "y": 175, "fonte": 22, "larg": 22, "texto": "REFERÊNCIA"},
+    {"id": "referencia", "tipo": "texto", "nome": "Referência", "x": 35, "y": 200, "fonte": 50, "larg": 46, "campo": "referencia"},
+    {"id": "descricao", "tipo": "texto", "nome": "Descrição", "x": 35, "y": 265, "fonte": 30, "larg": 30, "campo": "descricao", "fb": 730},
+    {"id": "rot_unid", "tipo": "texto", "nome": "Rótulo unidades", "x": 560, "y": 175, "fonte": 22, "larg": 22, "texto": "UNIDADES", "fb": 200, "align": "C"},
+    {"id": "unidades", "tipo": "texto", "nome": "Unidades", "x": 560, "y": 200, "fonte": 50, "larg": 50, "campo": "unidades", "fb": 200, "align": "C"},
+    {"id": "codigo", "tipo": "barcode", "nome": "Código do pedido", "x": 35, "y": 400, "campo": "pedido", "simb": "code128", "h": 90, "modulo": 3, "legenda": true}
+  ]
+}

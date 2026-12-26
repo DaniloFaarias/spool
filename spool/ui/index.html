@@ -1,0 +1,1984 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Spool</title>
+<style>
+/* ── tokens ─────────────────────────────────────────────────────────── */
+:root { --ease: cubic-bezier(.25,.46,.45,.94); --sidebar-w: 228px;
+  --sans: 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
+  --mono: ui-monospace, 'Cascadia Mono', Consolas, monospace; }
+[data-theme="light"] {
+  --bg:#F5F6F8; --surface:#FFFFFF; --soft:#F8F9FB; --chip:#F0F2F5; --track:#EBEDF0;
+  --rim:#E3E6EA; --rim-card:#E5E8EC; --rim-field:#D3D8DE; --line:#EDEFF2;
+  --text:#15181D; --text2:#30363F; --sub:#5E6672;
+  --acc:#2563EB; --acc-h:#1D4ED8; --acc-txt:#1E40AF; --acc-tint:#EAF1FE;
+  --ok:#16A34A; --ok-bg:#E8F5EC; --ok-txt:#166534;
+  --warn:#D97706; --warn-bg:#FEF4E6; --warn-txt:#8A4B08; --warn-rim:#F3D6AB;
+  --err:#DC2626; --err-bg:#FDECEC; --err-txt:#991B1B; --err-rim:#F2C1C1;
+  --canvas:#E9ECF0; --shadow:0 12px 32px rgba(16,24,40,.12); --sombra-et:0 2px 10px rgba(16,24,40,.12);
+}
+[data-theme="dark"] {
+  --bg:#0F1115; --surface:#171A20; --soft:#1D2128; --chip:#242932; --track:#20242B;
+  --rim:#2A2F38; --rim-card:#2A2F38; --rim-field:#3A404B; --line:#23272E;
+  --text:#EEF1F5; --text2:#C9CED6; --sub:#9AA3AF;
+  --acc:#3B82F6; --acc-h:#2563EB; --acc-txt:#A9C4FF; --acc-tint:rgba(59,130,246,.16);
+  --ok:#34C26E; --ok-bg:rgba(52,194,110,.14); --ok-txt:#7FE0A6;
+  --warn:#F59E0B; --warn-bg:rgba(245,158,11,.13); --warn-txt:#F7C36B; --warn-rim:rgba(245,158,11,.35);
+  --err:#EF4444; --err-bg:rgba(239,68,68,.14); --err-txt:#FF9C9C; --err-rim:rgba(239,68,68,.4);
+  --canvas:#121418; --shadow:0 12px 32px rgba(0,0,0,.5); --sombra-et:0 2px 14px rgba(0,0,0,.6);
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 14px; overflow: hidden; }
+button, input, select, textarea { font-family: inherit; font-size: inherit; color: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: not-allowed; opacity: .45; }
+:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: var(--rim-field); border-radius: 99px; }
+[hidden] { display: none !important; }
+
+/* ── estrutura ──────────────────────────────────────────────────────── */
+.raiz { height: 100vh; display: grid; grid-template-columns: var(--sidebar-w) 1fr; overflow: hidden; }
+.lateral { background: var(--surface); border-right: 1px solid var(--rim); padding: 20px 14px 14px; display: flex; flex-direction: column; gap: 18px; overflow-y: auto; }
+.marca { display: flex; align-items: center; gap: 10px; padding: 0 6px; }
+.marca b { display: block; font-size: 19px; font-weight: 750; letter-spacing: -.01em; }
+.marca small { display: block; font-size: 11.5px; color: var(--sub); margin-top: 1px; }
+.nav { display: flex; flex-direction: column; gap: 2px; }
+.nav-g { font-size: 11px; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; color: var(--sub); padding: 14px 10px 4px; }
+.nav-it { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; border: 0; background: transparent; padding: 9px 10px;
+  border-radius: 9px; color: var(--text2); transition: background .12s var(--ease); }
+.nav-it:hover:not(.on) { background: var(--soft); }
+.nav-it.on { background: var(--acc-tint); color: var(--acc-txt); font-weight: 650; }
+.nav-it svg { flex-shrink: 0; }
+.lat-pe { margin-top: auto; border-top: 1px solid var(--rim); padding: 12px 6px 0; display: flex; flex-direction: column; gap: 11px; }
+.rot-p { font-size: 11px; color: var(--sub); }
+.imp-lat { display: flex; align-items: center; gap: 8px; font-size: 13px; margin-top: 3px; min-width: 0; }
+.imp-lat span:last-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); flex-shrink: 0; }
+.dot.off { background: var(--warn); }
+.seg { display: flex; gap: 4px; background: var(--track); padding: 3px; border-radius: 9px; }
+.seg button { flex: 1; border: 0; background: transparent; padding: 5px 10px; border-radius: 7px; font-size: 12.5px; color: var(--sub); white-space: nowrap; }
+.seg button[aria-pressed="true"] { background: var(--surface); color: var(--text); font-weight: 650; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+.rodape { font-size: 11px; color: var(--sub); line-height: 1.5; }
+
+.principal { display: flex; flex-direction: column; overflow: hidden; height: 100%; min-width: 0; }
+.view { flex: 1; display: none; flex-direction: column; min-height: 0; }
+.view.on { display: flex; }
+.topo { background: var(--surface); border-bottom: 1px solid var(--rim); padding: 13px 26px; display: flex; flex-wrap: wrap; align-items: center; gap: 16px; flex-shrink: 0; position: relative; z-index: 6; }
+.topo h1 { font-size: 21px; font-weight: 720; letter-spacing: -.01em; }
+.topo p { font-size: 13px; color: var(--sub); margin-top: 2px; }
+.topo .acoes { margin-left: auto; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.corpo { flex: 1; min-height: 0; overflow-y: auto; padding: 22px 26px 34px; }
+.faixa-ajuda { margin: 0 0 16px; padding: 12px 14px; border: 1px solid var(--rim-card); border-left: 3px solid var(--acc); background: var(--surface); border-radius: 10px; font-size: 13.5px; line-height: 1.55; color: var(--text2); }
+
+/* seletor de cliente */
+.cli { position: relative; }
+.cli-btn { display: flex; align-items: center; gap: 11px; height: 48px; padding: 0 12px 0 8px; border: 1px solid var(--rim-field); background: var(--surface); border-radius: 12px; min-width: 210px; }
+.cli-btn[aria-expanded="true"] { border-color: var(--acc); }
+.cli-btn small { display: block; font-size: 11px; color: var(--sub); text-align: left; }
+.cli-btn b { display: block; font-size: 15px; text-align: left; white-space: nowrap; }
+.cli-btn svg { margin-left: auto; color: var(--sub); }
+.ico { width: 32px; height: 32px; border-radius: 9px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 750; background: var(--chip); color: var(--text2); flex-shrink: 0; letter-spacing: .02em; }
+.ico.sm { width: 26px; height: 26px; border-radius: 7px; font-size: 11px; }
+.ico.lg { width: 44px; height: 44px; border-radius: 12px; font-size: 14px; }
+.cli-menu { position: absolute; top: 54px; left: 0; width: 300px; background: var(--surface); border: 1px solid var(--rim); border-radius: 14px; box-shadow: var(--shadow);
+  padding: 8px; display: none; flex-direction: column; gap: 2px; z-index: 30; max-height: 70vh; overflow-y: auto; }
+.cli-menu.on { display: flex; }
+.cli-grupo { font-size: 11px; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; color: var(--sub); padding: 8px 10px 4px; }
+.cli-op { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 9px; border: 0; background: transparent; text-align: left; width: 100%; color: var(--text2); }
+.cli-op:hover { background: var(--soft); }
+.cli-op[aria-selected="true"] { background: var(--acc-tint); color: var(--acc-txt); font-weight: 650; }
+
+/* componentes */
+.box { background: var(--surface); border: 1px solid var(--rim-card); border-radius: 14px; }
+.pad { padding: 16px 18px; }
+.btn { height: 40px; padding: 0 15px; border: 1px solid var(--rim-field); background: var(--surface); border-radius: 10px; font-size: 13.5px; color: var(--text); white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
+.btn:hover:not(:disabled) { background: var(--soft); }
+.btn.sm { height: 32px; padding: 0 10px; font-size: 12.5px; border-radius: 8px; }
+.btn.pri { background: var(--acc); border-color: var(--acc); color: #fff; font-weight: 650; }
+.btn.pri:hover:not(:disabled) { background: var(--acc-h); }
+.btn.conf { border-color: var(--err); color: var(--err-txt); font-weight: 650; background: var(--err-bg); }
+.btn.grande { height: 48px; font-size: 14.5px; padding: 0 20px; }
+.btn.bloco { width: 100%; }
+.lnk { border: 0; background: none; padding: 0; color: var(--acc-txt); font-weight: 600; font-size: 13px; }
+.lnk.cinza { color: var(--sub); font-size: 11.5px; letter-spacing: .06em; text-transform: uppercase; font-weight: 700; }
+.campo { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 550; color: var(--text2); }
+.inp { height: 40px; border: 1px solid var(--rim-field); border-radius: 10px; padding: 0 12px; background: var(--surface); color: var(--text); width: 100%; min-width: 0; }
+.inp:focus { border-color: var(--acc); outline: none; }
+.inp::placeholder { color: var(--sub); }
+textarea.inp { height: 140px; padding: 10px 12px; font: 12.5px var(--mono); resize: vertical; line-height: 1.5; }
+select.inp { padding: 0 8px; }
+.linha { display: flex; gap: 10px; align-items: center; }
+.linha.top { align-items: flex-end; flex-wrap: wrap; }
+.dica { font-size: 12.5px; color: var(--sub); margin-top: 8px; line-height: 1.5; }
+.rot { font-size: 11.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--sub); }
+.rot-l { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.tag { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; padding: 3px 8px; border-radius: 6px; background: var(--chip); color: var(--text2); white-space: nowrap; font-weight: 550; }
+.tag.ok { background: var(--ok-bg); color: var(--ok-txt); }
+.tag.warn { background: var(--warn-bg); color: var(--warn-txt); }
+.tag.err { background: var(--err-bg); color: var(--err-txt); }
+.tag.acc { background: var(--acc-tint); color: var(--acc-txt); }
+.chip { display: inline-block; font-size: 12.5px; padding: 2px 8px; border-radius: 6px; background: var(--track); color: var(--text); margin: 1px 4px 1px 0; white-space: nowrap; font-weight: 600; }
+.chip b { color: var(--sub); font-weight: 650; margin-right: 3px; }
+.mono { font-family: var(--mono); font-size: 12.5px; }
+.muted { color: var(--sub); }
+.msg { font-size: 13px; min-height: 18px; color: var(--sub); }
+.msg.ok { color: var(--ok-txt); } .msg.err { color: var(--err-txt); }
+table.t { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+table.t th { text-align: left; color: var(--sub); font-weight: 650; font-size: 11.5px; text-transform: uppercase; letter-spacing: .04em; padding: 10px 12px; position: sticky; top: 0;
+  background: var(--soft); box-shadow: inset 0 -1px 0 var(--rim); z-index: 1; white-space: nowrap; }
+table.t td { padding: 9px 12px; border-top: 1px solid var(--line); vertical-align: middle; }
+table.t tbody tr:first-child td { border-top: 0; }
+table.t tr.row { cursor: pointer; }
+table.t tbody tr:hover td { background: var(--soft); }
+table.t tr.sel td { background: var(--acc-tint); }
+table.t td.c, table.t th.c { text-align: center; }
+table.t td.r, table.t th.r { text-align: right; }
+table.t td.forte { font-weight: 650; }
+table.t td.quebra { white-space: normal; }
+.vazio { text-align: center; color: var(--sub); padding: 30px 12px !important; }
+input[type=checkbox] { width: 15px; height: 15px; accent-color: var(--acc); cursor: pointer; vertical-align: middle; }
+.aviso { border: 1px solid var(--warn-rim); background: var(--warn-bg); color: var(--warn-txt); border-radius: 10px; padding: 10px 12px; font-size: 13.5px; line-height: 1.5; }
+.aviso.ok { border-color: transparent; background: var(--ok-bg); color: var(--ok-txt); }
+.aviso.err { border-color: var(--err-rim); background: var(--err-bg); color: var(--err-txt); font-weight: 600; }
+.aviso + .aviso { margin-top: 8px; }
+.barra-prog { height: 6px; border-radius: 99px; background: var(--track); overflow: hidden; margin: 12px 0 0; }
+.barra-prog div { height: 100%; background: var(--acc); transition: width .3s var(--ease); }
+.log { font-size: 12.5px; line-height: 1.75; color: var(--text2); max-height: 220px; overflow: auto; }
+.log i { font-style: normal; color: var(--sub); margin-right: 8px; font-variant-numeric: tabular-nums; }
+.tab-rol { overflow: auto; border-top: 1px solid var(--rim); }
+.vazio-grande { padding: 46px 20px; text-align: center; color: var(--sub); display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.vazio-grande svg { color: var(--rim-field); }
+
+/* toast */
+#toast { position: fixed; right: 22px; bottom: 22px; z-index: 80; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+.toast { background: var(--surface); border: 1px solid var(--rim); border-left: 4px solid var(--acc); border-radius: 10px; padding: 10px 14px; box-shadow: var(--shadow);
+  font-size: 13.5px; max-width: 420px; overflow-wrap: anywhere; animation: sobe .2s var(--ease); }
+.toast.ok { border-left-color: var(--ok); } .toast.err { border-left-color: var(--err); }
+@keyframes sobe { from { transform: translateY(8px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* modal */
+.modal { position: fixed; inset: 0; background: rgba(10,14,20,.5); display: none; align-items: center; justify-content: center; z-index: 60; padding: 20px; }
+.modal.on { display: flex; }
+.modal-card { background: var(--surface); border: 1px solid var(--rim); border-radius: 16px; width: min(760px, 100%); max-height: 100%; display: flex; flex-direction: column; overflow: hidden; box-shadow: var(--shadow); }
+.modal-hd, .modal-pe { padding: 14px 18px; display: flex; align-items: center; gap: 10px; }
+.modal-hd { border-bottom: 1px solid var(--rim); }
+.modal-hd b { font-size: 15.5px; }
+.modal-pe { border-top: 1px solid var(--rim); }
+.modal-bd { padding: 16px 18px; overflow: auto; }
+.esp { flex: 1; }
+
+/* Início */
+.inicio { display: flex; flex-direction: column; gap: 22px; max-width: 1240px; }
+.inicio h2 { font-size: 16px; font-weight: 720; }
+.grupos { display: flex; flex-wrap: wrap; gap: 18px 16px; }
+.grupos > div { min-width: 0; }
+.grupos .cards { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+.resumo { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; }
+.resumo .box { padding: 15px 17px; display: flex; gap: 12px; align-items: center; min-width: 0; }
+.resumo small { display: block; font-size: 12px; color: var(--sub); }
+.resumo b { display: block; font-size: 17px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.resumo .box > div { min-width: 0; }
+.ico-st { width: 38px; height: 38px; border-radius: 11px; background: var(--acc-tint); color: var(--acc-txt); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; margin-top: 10px; }
+.card { text-align: left; background: var(--surface); border: 1px solid var(--rim-card); border-radius: 16px; padding: 18px; display: flex; flex-direction: column; gap: 9px; color: var(--text);
+  transition: border-color .12s var(--ease), transform .12s var(--ease), box-shadow .12s var(--ease); position: relative; overflow: hidden; }
+.card::before { content: ''; position: absolute; left: 0; top: 0; right: 0; height: 3px; background: var(--cor, var(--acc)); opacity: .9; }
+.card:hover:not(:disabled) { border-color: var(--rim-field); transform: translateY(-1px); box-shadow: 0 6px 18px rgba(16,24,40,.07); }
+.card-nome { font-size: 16px; font-weight: 720; }
+.card-sub { font-size: 13px; color: var(--sub); }
+.card-tags { display: flex; flex-wrap: wrap; gap: 5px; }
+.card-pe { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--line); padding-top: 11px; margin-top: 2px; color: var(--sub); font-size: 13px; }
+.atalhos { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; margin-top: 10px; }
+.atalho { display: flex; align-items: center; gap: 12px; text-align: left; padding: 13px 14px; border: 1px solid var(--rim-card); border-radius: 12px; background: var(--surface); color: var(--text); }
+.atalho:hover { border-color: var(--rim-field); background: var(--soft); }
+.atalho b { display: block; font-size: 14px; } .atalho span span { font-size: 12.5px; color: var(--sub); }
+
+/* Expedição */
+.exp { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 18px; align-items: start; }
+.exp-main, .exp-lat { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.exp-resumo { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.exp-resumo .box { padding: 13px 15px; } .exp-resumo small { font-size: 12px; color: var(--sub); } .exp-resumo b { display: block; font-size: 21px; margin-top: 3px; }
+.hd-tab { padding: 12px 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; }
+.hd-tab .nota { font-size: 13px; flex: 1 1 0; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--sub); }
+.tab-vol { max-height: calc(100vh - 470px); min-height: 180px; }
+.tab-itens { max-height: 260px; }
+#exp-vol td, #repo-vol td { font-weight: 600; }
+#exp-vol td.cores, #repo-vol td.cores { white-space: normal; }
+.acoes-exp { display: flex; flex-wrap: wrap; gap: 8px; }
+.acoes-exp .btn.grande:first-child { flex: 1 1 260px; }
+.ped-tit { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.ped-tit b { font-size: 19px; }
+.st-tit { font-size: 20px; font-weight: 720; margin: 6px 0 2px; }
+.st-tit.vazio { color: var(--sub); font-weight: 600; font-size: 17px; }
+.st-sub { font-size: 13.5px; color: var(--sub); }
+.st-ok { font-size: 13px; color: var(--ok-txt); margin-top: 8px; font-weight: 600; }
+.fila-it { display: flex; align-items: center; gap: 10px; padding: 9px 11px; border-radius: 9px; font-size: 13.5px; border: 1px solid var(--rim-card); width: 100%; background: var(--surface); text-align: left; }
+.fila-it + .fila-it { margin-top: 6px; }
+.fila-it.on { background: var(--acc-tint); border-color: transparent; } .fila-it.on b { color: var(--acc-txt); }
+.fila-it i { width: 8px; height: 8px; border-radius: 50%; background: var(--rim-field); flex-shrink: 0; }
+.fila-it.ok i { background: var(--ok); } .fila-it.on i { background: var(--acc); } .fila-it.blq i { background: var(--err); }
+.fila-it span { margin-left: auto; font-size: 12px; color: var(--sub); }
+.fora { border-color: var(--warn-rim); background: var(--warn-bg); }
+.fora .rot { color: var(--warn-txt); }
+.fora table.t th { background: transparent; box-shadow: inset 0 -1px 0 var(--warn-rim); color: var(--warn-txt); }
+.fora table.t td { border-top-color: var(--warn-rim); font-weight: 600; }
+.fora table.t tbody tr:hover td { background: transparent; }
+
+/* Reposição */
+.repo { display: grid; grid-template-columns: minmax(290px, 350px) minmax(0, 1fr); gap: 18px; height: 100%; min-height: 0; }
+.repo-col { display: flex; flex-direction: column; gap: 14px; min-height: 0; min-width: 0; }
+.repo-lista { flex: 1; min-height: 0; overflow: auto; border: 1px solid var(--rim-card); border-radius: 12px; }
+.repo-hd { padding: 15px 18px; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
+.repo-hd .titulo { flex: 1 1 200px; min-width: 0; }
+.repo-hd .titulo b { display: block; font-size: 19px; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.eventos { display: flex; flex-direction: column; gap: 0; max-height: 116px; overflow: auto; }
+#repo-lista td { white-space: nowrap; padding: 9px 10px; }
+#repo-lista .tag { font-size: 11.5px; }
+.evento { display: flex; gap: 10px; align-items: center; padding: 7px 0; border-top: 1px solid var(--line); font-size: 13px; }
+.evento:first-child { border-top: 0; }
+.evento .quando { font-variant-numeric: tabular-nums; color: var(--sub); min-width: 120px; }
+
+/* Estoque */
+.est { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+.est .tab-rol { max-height: calc(100vh - 290px); }
+
+/* Avulsa */
+.avu { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 18px; align-items: start; }
+.avu-main, .avu-lat { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.abas { display: flex; gap: 8px; flex-wrap: wrap; }
+.abas button { height: 36px; padding: 0 14px; border-radius: 10px; font-size: 13.5px; font-weight: 600; color: var(--text); border: 1px solid var(--rim-field); background: var(--surface); }
+.abas button.on { border-color: var(--acc); background: var(--acc-tint); color: var(--acc-txt); }
+#avu-tab td .inp { height: 34px; }
+.prev { width: 100%; border: 1px solid var(--rim); border-radius: 10px; background: #fff; display: block; }
+.nm-ops { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.nm-ops button { height: 44px; border: 1px solid var(--rim-field); border-radius: 12px; background: var(--surface); font-weight: 600; color: var(--text); }
+.nm-ops button.on { border-color: var(--acc); background: var(--acc-tint); color: var(--acc-txt); }
+.nm-grid { display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 16px; margin-top: 14px; }
+.var-l { display: grid; grid-template-columns: 1fr 160px; gap: 8px; align-items: center; margin-top: 6px; font-size: 13px; }
+.var-l .inp { height: 34px; }
+
+/* Ajuda */
+.ajuda { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 14px; max-width: 1240px; }
+.ajuda .box h3 { font-size: 15px; margin-bottom: 8px; display: flex; gap: 8px; align-items: center; }
+.ajuda .box p, .ajuda .box li { font-size: 13.5px; line-height: 1.6; color: var(--text2); }
+.ajuda .box ul { padding-left: 18px; margin-top: 6px; }
+kbd { font: 11.5px var(--mono); border: 1px solid var(--rim-field); border-bottom-width: 2px; border-radius: 5px; padding: 0 5px; background: var(--soft); }
+
+/* ── Editor de layout ───────────────────────────────────────────────── */
+#v-layouts .corpo { padding: 14px 18px 16px; overflow: hidden; display: flex; flex-direction: column; }
+.ed { flex: 1; min-height: 0; display: grid; grid-template-columns: 200px minmax(0, 1fr) 262px; gap: 14px; outline: none; }
+.ed-e { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+.ed-e > .box:first-child { padding: 12px; }
+.ins-grade { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.ins { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 4px; border: 1px solid var(--rim); background: var(--surface); border-radius: 10px; font-size: 11.5px; color: var(--text2); }
+.ins:hover { background: var(--soft); border-color: var(--rim-field); }
+.ed-lista { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 10px 6px 6px; }
+.ed-lista .itens { flex: 1; min-height: 0; overflow: auto; }
+.obj { display: flex; align-items: center; gap: 8px; width: 100%; border: 0; background: transparent; padding: 6px 8px; border-radius: 8px; text-align: left; color: var(--text2); font-size: 12.5px; }
+.obj:hover { background: var(--soft); }
+.obj.on { background: var(--acc-tint); color: var(--acc-txt); font-weight: 650; }
+.obj i { width: 20px; height: 20px; border-radius: 5px; display: flex; align-items: center; justify-content: center; font-style: normal; font-size: 11px; font-weight: 700; flex-shrink: 0; color: #fff; }
+.obj span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ed-c { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; }
+.ferr { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: 7px 8px; border-bottom: 1px solid var(--rim); }
+.tb { height: 32px; min-width: 28px; padding: 0 5px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex-shrink: 0; border-radius: 8px; border: 1px solid transparent; background: transparent; color: var(--text2); font-size: 12px; font-weight: 600; }
+.tb:hover:not(:disabled) { background: var(--soft); border-color: var(--rim); }
+.tb.on { border-color: var(--acc); background: var(--acc-tint); color: var(--acc-txt); }
+.tb:disabled { opacity: .35; cursor: default; }
+.sep-v { width: 1px; align-self: stretch; background: var(--rim); margin: 3px 4px; flex-shrink: 0; }
+.pct { font-family: var(--mono); font-size: 11.5px; color: var(--sub); min-width: 40px; text-align: center; }
+.palco { flex: 1; min-height: 0; overflow: auto; background: var(--canvas); display: flex; }
+.palco svg { margin: auto; display: block; flex-shrink: 0; user-select: none; }
+.status-ed { display: flex; align-items: center; gap: 16px; padding: 6px 12px; border-top: 1px solid var(--rim); font-size: 11.5px; color: var(--sub); min-height: 30px; }
+.status-ed span:last-child { margin-left: auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ed-d { min-height: 0; overflow-y: auto; padding: 14px; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 10px; }
+.p-tit { width: 100%; } .p-tit small { display: block; font-size: 11px; color: var(--sub); }
+.p-tit b { display: block; font-size: 15px; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.p-sec { width: 100%; font-size: 11.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--sub); margin-top: 4px; padding-top: 12px; border-top: 1px solid var(--rim); }
+.p-dica { width: 100%; font-size: 12px; color: var(--sub); line-height: 1.5; }
+.tf { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1 1 100px; }
+.tf.w100 { flex-basis: 100%; }
+.tf > span { font-size: 12px; font-weight: 550; color: var(--text2); }
+.ctl { height: 32px; border: 1px solid var(--rim-field); border-radius: 8px; padding: 0 8px; background: var(--surface); color: var(--text); font-size: 13px; min-width: 0; width: 100%; }
+.ctl:focus { border-color: var(--acc); outline: none; }
+.chk { display: flex; align-items: center; gap: 8px; font-size: 13px; flex-basis: 100%; cursor: pointer; }
+.campos-lista { width: 100%; display: flex; flex-direction: column; gap: 2px; }
+.campos-lista button { display: flex; justify-content: space-between; gap: 8px; border: 0; background: transparent; padding: 5px 6px; border-radius: 6px; text-align: left; font-size: 12.5px; color: var(--text2); }
+.campos-lista button:hover { background: var(--soft); }
+.campos-lista button span:last-child { color: var(--sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 120px; }
+svg .alvo { cursor: move; }
+svg .selbox { fill: none; stroke: var(--acc); stroke-width: 1.5; stroke-dasharray: 5 4; pointer-events: none; vector-effect: non-scaling-stroke; }
+svg .alca { fill: #fff; stroke: var(--acc); stroke-width: 1.5; cursor: nwse-resize; vector-effect: non-scaling-stroke; }
+pre.zpl { font: 12px/1.55 var(--mono); background: var(--soft); border: 1px solid var(--rim); border-radius: 10px; padding: 12px; max-height: 56vh; overflow: auto; white-space: pre; }
+
+@media (max-width: 1180px) {
+  .exp, .avu { grid-template-columns: 1fr; }
+  .ed { grid-template-columns: 190px minmax(0, 1fr) 250px; }
+  .est { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<div class="raiz">
+  <aside class="lateral" aria-label="Menu">
+    <div class="marca">
+      <svg width="34" height="34" viewBox="0 0 32 32" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="8" fill="var(--acc)"/><g fill="none" stroke="#fff" stroke-linecap="round"><path d="M8.5 8.5h15M8.5 23.5h15" stroke-width="2.6"/><path d="M11 12.5h10M11 16h10M11 19.5h10" stroke-width="1.8" opacity=".85"/></g></svg>
+      <div><b>Spool</b><small>Expedição e etiquetas</small></div>
+    </div>
+    <nav class="nav" id="nav">
+      <button class="nav-it on" data-f="inicio" onclick="ir('inicio')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Início</button>
+      <button class="nav-it" data-f="expedicao" onclick="ir('expedicao')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg>Expedição</button>
+      <button class="nav-it" data-f="reposicao" onclick="ir('reposicao')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>Reposição</button>
+      <button class="nav-it" data-f="estoque" onclick="ir('estoque')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg>Estoque</button>
+      <button class="nav-it" data-f="layouts" onclick="ir('layouts')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h10M7 13h10M7 17h6"/></svg>Layouts</button>
+      <div class="nav-g">Ferramentas</div>
+      <button class="nav-it" data-f="avulsa" onclick="ir('avulsa')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12l-8 8-9-9V3h8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>Etiqueta avulsa</button>
+      <button class="nav-it" data-f="ajuda" onclick="ir('ajuda')" style="margin-top:8px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14"/><path d="M12 17h.01"/></svg>Ajuda</button>
+    </nav>
+    <div class="lat-pe">
+      <div><div class="rot-p">Impressora</div><div class="imp-lat" title=""><span class="dot off" id="imp-dot"></span><span id="imp-nome">—</span></div></div>
+      <div class="seg" role="group" aria-label="Tema">
+        <button id="tema-light" aria-pressed="true" onclick="definirTema('light')">Claro</button>
+        <button id="tema-dark" aria-pressed="false" onclick="definirTema('dark')">Escuro</button>
+      </div>
+      <div class="rodape">Versão aberta · AGPL-3.0<br><span id="versao"></span></div>
+    </div>
+  </aside>
+
+  <main class="principal">
+    <!-- INÍCIO -->
+    <section class="view on" id="v-inicio">
+      <header class="topo"><div><h1>Início</h1><p id="ini-sub">Carregando…</p></div><div class="acoes"><button class="btn sm" onclick="ajudaAlternar('inicio')">? Ajuda</button></div></header>
+      <div class="corpo"><div id="aj-inicio"></div><div class="inicio" id="ini-corpo"><div class="muted">Carregando…</div></div></div>
+    </section>
+
+    <!-- EXPEDIÇÃO -->
+    <section class="view" id="v-expedicao">
+      <header class="topo"><div class="cli" data-f="expedicao"></div><div><h1>Expedição</h1><p>Buscar pedidos, conferir volumes e imprimir as etiquetas</p></div>
+        <div class="acoes"><button class="btn sm" onclick="ajudaAlternar('expedicao')">? Ajuda</button></div></header>
+      <div class="corpo"><div id="aj-expedicao"></div>
+        <div class="exp">
+          <div class="exp-main">
+            <section class="box pad" id="exp-entrada"></section>
+            <section class="box pad fora" id="exp-fora" hidden></section>
+            <div id="exp-nao" hidden></div>
+            <section class="box pad" id="exp-ped" hidden>
+              <div id="exp-ped-tit"></div>
+              <div class="acoes-exp" style="margin-top:14px">
+                <button class="btn pri grande" id="exp-btn-todos" onclick="expImprimir(false)" disabled>Imprimir etiquetas</button>
+                <button class="btn grande" id="exp-btn-marc" onclick="expImprimir(true)" disabled>Imprimir marcados</button>
+                <button class="btn grande" id="exp-btn-rom" onclick="expRomaneio()" disabled>Romaneio</button>
+                <button class="btn grande" id="exp-btn-proc" onclick="expReprocessar()" disabled title="Consulta o banco de novo">Processar de novo</button>
+              </div>
+              <div style="margin-top:10px"><button class="lnk cinza" onclick="abrirSaida('exp-msg')" title="Romaneios e arquivos .zpl">Abrir pasta de saída</button></div>
+            </section>
+            <div class="exp-resumo" id="exp-resumo" hidden></div>
+            <section class="box" id="exp-itens-box" hidden>
+              <div class="hd-tab"><span class="rot">Itens do pedido</span><span class="esp"></span><button class="lnk" onclick="expItens()" id="exp-itens-btn">Mostrar</button></div>
+              <div class="tab-rol tab-itens" id="exp-itens-rol" hidden><table class="t"><thead><tr><th>Referência</th><th>Descrição</th><th>Cor</th><th>Tam.</th><th>EAN</th><th class="r">Pedido</th><th class="r">A entregar</th></tr></thead><tbody id="exp-itens"></tbody></table></div>
+            </section>
+            <section class="box" id="exp-vol-box">
+              <div class="hd-tab"><span class="rot">Volumes</span><span class="nota" id="exp-nota"></span>
+                <input class="inp" id="exp-busca" placeholder="Pesquisar volume, referência ou cor" oninput="expRenderVolumes()" style="height:36px;width:250px">
+              </div>
+              <div class="tab-rol tab-vol"><table class="t"><thead id="exp-vol-hd"></thead><tbody id="exp-vol"></tbody></table></div>
+            </section>
+            <div class="msg" id="exp-msg"></div>
+          </div>
+          <aside class="exp-lat">
+            <section class="box pad" id="exp-status"></section>
+            <section class="box pad" id="exp-fila" hidden></section>
+            <section class="box pad" id="exp-avisos-box" hidden><div class="rot-l"><span class="rot">Conferência</span></div><div id="exp-avisos"></div></section>
+            <section class="box pad"><div class="rot-l"><span class="rot">Registro</span><button class="lnk cinza" onclick="expLimparLog()">Limpar</button></div><div class="log" id="exp-log"></div></section>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- REPOSIÇÃO -->
+    <section class="view" id="v-reposicao">
+      <header class="topo"><div class="cli" data-f="reposicao"></div><div><h1>Reposição</h1><p>Reimprimir volumes pelo histórico, sem consultar o banco</p></div>
+        <div class="acoes"><button class="btn sm" onclick="ajudaAlternar('reposicao')">? Ajuda</button></div></header>
+      <div class="corpo" style="display:flex;flex-direction:column"><div id="aj-reposicao"></div>
+        <div class="repo" style="flex:1">
+          <div class="repo-col box" style="padding:16px">
+            <div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:15px">Pedidos impressos</b><span class="muted" id="repo-cont" style="font-size:12px"></span></div>
+            <label class="campo">Filtrar<input class="inp" id="repo-filtro" placeholder="Pedido ou pedido do cliente" oninput="repoRenderLista()"></label>
+            <button class="btn" onclick="histAbrirModal()">Buscar em todos os clientes</button>
+            <div class="repo-lista"><table class="t"><thead><tr><th>Pedido</th><th>Ped. cliente</th><th class="c">Vol.</th><th>Impresso</th></tr></thead><tbody id="repo-lista"></tbody></table></div>
+          </div>
+          <div class="repo-col">
+            <div class="box repo-hd">
+              <div class="titulo"><span class="muted" style="font-size:12px" id="repo-info">Pedido</span><b id="repo-tit">Selecione um pedido</b></div>
+              <label class="campo" style="flex:1 1 240px;min-width:0" id="repo-ver-l" hidden>Versão<select class="inp" id="repo-versao" onchange="repoVersao(this.value)"></select></label>
+              <div style="display:flex;gap:6px"><button class="btn" id="repo-del-v" onclick="repoApagar('versao')" hidden>Apagar versão</button>
+              <button class="btn" id="repo-del-p" onclick="repoApagar('pedido')" hidden>Apagar pedido</button></div>
+            </div>
+            <div class="box" style="flex:1;min-height:220px;display:flex;flex-direction:column;overflow:hidden">
+              <div class="hd-tab" style="border-bottom:1px solid var(--rim)"><span class="rot">Volumes</span><span class="nota" id="repo-nota"></span>
+                <input class="inp" id="repo-busca" placeholder="Pesquisar volume, referência ou cor" oninput="repoRenderVolumes()" style="height:36px;width:250px"></div>
+              <div style="flex:1;min-height:0;overflow:auto"><table class="t"><thead id="repo-vol-hd"></thead><tbody id="repo-vol"><tr><td class="vazio">Selecione um pedido à esquerda.</td></tr></tbody></table></div>
+              <div style="padding:11px 16px;display:flex;flex-wrap:wrap;align-items:center;gap:10px;border-top:1px solid var(--rim)">
+                <label class="campo" style="flex-direction:row;align-items:center;gap:8px">Cópias<input class="inp" id="repo-copias" value="1" inputmode="numeric" style="width:64px;height:38px" oninput="this.value=this.value.replace(/\D/g,'').slice(0,2)"></label>
+                <span class="esp"></span>
+                <button class="btn" id="repo-btn-todos" onclick="repoReimprimir(true)" disabled>Reimprimir todos</button>
+                <button class="btn pri" id="repo-btn" style="padding:0 22px" onclick="repoReimprimir(false)" disabled>Reimprimir</button>
+              </div>
+            </div>
+            <div class="box pad" id="repo-ev-box" hidden><div class="rot-l"><span class="rot">Eventos desta versão</span><span class="muted" id="repo-ev-cont" style="font-size:12px"></span></div><div class="eventos" id="repo-ev"></div></div>
+            <div class="msg" id="repo-msg"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ESTOQUE -->
+    <section class="view" id="v-estoque">
+      <header class="topo"><div><h1>Estoque</h1><p>Saldo por referência, com lotes, validade e endereço</p></div>
+        <div class="acoes"><button class="btn sm" onclick="ajudaAlternar('estoque')">? Ajuda</button></div></header>
+      <div class="corpo"><div id="aj-estoque"></div>
+        <section class="box pad" style="margin-bottom:16px">
+          <div class="linha"><input class="inp" id="est-termo" placeholder="Referência ou parte da descrição (ex.: MD001, camiseta, café)" onkeydown="if(event.key==='Enter')estBuscar()">
+          <button class="btn pri" onclick="estBuscar()">Buscar</button></div>
+          <div class="msg" id="est-msg" style="margin-top:6px;min-height:0"></div>
+        </section>
+        <div class="est">
+          <section class="box" style="overflow:hidden"><div class="hd-tab"><span class="rot">Referências</span><span class="nota" id="est-cont"></span></div>
+            <div class="tab-rol"><table class="t"><thead><tr><th>Referência</th><th>Descrição</th><th>Setor</th><th class="r">SKUs</th><th class="r">Saldo</th></tr></thead><tbody id="est-corpo"><tr><td colspan="5" class="vazio">Digite uma referência ou parte da descrição.</td></tr></tbody></table></div></section>
+          <section class="box" style="overflow:hidden" id="est-lotes-box"><div class="hd-tab"><span class="rot" id="est-lotes-tit">Lotes</span><span class="nota" id="est-lotes-sub"></span></div>
+            <div class="tab-rol"><table class="t"><thead><tr><th>Lote</th><th>Validade</th><th>Endereço</th><th>Cor / tam.</th><th class="r">Qtde</th></tr></thead><tbody id="est-lotes"><tr><td colspan="5" class="vazio">Clique numa referência para ver os lotes.</td></tr></tbody></table></div></section>
+        </div>
+      </div>
+    </section>
+
+    <!-- LAYOUTS -->
+    <section class="view" id="v-layouts">
+      <header class="topo"><div class="cli" data-f="layouts"></div><div><h1>Layouts</h1><p id="lay-sub">Editor da etiqueta do cliente</p></div>
+        <div class="acoes">
+          <span class="tag warn" id="lay-sujo" hidden>Alterações não salvas</span>
+          <button class="btn sm" id="lay-zpl" onclick="layVerZpl()">Ver ZPL</button>
+          <button class="btn sm" id="lay-teste" onclick="layTeste()">Imprimir teste</button>
+          <button class="btn sm" id="lay-desf" onclick="layDesfazerSalvo()">Voltar ao anterior</button>
+          <button class="btn sm" id="lay-rest" onclick="layRestaurar()">Restaurar padrão</button>
+          <button class="btn sm pri" id="lay-salvar" onclick="laySalvar()" disabled>Salvar layout</button>
+        </div></header>
+      <div class="corpo"><div id="aj-layouts"></div>
+        <div class="ed" id="ed" tabindex="-1">
+          <div class="ed-e">
+            <div class="box"><div class="rot" style="margin-bottom:8px">Inserir</div><div class="ins-grade" id="ed-ins"></div></div>
+            <div class="box ed-lista"><div class="rot" style="padding:0 8px 6px">Objetos</div><div class="itens" id="ed-objs"></div></div>
+          </div>
+          <div class="box ed-c">
+            <div class="ferr" id="ed-ferr"></div>
+            <div class="palco" id="ed-palco"></div>
+            <div class="status-ed"><span id="ed-pos">—</span><span id="ed-selinfo"></span><span id="ed-info"></span></div>
+          </div>
+          <div class="box ed-d" id="ed-props"></div>
+        </div>
+        <input type="file" id="ed-img" accept="image/*" hidden onchange="edImagemArquivo(this)">
+      </div>
+    </section>
+
+    <!-- ETIQUETA AVULSA -->
+    <section class="view" id="v-avulsa">
+      <header class="topo"><div><h1>Etiqueta avulsa</h1><p>Modelo + dados → impressora. Também cria modelos novos a partir de ZPL.</p></div>
+        <div class="acoes"><button class="btn sm pri" onclick="nmAbrir()">Novo modelo</button><button class="btn sm" onclick="ajudaAlternar('avulsa')">? Ajuda</button></div></header>
+      <div class="corpo"><div id="aj-avulsa"></div><div id="avu-corpo"></div></div>
+    </section>
+
+    <!-- AJUDA -->
+    <section class="view" id="v-ajuda">
+      <header class="topo"><div><h1>Ajuda</h1><p>O que faz cada tela do Spool</p></div></header>
+      <div class="corpo"><div class="ajuda" id="ajuda-corpo"></div></div>
+    </section>
+  </main>
+</div>
+
+<!-- modais -->
+<div class="modal" id="m-vol" onclick="if(event.target===this)fecharModal('m-vol')">
+  <div class="modal-card" style="width:min(780px,100%)">
+    <div class="modal-hd"><b id="m-vol-tit">Volume</b><span class="esp"></span><span class="muted" id="m-vol-total" style="font-size:13px"></span></div>
+    <div class="modal-bd" id="m-vol-corpo"></div>
+    <div class="modal-pe"><span class="esp"></span><button class="btn" onclick="fecharModal('m-vol')">Fechar</button></div>
+  </div>
+</div>
+<div class="modal" id="m-hist" onclick="if(event.target===this)fecharModal('m-hist')">
+  <div class="modal-card" style="width:min(820px,100%)">
+    <div class="modal-hd"><b>Pedido em todos os clientes</b><span class="esp"></span><span class="muted" id="hist-cont" style="font-size:13px"></span></div>
+    <div class="modal-bd">
+      <div class="linha"><input class="inp" id="hist-termo" placeholder="Número do pedido (pelo menos 3 dígitos)" onkeydown="if(event.key==='Enter')histBuscar()"><button class="btn pri" onclick="histBuscar()">Buscar no histórico</button></div>
+      <div style="margin-top:14px;max-height:50vh;overflow:auto;border:1px solid var(--rim-card);border-radius:12px">
+        <table class="t"><thead><tr><th>Cliente</th><th>Pedido</th><th>Ped. cliente</th><th>Última versão</th><th></th></tr></thead>
+          <tbody id="hist-corpo"><tr><td colspan="5" class="vazio">Digite o pedido e clique em Buscar no histórico.</td></tr></tbody></table></div>
+      <div class="msg" id="hist-msg" style="margin-top:8px"></div>
+    </div>
+    <div class="modal-pe"><span class="muted" style="font-size:12.5px">Procura nos arquivos do histórico, sem consultar o banco.</span><span class="esp"></span><button class="btn" onclick="fecharModal('m-hist')">Fechar</button></div>
+  </div>
+</div>
+<div class="modal" id="m-zpl" onclick="if(event.target===this)fecharModal('m-zpl')">
+  <div class="modal-card" style="width:min(760px,100%)">
+    <div class="modal-hd"><b>ZPL da etiqueta de amostra</b><span class="esp"></span><span class="muted" style="font-size:12.5px">Gerado pelo motor, sem imprimir</span></div>
+    <div class="modal-bd"><pre class="zpl" id="m-zpl-txt"></pre></div>
+    <div class="modal-pe"><span class="msg" id="m-zpl-msg"></span><span class="esp"></span><button class="btn" onclick="copiarZpl()">Copiar</button><button class="btn" onclick="fecharModal('m-zpl')">Fechar</button></div>
+  </div>
+</div>
+<div class="modal" id="m-sair">
+  <div class="modal-card" style="width:min(450px,100%)">
+    <div class="modal-hd"><b>Layout com alterações não salvas</b></div>
+    <div class="modal-bd" style="font-size:13.5px;color:var(--text2);line-height:1.6">Se sair agora, as alterações feitas neste layout se perdem.</div>
+    <div class="modal-pe"><span class="esp"></span><button class="btn" onclick="sairCancelar()">Continuar editando</button><button class="btn conf" onclick="sairConfirmar()">Sair sem salvar</button></div>
+  </div>
+</div>
+<div class="modal" id="m-nm">
+  <div class="modal-card" style="width:min(1100px,100%)">
+    <div class="modal-hd"><b>Novo modelo de etiqueta</b><span class="esp"></span><button class="lnk cinza" onclick="fecharModal('m-nm')">Fechar</button></div>
+    <div class="modal-bd">
+      <div class="nm-ops" id="nm-ops"></div>
+      <div class="nm-grid">
+        <div style="display:flex;flex-direction:column;gap:12px;min-width:0">
+          <div id="nm-base-l" hidden><label class="campo">Modelo base<select class="inp" id="nm-base"></select></label></div>
+          <div id="nm-zpl-l" hidden style="display:flex;flex-direction:column;gap:10px">
+            <textarea class="inp" id="nm-zpl" placeholder="Cole aqui o ZPL (^XA … ^XZ). Textos entre chaves, como {pedido}, viram campos."></textarea>
+            <div><button class="btn" onclick="nmConverter()">Converter</button></div>
+            <div id="nm-res"></div>
+          </div>
+          <label class="campo">Campos (separados por vírgula)<input class="inp" id="nm-campos" placeholder="ex.: pallet, codigo, destino"></label>
+          <label class="campo">Nome do modelo<input class="inp" id="nm-nome" maxlength="60" placeholder="ex.: Etiqueta de pallet"></label>
+          <div class="msg" id="nm-msg"></div>
+        </div>
+        <div><div class="rot" style="margin-bottom:8px">Prévia</div><div id="nm-prev"><div class="muted" style="font-size:13px">A prévia aparece aqui.</div></div></div>
+      </div>
+    </div>
+    <div class="modal-pe"><span class="esp"></span><button class="btn" onclick="fecharModal('m-nm')">Cancelar</button><button class="btn pri" onclick="nmSalvar()">Salvar e abrir no editor</button></div>
+  </div>
+</div>
+<div id="toast" aria-live="polite"></div>
+
+<script>
+'use strict';
+// ── utilidades ───────────────────────────────────────────────────────
+const $ = (s, r = document) => r.querySelector(s);
+const esc = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+const norm = (t) => String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const num = (v) => { const n = parseInt(v, 10); return isNaN(n) ? 0 : n; };
+const fmtN = (n) => Number(n || 0).toLocaleString('pt-BR');
+function vv(l, k) { if (!l) return ''; if (k in l) return l[k]; const u = k.toUpperCase(); for (const c in l) if (c.toUpperCase() === u) return l[c]; return ''; }
+function fmtData(t) { const m = /^(\d{4})-(\d\d)-(\d\d)(?: (\d\d:\d\d))?/.exec(t || ''); return m ? `${m[3]}/${m[2]}${m[4] ? ' ' + m[4] : '/' + m[1]}` : ''; }
+function toast(txt, tipo) {
+  const d = document.createElement('div'); d.className = 'toast' + (tipo ? ' ' + tipo : ''); d.textContent = txt;
+  $('#toast').appendChild(d); setTimeout(() => d.remove(), tipo === 'err' ? 7000 : 4200);
+}
+function msg(id, txt, tipo) { const el = document.getElementById(id); if (!el) return; el.textContent = txt || ''; el.className = 'msg' + (tipo ? ' ' + tipo : ''); }
+function abrirModal(id) { document.getElementById(id).classList.add('on'); }
+function fecharModal(id) { document.getElementById(id).classList.remove('on'); }
+function horaAgora() { return new Date().toTimeString().slice(0, 5); }
+
+// ── chamada ao Python: janela (pywebview) ou servidor local ──────────
+// modo navegador: o servidor abre a página com ?t=<token>; guardamos na aba e tiramos da barra de endereço
+const TOKEN = (() => {
+  let t = '';
+  try {
+    const u = new URL(location.href); t = u.searchParams.get('t') || '';
+    if (t) { sessionStorage.setItem('spool-token', t); u.searchParams.delete('t'); history.replaceState(null, '', u.pathname + u.search + u.hash); }
+    else t = sessionStorage.getItem('spool-token') || '';
+  } catch (e) {}
+  return t;
+})();
+async function api(action, data) {
+  try {
+    let r;
+    if (window.pywebview && !(window.pywebview.api && window.pywebview.api.hub_call))
+      await new Promise(ok => { window.addEventListener('pywebviewready', ok, { once: true }); setTimeout(ok, 5000); });
+    const pw = window.pywebview && window.pywebview.api && window.pywebview.api.hub_call;
+    if (pw) r = await window.pywebview.api.hub_call(action, JSON.stringify(data || {}));
+    else {
+      const resp = await fetch('/api', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Spool-Token': TOKEN }, body: JSON.stringify({ action, data: data || {} }) });
+      r = await resp.json();
+    }
+    return r && typeof r === 'object' ? r : { ok: false, erro: 'Resposta vazia.' };
+  } catch (e) { return { ok: false, erro: 'Sem comunicação com o Spool: ' + (e && e.message || e) }; }
+}
+
+// ── tema ─────────────────────────────────────────────────────────────
+let tema = 'light';
+try { if (localStorage.getItem('spool-tema') === 'dark') tema = 'dark'; } catch (e) {}
+function aplicarTema() {
+  document.documentElement.setAttribute('data-theme', tema);
+  $('#tema-light').setAttribute('aria-pressed', tema === 'light');
+  $('#tema-dark').setAttribute('aria-pressed', tema === 'dark');
+}
+function definirTema(t) { tema = t === 'dark' ? 'dark' : 'light'; try { localStorage.setItem('spool-tema', tema); } catch (e) {} aplicarTema(); }
+aplicarTema();
+
+// ── estado ───────────────────────────────────────────────────────────
+const S = { info: null, mods: {}, modelos: [], funcao: 'inicio', cli: { expedicao: null, reposicao: null, layouts: null } };
+try { Object.assign(S.cli, JSON.parse(localStorage.getItem('spool-cli') || '{}')); } catch (e) {}
+function salvarCli() { try { localStorage.setItem('spool-cli', JSON.stringify(S.cli)); } catch (e) {} }
+const ORDEM_GRUPOS = ['Varejo', 'Distribuidor', 'E-commerce', 'Clientes', 'Modelos'];
+const MODOS = { grade: 'Grade cor × tamanho', itens: 'Itens por volume', unico: 'Volume único' };
+const SETORES = { moda: 'Moda', autopecas: 'Autopeças', alimentos: 'Alimentos', cosmeticos: 'Cosméticos' };
+
+function corMod(m) { return (m && m.accent) || 'var(--acc)'; }
+function icoMod(m, cls) {
+  if (!m) return `<span class="ico ${cls || ''}">—</span>`;
+  const c = corMod(m);
+  return `<span class="ico ${cls || ''}" style="background:${esc(c)}22;color:${esc(c)}" aria-hidden="true">${esc(m.icon)}</span>`;
+}
+function agrupar(lista) {
+  const g = {};
+  lista.forEach(m => { (g[m.grupo || 'Clientes'] ||= []).push(m); });
+  const nomes = Object.keys(g).sort((a, b) => {
+    const ia = ORDEM_GRUPOS.indexOf(a), ib = ORDEM_GRUPOS.indexOf(b);
+    return (ia < 0 ? 50 : ia) - (ib < 0 ? 50 : ib) || a.localeCompare(b, 'pt-BR');
+  });
+  nomes.forEach(n => g[n].sort((a, b) => String(a.label).localeCompare(String(b.label), 'pt-BR')));
+  return nomes.map(n => [n, g[n]]);
+}
+function clientesDe(f) {
+  const ms = Object.values(S.mods).filter(m => m.disponivel);
+  if (f === 'expedicao') return ms.filter(m => m.recursos.impressao);
+  if (f === 'reposicao') return ms.filter(m => m.recursos.historico !== false);
+  if (f === 'layouts') return ms.filter(m => m.recursos.zpl || m.recursos.impressao)
+    .concat(S.modelos.map(x => ({ id: x.nome, label: x.label, icon: x.icon, grupo: 'Modelos', accent: '#64748b', modelo: true })));
+  return ms;
+}
+function infoCli(f, id) { return clientesDe(f).find(m => m.id === id) || null; }
+
+// ── seletor de cliente no topo ───────────────────────────────────────
+function renderCli(f) {
+  const box = document.querySelector(`.cli[data-f="${f}"]`); if (!box) return;
+  const m = infoCli(f, S.cli[f]);
+  box.innerHTML = `<button class="cli-btn" aria-haspopup="listbox" aria-expanded="false" onclick="cliAbrir('${f}')">${icoMod(m)}
+    <span><small>${f === 'layouts' && m && m.modelo ? 'Modelo' : 'Cliente'}</small><b>${esc(m ? m.label : 'Nenhum cliente')}</b></span>
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+    <div class="cli-menu" role="listbox" aria-label="Escolher cliente"></div>`;
+}
+function cliAbrir(f) {
+  const box = document.querySelector(`.cli[data-f="${f}"]`), menu = box.querySelector('.cli-menu');
+  if (menu.classList.contains('on')) { cliFechar(); return; }
+  menu.innerHTML = agrupar(clientesDe(f)).map(([g, ms]) => `<div class="cli-grupo">${esc(g)}</div>` + ms.map(m =>
+    `<button class="cli-op" role="option" aria-selected="${m.id === S.cli[f]}" data-clique="cli" data-f="${esc(f)}" data-id="${esc(m.id)}">${icoMod(m, 'sm')}${esc(m.label)}</button>`).join('')).join('')
+    || '<div class="cli-grupo">Nenhum cliente com esta função</div>';
+  if (f === 'layouts') menu.innerHTML += '<button class="cli-op" style="margin-top:6px;border-top:1px solid var(--line);border-radius:0 0 9px 9px" onclick="cliFechar();nmAbrir()"><span class="ico sm">+</span>Novo modelo…</button>';
+  menu.classList.add('on'); box.querySelector('.cli-btn').setAttribute('aria-expanded', 'true');
+}
+function cliFechar() {
+  document.querySelectorAll('.cli-menu.on').forEach(m => m.classList.remove('on'));
+  document.querySelectorAll('.cli-btn').forEach(b => b.setAttribute('aria-expanded', 'false'));
+}
+document.addEventListener('click', (e) => { if (!e.target.closest('.cli')) cliFechar(); });
+// cliques com dados (pedido, referência, id): data-clique + data-*; o valor nunca vira código JS
+const CLIQUES = {
+  cli: (d) => cliEscolher(d.f, d.id),
+  cliente: (d) => abrirCliente(d.id),
+  pedido: (d) => expProcessar(d.pedido),
+  repo: (d) => repoAbrir(d.pedido),
+  lotes: (d) => estLotes(d.ref),
+  objeto: (d, e) => edSelecionar(d.id, e),
+  campo: (d) => edInserirCampo(d.id),
+  modelo: (d) => avuEscolher(d.nome),
+};
+document.addEventListener('click', (e) => {
+  const alvo = e.target.closest && e.target.closest('[data-clique]');
+  if (!alvo || alvo.disabled) return;
+  const f = CLIQUES[alvo.dataset.clique];
+  if (f) f(alvo.dataset, e);
+});
+// digitação na tabela da etiqueta avulsa: data-linha (número) + data-campo (id)
+document.addEventListener('input', (e) => {
+  const inp = e.target; if (!inp.dataset || inp.dataset.avuCampo == null) return;
+  const l = AV.linhas[Number(inp.dataset.avuLinha)]; if (!l) return;
+  l[inp.dataset.avuCampo] = inp.value; avuPrevia(); avuContar();
+});
+function cliEscolher(f, id) {
+  cliFechar();
+  if (id === S.cli[f]) return;
+  if (f === 'layouts' && bloquearSaida(() => cliEscolher(f, id))) return;
+  S.cli[f] = id; salvarCli(); renderCli(f); mostrar(f);
+}
+function garantirCli(f) {
+  const ok = clientesDe(f);
+  if (!ok.some(m => m.id === S.cli[f])) { S.cli[f] = ok.length ? ok[0].id : null; salvarCli(); }
+}
+
+// ── navegação (aceita #tela e, na expedição, #expedicao?cliente=…&pedido=…) ──
+const TELAS = ['inicio', 'expedicao', 'reposicao', 'estoque', 'layouts', 'avulsa', 'ajuda'];
+function lerHash() {
+  const h = decodeURIComponent(location.hash.replace(/^#/, ''));
+  const [f, q] = h.split('?');
+  return { f: TELAS.includes(f) ? f : 'inicio', p: new URLSearchParams(q || '') };
+}
+function ir(f, params) {
+  if (f !== S.funcao && S.funcao === 'layouts' && bloquearSaida(() => ir(f, params))) return;
+  S.funcao = f;
+  document.querySelectorAll('#nav .nav-it').forEach(b => b.classList.toggle('on', b.dataset.f === f));
+  document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.id === 'v-' + f));
+  cliFechar();
+  const alvo = '#' + f;
+  if (location.hash.split('?')[0] !== alvo) history.replaceState(null, '', alvo);
+  if (['expedicao', 'reposicao', 'layouts'].includes(f)) {
+    const pc = params && params.get('cliente');
+    if (pc && infoCli(f, pc)) { S.cli[f] = pc; salvarCli(); }
+    garantirCli(f); renderCli(f);
+  }
+  mostrar(f, params);
+}
+function mostrar(f, params) {
+  if (f === 'inicio') renderInicio();
+  else if (f === 'expedicao') expIniciar(params);
+  else if (f === 'reposicao') repoIniciar(params);
+  else if (f === 'estoque') estIniciar(params);
+  else if (f === 'layouts') layIniciar();
+  else if (f === 'avulsa') avuIniciar();
+  else if (f === 'ajuda') renderAjuda();
+}
+window.addEventListener('hashchange', () => { const h = lerHash(); if (h.f !== S.funcao || h.p.toString()) ir(h.f, h.p); });
+
+// ── carga inicial ────────────────────────────────────────────────────
+async function carregarInicio() {
+  const r = await api('inicio');
+  if (!r.ok) { $('#ini-corpo').innerHTML = `<div class="aviso err">Não consegui iniciar: ${esc(r.erro)}</div>`; $('#ini-sub').textContent = 'Erro'; return false; }
+  S.info = r; S.mods = {}; (r.modulos || []).forEach(m => { S.mods[m.id] = m; });
+  S.modelos = r.modelos || [];
+  const imp = r.impressora || {};
+  $('#imp-nome').textContent = imp.nome || 'Sem impressora';
+  $('#imp-nome').parentElement.title = imp.erro || imp.nome || '';
+  $('#imp-dot').classList.toggle('off', !imp.ok);
+  $('#versao').textContent = 'Spool ' + (r.versao || '');
+  return true;
+}
+async function iniciar() {
+  if (!(await carregarInicio())) return;
+  const h = lerHash();
+  ir(h.f, h.p);
+}
+function quandoPronto(cb) {
+  let feito = false; const vai = () => { if (!feito) { feito = true; cb(); } };
+  if (window.pywebview && window.pywebview.api && window.pywebview.api.hub_call) return vai();
+  // a janela serve a página por http local; espera a ponte (no navegador, desiste logo)
+  window.addEventListener('pywebviewready', vai, { once: true });
+  setTimeout(vai, (window.pywebview || location.protocol === 'file:') ? 5000 : 800);
+}
+document.addEventListener('DOMContentLoaded', () => quandoPronto(iniciar));
+
+// ── ajuda ────────────────────────────────────────────────────────────
+const AJUDA = {
+  inicio: ['Início', 'Os cartões mostram cada cliente (módulo) agrupado pelo tipo. Clique num cartão para abrir a Expedição já com ele escolhido. No rodapé do menu fica a impressora ativa: no modo de demonstração as etiquetas viram arquivos .zpl na pasta de saída.'],
+  expedicao: ['Expedição', 'Escolha o cliente no topo e digite um ou vários pedidos (separados por espaço ou vírgula) ou carregue uma planilha. O Spool separa os pedidos de outro cliente numa faixa laranja, monta os volumes e confere bloqueios (sem EAN, outro cliente, sem saldo). Bloqueio em vermelho impede a impressão. Imprima tudo ou marque volumes; o romaneio sai em PDF (ou HTML).'],
+  reposicao: ['Reposição', 'Tudo o que foi impresso fica no histórico, por pedido, com versões (nova versão quando os volumes mudam) e eventos (quando, onde e o quê). Escolha o pedido, marque os volumes e clique em Reimprimir: usa o layout atual e não precisa do banco. "Buscar em todos os clientes" procura o número em todos os históricos.'],
+  estoque: ['Estoque', 'Busque pela referência ou por parte da descrição. A lista mostra o saldo total; clique numa referência para ver lotes, validade (vencidos em vermelho, perto de vencer em laranja) e endereço no armazém.'],
+  layouts: ['Layouts', 'Editor visual da etiqueta. Insira objetos à esquerda, arraste no desenho e ajuste as propriedades à direita. Campos (entre chaves) recebem os dados do pedido; a prévia usa uma amostra. Atalhos: setas movem (Shift = 10), Delete apaga, Ctrl+Z/Ctrl+Y desfazem/refazem, Ctrl+D duplica, Ctrl+S salva. "Ver ZPL" mostra o código que vai para a impressora; "Restaurar padrão" volta ao layout do módulo (o editado fica guardado).'],
+  avulsa: ['Etiqueta avulsa', 'Para etiquetas fora de pedido (pallet, endereço, devolução). Escolha o modelo, preencha as linhas (ou cole do Excel) e imprima. "Novo modelo" cria um modelo em branco, a partir de outro ou colando um ZPL pronto, que vira layout editável.'],
+};
+function ajudaAlternar(f) {
+  const el = document.getElementById('aj-' + f); if (!el) return;
+  if (el.innerHTML) { el.innerHTML = ''; return; }
+  const a = AJUDA[f]; el.innerHTML = `<div class="faixa-ajuda"><b>${esc(a[0])}.</b> ${esc(a[1])}</div>`;
+}
+function renderAjuda() {
+  $('#ajuda-corpo').innerHTML = Object.entries(AJUDA).map(([f, [t, txt]]) =>
+    `<section class="box pad"><h3>${esc(t)}</h3><p>${esc(txt)}</p>${f !== 'inicio' ? `<div style="margin-top:12px"><button class="btn sm" onclick="ir('${f}')">Abrir ${esc(t)}</button></div>` : ''}</section>`).join('') +
+    `<section class="box pad"><h3>Sobre</h3><p>Spool ${esc(S.info ? S.info.versao : '')} · versão aberta, licença AGPL-3.0-or-later. Tudo nesta demonstração é fictício.</p>
+     <p class="muted" style="margin-top:8px;font-size:12.5px">Pasta de dados: <span class="mono" style="word-break:break-all">${esc(S.info ? S.info.dados : '')}</span></p>
+     <div style="margin-top:12px"><button class="btn sm" onclick="abrirSaida('ajuda-msg')">Abrir pasta de saída</button> <span class="msg" id="ajuda-msg"></span></div></section>`;
+}
+async function abrirSaida(alvo) {
+  const r = await api('abrir_saida', {});
+  if (r.ok) toast('Pasta de saída aberta.', 'ok'); else msg(alvo, r.erro, 'err');
+}
+
+// ═════════════════════════════════════════════════════════════════════
+// INÍCIO
+// ═════════════════════════════════════════════════════════════════════
+const ICO_P = { imp: 'M6 9V3h12v6M3 9h18v8H3zM6 14h12v7H6z', cli: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0', mod: 'M20 12l-8 8-9-9V3h8z', hist: 'M3 12a9 9 0 1 0 3-6.7M3 4v5h5', est: 'M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8', lay: 'M3 4h18v16H3zM7 9h10M7 13h10M7 17h6' };
+const ic = (d, s = 20) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+function renderInicio() {
+  const r = S.info; if (!r) return;
+  const e = r.empresa || {};
+  $('#ini-sub').textContent = (e.nome ? `${e.nome}${e.cidade ? ' · ' + e.cidade + (e.uf ? '/' + e.uf : '') : ''} · ` : '') + 'escolha um cliente para abrir a Expedição';
+  const mods = Object.values(S.mods);
+  const imp = r.impressora || {};
+  let h = `<div class="resumo">
+    <div class="box"><span class="ico-st">${ic(ICO_P.imp)}</span><div><small>Impressora ativa${imp.tipo === 'arquivo' ? ' · demonstração' : ''}</small><b title="${esc(imp.nome)}">${esc(imp.tipo === 'arquivo' ? 'Arquivo .zpl' : imp.nome || '—')}</b></div></div>
+    <div class="box"><span class="ico-st">${ic(ICO_P.cli)}</span><div><small>Clientes</small><b>${mods.length} módulo${mods.length === 1 ? '' : 's'}</b></div></div>
+    <div class="box"><span class="ico-st">${ic(ICO_P.mod)}</span><div><small>Modelos avulsos</small><b>${S.modelos.length}</b></div></div>
+    <div class="box"><span class="ico-st">${ic(ICO_P.lay)}</span><div><small>Motor ZPL</small><b>${Object.keys(r.simbologias || {}).length} simbologias</b></div></div>
+  </div>`;
+  if (Object.keys(r.erros_modulos || {}).length) h += Object.entries(r.erros_modulos).map(([id, e]) => `<div class="aviso">Módulo <b>${esc(id)}</b> ficou de fora: ${esc(e)}</div>`).join('');
+  h += '<div class="grupos">' + agrupar(mods).map(([g, ms]) => `<div style="flex:${ms.length} 1 ${ms.length * 256}px"><h2>${esc(g)}</h2><div class="cards">` + ms.map(m => {
+    const rec = m.recursos || {};
+    const tags = [MODOS[m.modo] || m.modo, m.copias > 1 ? `${m.copias} cópias` : '', rec.estoque ? 'Estoque' : ''].filter(Boolean);
+    return `<button class="card" style="--cor:${esc(corMod(m))}" ${m.disponivel ? `data-clique="cliente" data-id="${esc(m.id)}"` : 'disabled title="Módulo sem layout"'}>
+      ${icoMod(m, 'lg')}<span class="card-nome">${esc(m.label)}</span><span class="card-sub">${esc(m.sub)}</span>
+      <span class="card-tags">${tags.map(t => `<span class="tag">${esc(t)}</span>`).join('')}</span>
+      <span class="card-pe">${m.disponivel ? `<span>v${esc(m.version || '—')}</span>` : '<span class="tag warn">Indisponível</span>'}<span aria-hidden="true">Abrir →</span></span></button>`;
+  }).join('') + '</div></div>').join('') + '</div>';
+  h += `<div><h2>Atalhos</h2><div class="atalhos">
+    <button class="atalho" onclick="ir('reposicao')"><span class="ico-st">${ic(ICO_P.hist)}</span><span><b>Reposição</b><span>Reimprimir pelo histórico</span></span></button>
+    <button class="atalho" onclick="ir('estoque')"><span class="ico-st">${ic(ICO_P.est)}</span><span><b>Estoque</b><span>Saldo, lote e endereço</span></span></button>
+    <button class="atalho" onclick="ir('layouts')"><span class="ico-st">${ic(ICO_P.lay)}</span><span><b>Layouts</b><span>Editar a etiqueta</span></span></button>
+    <button class="atalho" onclick="ir('avulsa')"><span class="ico-st">${ic(ICO_P.mod)}</span><span><b>Etiqueta avulsa</b><span>Modelos e ZPL colado</span></span></button>
+  </div></div>`;
+  $('#ini-corpo').innerHTML = h;
+}
+function abrirCliente(id) { S.cli.expedicao = id; salvarCli(); ir('expedicao'); }
+
+// ═════════════════════════════════════════════════════════════════════
+// EXPEDIÇÃO
+// ═════════════════════════════════════════════════════════════════════
+const E = {};
+function eSt(mid) {
+  return E[mid] ||= { modo: 'banco', entrada: '', caminho: '', fila: [], fora: [], nao: [], atual: null, pedido: null,
+                      feitos: {}, bloq: {}, marc: new Set(), log: [], ocupado: false, verItens: false, impresso: false, erro: '' };
+}
+function expLog(mid, txt) { const e = eSt(mid); e.log.push([horaAgora(), txt]); if (e.log.length > 80) e.log.shift(); }
+function expLimparLog() { eSt(S.cli.expedicao).log = []; expRender(); }
+
+async function expIniciar(params) {
+  const mid = S.cli.expedicao;
+  if (!mid) { $('#exp-entrada').innerHTML = '<div class="muted">Nenhum cliente com impressão.</div>'; return; }
+  expRender();
+  const ped = params && params.get('pedido');
+  if (ped) { const e = eSt(mid); e.modo = 'banco'; e.entrada = ped; expRender(); await expBuscar(); }
+}
+function expModo(m) { eSt(S.cli.expedicao).modo = m; expRender(); }
+
+function expRender() {
+  const mid = S.cli.expedicao; if (!mid) return;
+  const m = S.mods[mid] || {}, e = eSt(mid), p = e.pedido;
+  const temPlan = S.info && S.info.recursos && S.info.recursos.planilha;
+  $('#exp-entrada').innerHTML = `<div class="rot-l"><span class="rot">Entrada</span>
+      <div class="seg" role="group" aria-label="Origem dos pedidos"><button aria-pressed="${e.modo === 'banco'}" onclick="expModo('banco')">Pedidos do banco</button><button aria-pressed="${e.modo === 'planilha'}" onclick="expModo('planilha')">Planilha</button></div></div>` +
+    (e.modo === 'banco'
+      ? `<div class="linha"><input class="inp" id="exp-ped-inp" placeholder="Um ou vários pedidos (ex.: 100001 100002 100012)" value="${esc(e.entrada)}" oninput="eSt(S.cli.expedicao).entrada=this.value" onkeydown="if(event.key==='Enter')expBuscar()">
+         <button class="btn pri" onclick="expBuscar()" ${e.ocupado ? 'disabled' : ''}>Buscar</button></div>
+         <div class="dica">Separe por espaço, vírgula ou linha. Pedidos de outro cliente ficam separados antes de imprimir.</div>`
+      : `<div class="linha"><input class="inp" id="exp-arq" placeholder="Caminho da planilha (.xlsx, .xlsm ou .csv)" value="${esc(e.caminho)}" oninput="eSt(S.cli.expedicao).caminho=this.value" onkeydown="if(event.key==='Enter')expPlanilha()">
+         <button class="btn" onclick="expEscolher()">Escolher…</button><button class="btn pri" onclick="expPlanilha()" ${e.ocupado ? 'disabled' : ''}>Carregar</button></div>
+         <div class="dica">${temPlan ? 'Colunas iguais às da consulta de itens: PEDIDO, PEDIDO_CLIENTE, CLIENTE, REFERENCIA, DESCRICAO, COR, TAMANHO, EAN, QUANTIDADE.' : 'A leitura de planilha não está instalada nesta versão.'}</div>`);
+  // pedidos de outro cliente
+  const fb = $('#exp-fora');
+  fb.hidden = !e.fora.length;
+  if (e.fora.length) fb.innerHTML = `<div class="rot-l"><span class="rot">Pedido de outro cliente · fora da impressão</span><span class="tag warn">${e.fora.length}</span></div>
+    <table class="t"><thead><tr><th>Pedido</th><th>Cliente no banco</th><th>Pertence a</th><th></th></tr></thead><tbody>` +
+    e.fora.map((f, i) => `<tr><td>${esc(f.pedido)}</td><td>${esc(f.cliente)}</td><td>${esc(f.label)}</td>
+      <td class="r" style="white-space:nowrap">${f.modulo && S.mods[f.modulo] ? `<button class="btn sm" onclick="foraAbrir(${i})">Abrir em ${esc(f.label)}</button> ` : ''}<button class="btn sm" onclick="foraTirar(${i})">Tirar da lista</button></td></tr>`).join('') + '</tbody></table>';
+  const nb = $('#exp-nao');
+  nb.hidden = !e.nao.length;
+  nb.innerHTML = e.nao.length ? `<div class="aviso">Não encontrado${e.nao.length > 1 ? 's' : ''} no banco: <b>${e.nao.map(esc).join(', ')}</b></div>` : '';
+  // pedido atual
+  const pb = $('#exp-ped'), rb = $('#exp-resumo');
+  pb.hidden = rb.hidden = !p;
+  if (p) {
+    const info = [p.pedido_cliente, p.cliente].filter(Boolean).map(esc).join(' · ');
+    $('#exp-ped-tit').innerHTML = `<div class="ped-tit"><b>Pedido ${esc(p.pedido)}</b><span class="muted">${info}</span>${p.bloqueios.length ? '<span class="tag err">Bloqueado</span>' : (e.impresso ? '<span class="tag ok">Impresso</span>' : '<span class="tag acc">Pronto para imprimir</span>')}</div>`;
+    const tams = (p.tamanhos || []).join(' · ');
+    rb.innerHTML = `<div class="box"><small>Volumes</small><b>${p.volumes.length}</b></div><div class="box"><small>Peças</small><b>${fmtN(p.total_pecas)}</b></div>
+      <div class="box"><small>Itens</small><b>${p.itens.length}</b></div><div class="box"><small>${tams ? 'Tamanhos' : 'Cópias por etiqueta'}</small><b style="font-size:${tams ? 16 : 21}px">${esc(tams || m.copias || 1)}</b></div>`;
+  }
+  // itens
+  $('#exp-itens-box').hidden = !p;
+  $('#exp-itens-rol').hidden = !e.verItens;
+  $('#exp-itens-btn').textContent = e.verItens ? 'Ocultar' : `Mostrar (${p ? p.itens.length : 0})`;
+  if (p && e.verItens) $('#exp-itens').innerHTML = p.itens.map(l => {
+    const ent = vv(l, 'QTDE_ENTREGAR');
+    return `<tr><td class="forte">${esc(vv(l, 'REFERENCIA'))}</td><td>${esc(vv(l, 'DESCRICAO'))}</td><td>${esc(vv(l, 'COR'))}</td><td>${esc(vv(l, 'TAMANHO'))}</td>
+      <td class="mono">${vv(l, 'EAN') ? esc(vv(l, 'EAN')) : '<span class="tag err">sem EAN</span>'}</td><td class="r">${esc(vv(l, 'QUANTIDADE'))}</td><td class="r forte">${num(ent) > 0 ? esc(ent) : '<span class="tag warn">0</span>'}</td></tr>`;
+  }).join('') || '<tr><td colspan="7" class="vazio">Sem itens.</td></tr>';
+  expRenderStatus(); expRenderVolumes(); expBotoes();
+  $('#exp-log').innerHTML = e.log.slice().reverse().map(([h, t]) => `<div><i>${esc(h)}</i>${esc(t)}</div>`).join('') || '<span class="muted">Nada ainda.</span>';
+}
+function expRenderStatus() {
+  const mid = S.cli.expedicao, e = eSt(mid), p = e.pedido;
+  const feitos = e.fila.filter(f => e.feitos[f.pedido]).length;
+  let st;
+  if (!e.fila.length && !p) st = { tit: 'Aguardando pedidos', vazio: true };
+  else if (p) st = { tit: `Pedido ${p.pedido}`, dir: e.fila.length ? `${Math.max(1, e.fila.findIndex(f => f.pedido === p.pedido) + 1)} de ${e.fila.length}` : 'planilha',
+                     sub: `${p.volumes.length} volume${p.volumes.length === 1 ? '' : 's'} · ${fmtN(p.total_pecas)} ${S.mods[mid] && S.mods[mid].modo === 'grade' ? 'peças' : 'unidades'}`,
+                     pct: e.fila.length ? Math.round(100 * feitos / e.fila.length) : (e.impresso ? 100 : 0), ok: e.impresso ? 'Etiquetas enviadas' : '' };
+  else st = { tit: feitos === e.fila.length ? 'Fila concluída' : 'Escolha um pedido da fila', dir: `${feitos} de ${e.fila.length}`, pct: Math.round(100 * feitos / Math.max(1, e.fila.length)) };
+  $('#exp-status').innerHTML = `<div class="rot-l" style="margin:0"><span class="rot">Status</span><span class="muted" style="font-size:12.5px">${esc(st.dir || '')}</span></div>
+    <div class="st-tit ${st.vazio ? 'vazio' : ''}">${esc(st.tit)}</div>${st.sub ? `<div class="st-sub">${esc(st.sub)}</div>` : ''}
+    ${st.vazio ? '' : `<div class="barra-prog"><div style="width:${st.pct || 0}%"></div></div>`}${st.ok ? `<div class="st-ok">✓ ${esc(st.ok)}</div>` : ''}`;
+  // fila
+  const fb = $('#exp-fila');
+  fb.hidden = !e.fila.length;
+  if (e.fila.length) {
+    const prox = e.fila.find(f => !e.feitos[f.pedido] && (!p || f.pedido !== p.pedido));
+    fb.innerHTML = `<div class="rot-l"><span class="rot">Fila</span><span class="muted" style="font-size:12px">${e.fila.length} pedido${e.fila.length === 1 ? '' : 's'}</span></div>` +
+      e.fila.map((f, i) => {
+        const at = p && f.pedido === p.pedido, ok = e.feitos[f.pedido], bl = e.bloq[f.pedido];
+        return `<button class="fila-it ${ok ? 'ok' : at ? 'on' : bl ? 'blq' : ''}" data-clique="pedido" data-pedido="${esc(f.pedido)}" title="${esc(f.pedido_cliente)}"><i></i><b>${esc(f.pedido)}</b>
+          <span>${ok ? esc(ok) : at ? 'atual' : bl ? 'bloqueado' : esc(f.status || 'aguardando')}</span></button>`;
+      }).join('') +
+      (prox ? `<button class="btn bloco" style="margin-top:12px" data-clique="pedido" data-pedido="${esc(prox.pedido)}">Próximo: ${esc(prox.pedido)}</button>` : '') +
+      `<button class="lnk cinza" style="margin-top:12px" onclick="expLimparFila()">Limpar fila</button>`;
+  }
+  // conferência
+  const ab = $('#exp-avisos-box'), av = $('#exp-avisos');
+  ab.hidden = !p && !e.erro;
+  if (e.erro) av.innerHTML = `<div class="aviso err">${esc(e.erro)}</div>`;
+  else if (p) av.innerHTML = p.bloqueios.map(t => `<div class="aviso err">⛔ ${esc(t)}</div>`).join('') + p.avisos.map(t => `<div class="aviso">${esc(t)}</div>`).join('') +
+    (!p.bloqueios.length && !p.avisos.length ? '<div class="aviso ok">✓ Tudo certo para imprimir.</div>' : '');
+}
+function resumoGrade(v) { return (v.grade || []).map(g => `<span class="chip">${g.fim ? `<b>${esc(g.fim)}</b>` : ''}${esc(g.cor || g.referencia || '—')}${g.tt ? ` <span class="muted">${g.tt}</span>` : ''}</span>`).join(''); }
+function expRenderVolumes() {
+  const mid = S.cli.expedicao, e = eSt(mid), p = e.pedido, m = S.mods[mid] || {};
+  const grade = m.modo === 'grade' || (p && (p.tamanhos || []).length);
+  $('#exp-vol-hd').innerHTML = `<tr><th class="c"><input type="checkbox" id="exp-todos" aria-label="Marcar todos os visíveis" onclick="expMarcarTodos(this.checked)"></th><th>Vol.</th><th>Referência</th><th>Descrição</th><th>${grade ? 'Cores' : 'Itens'}</th><th class="r">${grade ? 'Peças' : 'Unid.'}</th><th></th></tr>`;
+  $('#exp-nota').textContent = p ? `${p.volumes.length} volume${p.volumes.length === 1 ? '' : 's'} · ${S.mods[mid] && S.mods[mid].copias > 1 ? S.mods[mid].copias + ' cópias por volume' : '1 cópia por volume'}` : '';
+  const corpo = $('#exp-vol');
+  if (!p) { corpo.innerHTML = `<tr><td colspan="7" class="vazio">${e.fila.length ? 'Escolha um pedido da fila.' : 'Digite os pedidos e clique em Buscar.'}</td></tr>`; return; }
+  const termos = norm($('#exp-busca').value).split(/\s+/).filter(Boolean);
+  const vis = p.volumes.filter(v => { const t = norm([v.vol, (v.extra || {}).referencia, (v.extra || {}).descricao, ...(v.grade || []).map(g => (g.cor || '') + ' ' + (g.referencia || ''))].join(' ')); return termos.every(x => t.includes(x)); });
+  corpo.innerHTML = vis.map(v => `<tr class="row${e.marc.has(v.vol) ? ' sel' : ''}" onclick="expMarcar(${v.vol})">
+    <td class="c"><input type="checkbox" ${e.marc.has(v.vol) ? 'checked' : ''} aria-label="Marcar volume ${v.vol}" onclick="event.stopPropagation();expMarcar(${v.vol})"></td>
+    <td>${v.vol}/${v.total_vol}</td><td>${esc((v.extra || {}).referencia || '')}</td><td class="muted" style="font-weight:500">${esc((v.extra || {}).descricao || '')}</td>
+    <td class="cores">${resumoGrade(v)}</td><td class="r"><b>${fmtN(v.total)}</b></td>
+    <td class="r"><button class="btn sm" onclick="event.stopPropagation();expVerVolume(${v.vol})">Ver</button></td></tr>`).join('')
+    || '<tr><td colspan="7" class="vazio">Nada encontrado.</td></tr>';
+  const t = $('#exp-todos'); if (t) t.checked = vis.length > 0 && vis.every(v => e.marc.has(v.vol));
+}
+function expBotoes() {
+  const mid = S.cli.expedicao, e = eSt(mid), p = e.pedido;
+  const bloq = !p || p.bloqueios.length > 0 || e.ocupado;
+  const n = p ? p.volumes.length : 0, cop = (S.mods[mid] || {}).copias || 1;
+  const t = $('#exp-btn-todos'); t.disabled = bloq;
+  t.textContent = p ? `Imprimir ${n * cop} etiqueta${n * cop === 1 ? '' : 's'} (${n} vol.)` : 'Imprimir etiquetas';
+  const mb = $('#exp-btn-marc'); mb.disabled = bloq || !e.marc.size;
+  mb.textContent = e.marc.size ? `Imprimir marcados (${e.marc.size})` : 'Imprimir marcados';
+  $('#exp-btn-rom').disabled = !p || e.ocupado;
+  $('#exp-btn-proc').disabled = !p || e.ocupado || !e.fila.length;
+  $('#exp-btn-proc').hidden = !e.fila.length;
+}
+function expMarcar(vol) { const e = eSt(S.cli.expedicao); e.marc.has(vol) ? e.marc.delete(vol) : e.marc.add(vol); expRenderVolumes(); expBotoes(); }
+function expMarcarTodos(on) {
+  const e = eSt(S.cli.expedicao);
+  document.querySelectorAll('#exp-vol input[type=checkbox]').forEach(cb => { const vol = num(cb.getAttribute('aria-label').replace(/\D+/g, '')); on ? e.marc.add(vol) : e.marc.delete(vol); });
+  expRenderVolumes(); expBotoes();
+}
+function expItens() { const e = eSt(S.cli.expedicao); e.verItens = !e.verItens; expRender(); }
+function expVerVolume(vol) { const p = eSt(S.cli.expedicao).pedido; const v = p.volumes.find(x => x.vol === vol); verVolume(v, p.tamanhos, p); }
+function expLimparFila() { const e = eSt(S.cli.expedicao); Object.assign(e, { fila: [], fora: [], nao: [], pedido: null, feitos: {}, bloq: {}, marc: new Set(), erro: '', impresso: false }); expRender(); }
+
+async function expBuscar() {
+  const mid = S.cli.expedicao, e = eSt(mid);
+  const inp = $('#exp-ped-inp'); if (inp) e.entrada = inp.value.trim();
+  if (!e.entrada) { msg('exp-msg', 'Informe o(s) pedido(s).', 'err'); return; }
+  if (e.ocupado) return;
+  e.ocupado = true; msg('exp-msg', 'Buscando no banco…');
+  const r = await api('exp_buscar', { mid, pedidos: e.entrada });
+  e.ocupado = false;
+  if (!r.ok) { msg('exp-msg', r.erro || 'Erro ao buscar.', 'err'); expLog(mid, 'Erro: ' + (r.erro || '')); expRender(); return; }
+  Object.assign(e, { fila: r.fila || [], fora: r.fora || [], nao: r.nao_encontrados || [], pedido: null, feitos: {}, bloq: {}, marc: new Set(), erro: '', impresso: false });
+  expLog(mid, `${e.fila.length} pedido(s) na fila` + (e.fora.length ? `, ${e.fora.length} de outro cliente` : '') + (e.nao.length ? `, ${e.nao.length} não encontrado(s)` : ''));
+  msg('exp-msg', '');
+  expRender();
+  if (e.fila.length) await expProcessar(e.fila[0].pedido);
+}
+async function expProcessar(pedido) {
+  const mid = S.cli.expedicao, e = eSt(mid);
+  if (e.ocupado) return;
+  e.ocupado = true; msg('exp-msg', `Processando ${pedido}…`); expBotoes();
+  const r = await api('exp_processar', { mid, pedido });
+  e.ocupado = false;
+  if (!r.ok) { e.pedido = null; e.erro = r.erro || 'Erro ao processar.'; msg('exp-msg', e.erro, 'err'); expLog(mid, `${pedido}: ${e.erro}`); }
+  else {
+    e.pedido = r.pedido; e.erro = ''; e.marc = new Set(); e.impresso = !!e.feitos[pedido];
+    if (r.pedido.bloqueios.length) e.bloq[pedido] = true; else delete e.bloq[pedido];
+    msg('exp-msg', r.pedido.bloqueios.length ? 'Pedido bloqueado: veja a conferência ao lado.' : `${r.pedido.volumes.length} volume(s) montado(s).`, r.pedido.bloqueios.length ? 'err' : 'ok');
+    expLog(mid, `${pedido}: ${r.pedido.volumes.length} volume(s), ${r.pedido.total_pecas} peça(s)` + (r.pedido.bloqueios.length ? ' · BLOQUEADO' : ''));
+  }
+  expRender();
+}
+function expReprocessar() { const p = eSt(S.cli.expedicao).pedido; if (p) expProcessar(p.pedido); }
+async function expEscolher() {
+  const r = await api('escolher_arquivo', { tipos: ['Planilhas (*.xlsx;*.xlsm;*.csv)', 'Todos os arquivos (*.*)'] });
+  if (r.ok) { eSt(S.cli.expedicao).caminho = r.caminho; expRender(); }
+  else if (!r.cancelado) { msg('exp-msg', r.erro, 'err'); const i = $('#exp-arq'); if (i) i.focus(); }
+}
+async function expPlanilha() {
+  const mid = S.cli.expedicao, e = eSt(mid);
+  const inp = $('#exp-arq'); if (inp) e.caminho = inp.value.trim();
+  if (!e.caminho) { msg('exp-msg', 'Informe o caminho da planilha.', 'err'); return; }
+  if (e.ocupado) return;
+  e.ocupado = true; msg('exp-msg', 'Lendo a planilha…');
+  const r = await api('exp_planilha', { mid, caminho: e.caminho });
+  e.ocupado = false;
+  if (!r.ok) { msg('exp-msg', r.erro, 'err'); expLog(mid, 'Planilha: ' + r.erro); expRender(); return; }
+  Object.assign(e, { fila: [], fora: [], nao: [], pedido: r.pedido, feitos: {}, bloq: {}, marc: new Set(), erro: '', impresso: false });
+  expLog(mid, `Planilha ${r.arquivo}: ${r.linhas} linha(s), ${r.pedido.volumes.length} volume(s)`);
+  msg('exp-msg', `${r.pedido.volumes.length} volume(s) montado(s) a partir da planilha.`, 'ok');
+  expRender();
+}
+async function expImprimir(soMarcados) {
+  const mid = S.cli.expedicao, e = eSt(mid), p = e.pedido;
+  if (!p || e.ocupado) return;
+  const vols = soMarcados ? [...e.marc].sort((a, b) => a - b) : null;
+  e.ocupado = true; expBotoes(); msg('exp-msg', 'Gerando e enviando etiquetas…');
+  const r = await api('exp_imprimir', { mid, pedido: p.pedido, volumes: vols });
+  e.ocupado = false;
+  if (!r.ok) { msg('exp-msg', r.erro || 'Erro ao imprimir.', 'err'); expLog(mid, `${p.pedido}: erro ao imprimir — ${r.erro || ''}`); expRender(); return; }
+  const atencao = (r.msg || '').includes('ATENÇÃO');
+  msg('exp-msg', r.msg, atencao ? 'err' : 'ok'); toast(r.msg, atencao ? 'err' : 'ok');
+  expLog(mid, `${p.pedido}: ` + (vols ? `vol. ${vols.join(', ')} · ` : '') + r.msg);
+  if (vols) { e.marc = new Set(); expRender(); return; }
+  e.impresso = true; e.feitos[p.pedido] = `${r.total} etiqueta${r.total === 1 ? '' : 's'}`;
+  expRender();
+  const prox = e.fila.find(f => !e.feitos[f.pedido] && !e.bloq[f.pedido]);
+  if (prox) { expLog(mid, `Próximo: ${prox.pedido}`); setTimeout(() => { if (S.cli.expedicao === mid) expProcessar(prox.pedido); }, 700); }
+  else if (e.fila.length) expLog(mid, 'Todos os pedidos da fila foram impressos.');
+}
+async function expRomaneio() {
+  const mid = S.cli.expedicao, e = eSt(mid);
+  if (!e.pedido || e.ocupado) return;
+  e.ocupado = true; expBotoes(); msg('exp-msg', 'Gerando o romaneio…');
+  const r = await api('exp_romaneio', { mid, pedido: e.pedido.pedido });
+  e.ocupado = false; expBotoes();
+  if (!r.ok) { msg('exp-msg', r.erro, 'err'); return; }
+  msg('exp-msg', r.msg, 'ok'); toast(r.msg, 'ok'); expLog(mid, r.msg);
+}
+function foraAbrir(i) {
+  const mid = S.cli.expedicao, e = eSt(mid), f = e.fora[i]; if (!f) return;
+  const mesmos = e.fora.filter(x => x.modulo === f.modulo);
+  e.fora = e.fora.filter(x => x.modulo !== f.modulo);
+  const d = eSt(f.modulo); d.modo = 'banco'; d.entrada = mesmos.map(x => x.pedido).join(' ');
+  expLog(mid, `${d.entrada} enviado(s) para ${f.label}`);
+  S.cli.expedicao = f.modulo; salvarCli(); renderCli('expedicao'); expRender(); expBuscar();
+}
+function foraTirar(i) { const e = eSt(S.cli.expedicao); const f = e.fora.splice(i, 1)[0]; if (f) expLog(S.cli.expedicao, `${f.pedido} tirado da lista (é de ${f.label})`); expRender(); }
+
+// modal de volume (expedição e reposição)
+function verVolume(v, tamanhosPed, ped) {
+  if (!v) return;
+  const tams = (v.extra && v.extra.tamanhos) || v.tamanhos || tamanhosPed || [];
+  const grade = tams.length > 0, fim = (v.grade || []).some(g => g.fim);
+  $('#m-vol-tit').textContent = `Volume ${v.vol}/${v.total_vol}` + ((v.extra || {}).referencia ? ' · ' + v.extra.referencia : '') + (ped && ped.pedido ? ' · pedido ' + ped.pedido : '');
+  $('#m-vol-total').textContent = `${fmtN(v.total)} ${grade ? 'peças' : 'unidades'}`;
+  let h;
+  if (grade) h = `<table class="t" style="width:auto;min-width:60%"><thead><tr>${fim ? '<th>Final</th>' : ''}<th>Cor</th>${tams.map(t => `<th class="c">${esc(t)}</th>`).join('')}<th class="c">Total</th></tr></thead><tbody>` +
+    (v.grade || []).map(g => `<tr>${fim ? `<td>${esc(g.fim || '')}</td>` : ''}<td class="forte">${esc(g.cor)}</td>${tams.map(t => `<td class="c">${(g.tams || {})[t] || ''}</td>`).join('')}<td class="c forte">${g.tt ?? Object.values(g.tams || {}).reduce((a, q) => a + num(q), 0)}</td></tr>`).join('') + '</tbody></table>';
+  else h = `<table class="t"><thead><tr><th>Referência</th><th>Descrição</th><th>EAN</th><th>Un.</th><th class="r">Qtde</th></tr></thead><tbody>` +
+    (v.grade || []).map(g => `<tr><td class="forte">${esc(g.referencia || '')}</td><td>${esc(g.descricao || g.cor || '')}</td><td class="mono">${esc(g.ean || '')}</td><td>${esc(g.unidade || '')}</td><td class="r forte">${esc(g.tt)}</td></tr>`).join('') + '</tbody></table>';
+  if (v.extra && v.extra.descricao) h = `<div class="muted" style="margin-bottom:10px;font-size:13px">${esc(v.extra.descricao)}</div>` + h;
+  $('#m-vol-corpo').innerHTML = h;
+  abrirModal('m-vol');
+}
+
+// ═════════════════════════════════════════════════════════════════════
+// REPOSIÇÃO
+// ═════════════════════════════════════════════════════════════════════
+const R = { cli: null, pedidos: [], sel: null, doc: null, versao: null, marc: new Set(), apagar: null, abrir: null, achados: [] };
+const ORIGENS = { impressao: 'Impressão', reimpressao: 'Reimpressão', pdf: 'Romaneio' };
+async function repoIniciar(params) {
+  const mid = S.cli.reposicao;
+  if (!mid) { $('#repo-lista').innerHTML = '<tr><td colspan="4" class="vazio">Nenhum cliente com histórico.</td></tr>'; return; }
+  if (params && params.get('pedido')) R.abrir = params.get('pedido');
+  if (R.cli !== mid) { Object.assign(R, { cli: mid, sel: null, doc: null, versao: null, marc: new Set(), apagar: null }); $('#repo-filtro').value = ''; repoLimparDireita(); }
+  $('#repo-lista').innerHTML = '<tr><td colspan="4" class="vazio">Carregando…</td></tr>';
+  const r = await api('hist_listar', { mid });
+  if (R.cli !== mid) return;
+  R.pedidos = r.ok ? r.pedidos : [];
+  if (!r.ok) msg('repo-msg', 'Erro ao carregar o histórico: ' + r.erro, 'err');
+  repoRenderLista();
+  if (R.abrir) { const a = R.abrir; R.abrir = null; await repoAbrir(a); }
+  else if (R.sel) repoRenderVolumes();
+}
+function repoLimparDireita() {
+  $('#repo-tit').textContent = 'Selecione um pedido'; $('#repo-info').textContent = 'Pedido';
+  ['repo-ver-l', 'repo-del-v', 'repo-del-p', 'repo-ev-box'].forEach(id => document.getElementById(id).hidden = true);
+  $('#repo-vol-hd').innerHTML = ''; $('#repo-vol').innerHTML = '<tr><td class="vazio">Selecione um pedido à esquerda.</td></tr>'; $('#repo-nota').textContent = '';
+  repoBotao();
+}
+function repoRenderLista() {
+  const termos = norm($('#repo-filtro').value).split(/\s+/).filter(Boolean);
+  const vis = R.pedidos.filter(d => { const t = norm(d.pedido + ' ' + d.pedido_cliente); return termos.every(x => t.includes(x)); });
+  $('#repo-cont').textContent = termos.length ? `${vis.length} de ${R.pedidos.length}` : `${R.pedidos.length} pedido${R.pedidos.length === 1 ? '' : 's'}`;
+  $('#repo-lista').innerHTML = vis.map(d => `<tr class="row${R.sel === d.pedido ? ' sel' : ''}" data-clique="repo" data-pedido="${esc(d.pedido)}"><td><b>${esc(d.pedido)}</b></td>
+      <td class="muted">${esc(d.pedido_cliente)}</td><td class="c">${esc(d.volumes)}</td>
+      <td>${d.impresso_em ? `<span class="tag ok" title="${esc(d.impresso_em)}">${esc(fmtData(d.impresso_em))}</span>` : '<span class="tag">só reimpressão</span>'}</td></tr>`).join('')
+    || `<tr><td colspan="4" class="vazio">${R.pedidos.length ? 'Nada com esse filtro.' : 'Nenhum pedido impresso para este cliente.'}<br><button class="lnk" style="margin-top:8px" onclick="histAbrirModal()">Buscar em todos os clientes</button></td></tr>`;
+}
+async function repoAbrir(pedido, versao) {
+  const mid = S.cli.reposicao;
+  const r = await api('hist_carregar', { mid, pedido });
+  if (!r.ok) { msg('repo-msg', r.erro || 'Erro ao abrir o pedido.', 'err'); return; }
+  const vs = r.doc.versoes || [];
+  Object.assign(R, { sel: String(pedido), doc: r.doc, marc: new Set(), apagar: null,
+                     versao: versao && vs.some(x => x.id === versao) ? versao : (vs.length ? vs[vs.length - 1].id : null) });
+  $('#repo-busca').value = '';
+  repoRenderLista(); repoRenderVolumes();
+}
+function repoVersaoAtual() { return R.doc ? (R.doc.versoes || []).find(v => v.id === R.versao) : null; }
+function repoVersao(id) { R.versao = num(id); R.marc = new Set(); R.apagar = null; repoRenderVolumes(); }
+function repoRenderVolumes() {
+  const d = R.doc, v = repoVersaoAtual(); if (!d || !v) return;
+  const evs = v.eventos || [];
+  $('#repo-tit').textContent = `${d.pedido}${d.pedido_cliente ? ' · ' + d.pedido_cliente : ''}`;
+  const imp = evs.filter(x => x.origem === 'impressao').map(x => x.quando).sort().pop();
+  $('#repo-info').textContent = (d.cliente || '') + (imp ? ' · impresso em ' + fmtData(imp) : '');
+  ['repo-ver-l', 'repo-del-v', 'repo-del-p', 'repo-ev-box'].forEach(id => document.getElementById(id).hidden = false);
+  $('#repo-versao').innerHTML = (d.versoes || []).slice().reverse().map(x =>
+    `<option value="${x.id}" ${x.id === R.versao ? 'selected' : ''}>Versão ${x.id} · ${esc(fmtData((x.eventos || [])[0] ? x.eventos[0].quando : ''))} · ${x.total_volumes} vol. · ${fmtN(x.total_pecas)} peças · ${(x.eventos || []).length} evento(s)</option>`).join('');
+  $('#repo-del-v').textContent = R.apagar === 'versao' ? 'Confirmar?' : 'Apagar versão';
+  $('#repo-del-p').textContent = R.apagar === 'pedido' ? 'Confirmar?' : 'Apagar pedido';
+  $('#repo-del-v').classList.toggle('conf', R.apagar === 'versao'); $('#repo-del-p').classList.toggle('conf', R.apagar === 'pedido');
+  const tams = v.tamanhos || [];
+  $('#repo-nota').textContent = `${v.total_volumes} volume(s) · ${fmtN(v.total_pecas)} peça(s)${tams.length ? ' · ' + tams.join(' ') : ''}`;
+  $('#repo-vol-hd').innerHTML = `<tr><th class="c"><input type="checkbox" id="repo-todos" aria-label="Marcar todos" onclick="repoTodos(this.checked)"></th><th>Vol.</th><th>Referência</th><th>${tams.length ? 'Cores' : 'Itens'}</th><th class="r">Peças</th><th class="c">Reimpr.</th><th></th></tr>`;
+  const reimp = {};
+  evs.filter(x => x.origem === 'reimpressao').forEach(x => (x.volumes || (v.volumes || []).map(y => y.vol)).forEach(n => { reimp[n] = (reimp[n] || 0) + 1; }));
+  const termos = norm($('#repo-busca').value).split(/\s+/).filter(Boolean);
+  const vis = (v.volumes || []).filter(x => { const t = norm([x.vol, (x.extra || {}).referencia, ...(x.grade || []).map(g => g.cor + ' ' + (g.referencia || ''))].join(' ')); return termos.every(y => t.includes(y)); });
+  $('#repo-vol').innerHTML = vis.map(x => `<tr class="row${R.marc.has(x.vol) ? ' sel' : ''}" onclick="repoToggle(${x.vol})">
+      <td class="c"><input type="checkbox" ${R.marc.has(x.vol) ? 'checked' : ''} aria-label="Marcar volume ${x.vol}" onclick="event.stopPropagation();repoToggle(${x.vol})"></td>
+      <td>${x.vol}/${x.total_vol}</td><td>${esc((x.extra || {}).referencia || '')}</td><td class="cores">${resumoGrade(x)}</td><td class="r"><b>${fmtN(x.total)}</b></td>
+      <td class="c">${reimp[x.vol] ? `<span class="tag warn">${reimp[x.vol]}×</span>` : '–'}</td>
+      <td class="r"><button class="btn sm" onclick="event.stopPropagation();repoVerVolume(${x.vol})">Ver</button></td></tr>`).join('')
+    || '<tr><td colspan="7" class="vazio">Nada encontrado.</td></tr>';
+  const t = $('#repo-todos'); if (t) t.checked = vis.length > 0 && vis.every(x => R.marc.has(x.vol));
+  $('#repo-ev-cont').textContent = `${evs.length} evento${evs.length === 1 ? '' : 's'}`;
+  $('#repo-ev').innerHTML = evs.slice().reverse().map(x => `<div class="evento"><span class="quando">${esc(fmtData(x.quando))}</span>
+      <span class="tag ${x.origem === 'impressao' ? 'ok' : x.origem === 'reimpressao' ? 'warn' : ''}">${esc(ORIGENS[x.origem] || x.origem)}</span>
+      <span>${x.volumes ? 'vol. ' + esc(x.volumes.join(', ')) : 'todos os volumes'}</span><span class="esp"></span><span class="muted">${esc(x.posto || '')}</span></div>`).join('') || '<span class="muted">Sem eventos.</span>';
+  repoBotao();
+}
+function repoVerVolume(vol) { const v = repoVersaoAtual(); verVolume((v.volumes || []).find(x => x.vol === vol), v.tamanhos, R.doc); }
+function repoToggle(n) { R.marc.has(n) ? R.marc.delete(n) : R.marc.add(n); repoRenderVolumes(); }
+function repoTodos(on) { const v = repoVersaoAtual(); (v.volumes || []).forEach(x => on ? R.marc.add(x.vol) : R.marc.delete(x.vol)); repoRenderVolumes(); }
+function repoBotao() {
+  const n = R.marc.size, b = $('#repo-btn'), v = repoVersaoAtual();
+  b.disabled = n === 0; b.textContent = n ? `Reimprimir ${n} volume${n > 1 ? 's' : ''}` : 'Reimprimir marcados';
+  $('#repo-btn-todos').disabled = !v;
+}
+async function repoReimprimir(todos) {
+  const mid = S.cli.reposicao, v = repoVersaoAtual(); if (!v) return;
+  const vols = todos ? null : [...R.marc].sort((a, b) => a - b);
+  if (!todos && !vols.length) return;
+  const copias = Math.max(1, Math.min(20, num($('#repo-copias').value) || 1));
+  const b = todos ? $('#repo-btn-todos') : $('#repo-btn'); b.disabled = true; b.textContent = 'Enviando…';
+  const r = await api('hist_reimprimir', { mid, pedido: R.sel, versao: R.versao, volumes: vols, copias });
+  if (r.ok) { msg('repo-msg', '✓ ' + r.msg, 'ok'); toast(r.msg, 'ok'); await repoAbrir(R.sel, R.versao); }
+  else { msg('repo-msg', r.erro || 'Erro ao reimprimir.', 'err'); }
+  $('#repo-btn-todos').textContent = 'Reimprimir todos'; repoBotao();
+}
+async function repoApagar(que) {
+  if (R.apagar !== que) { R.apagar = que; repoRenderVolumes(); setTimeout(() => { if (R.apagar === que) { R.apagar = null; repoRenderVolumes(); } }, 4000); return; }
+  R.apagar = null;
+  const mid = S.cli.reposicao;
+  const r = que === 'versao' ? await api('hist_apagar_versao', { mid, pedido: R.sel, versao: R.versao }) : await api('hist_apagar_pedido', { mid, pedido: R.sel });
+  if (!r.ok) { msg('repo-msg', r.erro || 'Erro ao apagar.', 'err'); repoRenderVolumes(); return; }
+  msg('repo-msg', '✓ ' + (r.msg || 'Apagado.'), 'ok');
+  const ped = R.sel;
+  if (que === 'pedido' || r.pedido_apagado) { Object.assign(R, { sel: null, doc: null, versao: null, marc: new Set() }); repoLimparDireita(); await repoIniciar(); }
+  else { await repoIniciar(); await repoAbrir(ped); }
+}
+function histAbrirModal() {
+  const t = $('#repo-filtro').value.trim();
+  $('#hist-termo').value = t; abrirModal('m-hist'); $('#hist-termo').focus();
+  if (t.replace(/[^0-9A-Za-z_-]/g, '').length >= 3) histBuscar();
+}
+async function histBuscar() {
+  const termo = $('#hist-termo').value.trim(), corpo = $('#hist-corpo');
+  msg('hist-msg', '');
+  if (termo.replace(/[^0-9A-Za-z_-]/g, '').length < 3) { msg('hist-msg', 'Digite pelo menos 3 caracteres do pedido.', 'err'); return; }
+  corpo.innerHTML = '<tr><td colspan="5" class="vazio">Buscando nos históricos…</td></tr>';
+  const r = await api('hist_buscar', { termo });
+  if (!r.ok) { R.achados = []; corpo.innerHTML = ''; msg('hist-msg', r.erro, 'err'); return; }
+  R.achados = r.achados || [];
+  $('#hist-cont').textContent = `${r.total} pedido${r.total === 1 ? '' : 's'}`;
+  corpo.innerHTML = R.achados.map((a, i) => `<tr><td><b>${esc(a.label)}</b></td><td><b>${esc(a.pedido)}</b></td><td class="muted">${esc(a.pedido_cliente)}</td>
+      <td>v${esc(a.versoes)} · ${esc(fmtData(a.quando))} · ${esc(a.volumes)} vol.</td><td class="r"><button class="btn sm" onclick="histAbrir(${i})">Abrir</button></td></tr>`).join('')
+    || '<tr><td colspan="5" class="vazio">Nenhum pedido com esse número no histórico.</td></tr>';
+}
+function histAbrir(i) {
+  const a = R.achados[i]; if (!a) return;
+  fecharModal('m-hist');
+  R.abrir = a.pedido;
+  if (S.cli.reposicao !== a.modulo) { S.cli.reposicao = a.modulo; salvarCli(); renderCli('reposicao'); }
+  if (S.funcao !== 'reposicao') ir('reposicao'); else repoIniciar();
+}
+
+// ═════════════════════════════════════════════════════════════════════
+// ESTOQUE
+// ═════════════════════════════════════════════════════════════════════
+const ES = { itens: [], sel: null };
+function estIniciar(params) {
+  const t = params && params.get('termo');
+  if (t) { $('#est-termo').value = t; estBuscar(params.get('ref')); }
+  else setTimeout(() => $('#est-termo').focus(), 50);
+}
+async function estBuscar(ref) {
+  const termo = $('#est-termo').value.trim();
+  msg('est-msg', 'Consultando…');
+  const r = await api('estoque', { termo });
+  if (!r.ok) { msg('est-msg', r.erro, 'err'); return; }
+  ES.itens = r.itens; ES.sel = null;
+  msg('est-msg', r.limite ? 'Mostrando as 200 primeiras referências: refine a busca.' : '');
+  $('#est-cont').textContent = `${r.itens.length} referência${r.itens.length === 1 ? '' : 's'}`;
+  estRender();
+  const alvo = (typeof ref === 'string' && ref) ? ref : (r.itens.length === 1 ? r.itens[0].referencia : '');
+  if (alvo) estLotes(alvo);
+  else { $('#est-lotes').innerHTML = '<tr><td colspan="5" class="vazio">Clique numa referência para ver os lotes.</td></tr>'; $('#est-lotes-tit').textContent = 'Lotes'; $('#est-lotes-sub').textContent = ''; }
+}
+function estRender() {
+  $('#est-corpo').innerHTML = ES.itens.map(it => `<tr class="row${ES.sel === it.referencia ? ' sel' : ''}" data-clique="lotes" data-ref="${esc(it.referencia)}">
+      <td class="forte">${esc(it.referencia)}</td><td>${esc(it.descricao)}</td><td><span class="tag">${esc(SETORES[it.setor] || it.setor || '—')}</span></td>
+      <td class="r">${esc(it.skus)}</td><td class="r forte">${fmtN(it.qtde_total)} <span class="muted" style="font-weight:500">${esc((it.unidade || '').toLowerCase())}</span></td></tr>`).join('')
+    || '<tr><td colspan="5" class="vazio">Nada encontrado.</td></tr>';
+}
+function validadeTag(v) {
+  if (!v) return '<span class="muted">—</span>';
+  const d = new Date(v + 'T00:00:00'), hoje = new Date(); hoje.setHours(0, 0, 0, 0);
+  const dias = Math.round((d - hoje) / 86400000), txt = esc(fmtData(v));
+  if (isNaN(dias)) return txt;
+  if (dias < 0) return `<span class="tag err">${txt} · vencido</span>`;
+  if (dias <= 60) return `<span class="tag warn">${txt} · ${dias} dia${dias === 1 ? '' : 's'}</span>`;
+  return `<span class="tag ok">${txt}</span>`;
+}
+async function estLotes(ref) {
+  ES.sel = ref; estRender();
+  $('#est-lotes').innerHTML = '<tr><td colspan="5" class="vazio">Carregando…</td></tr>';
+  const r = await api('estoque_lotes', { referencia: ref });
+  if (!r.ok) { $('#est-lotes').innerHTML = `<tr><td colspan="5" class="vazio">${esc(r.erro)}</td></tr>`; return; }
+  const it = ES.itens.find(x => x.referencia === ref) || {};
+  $('#est-lotes-tit').textContent = `Lotes · ${ref}`;
+  $('#est-lotes-sub').textContent = `${it.descricao || ''} · ${fmtN(r.total)} em ${r.lotes.length} posição(ões)`;
+  $('#est-lotes').innerHTML = r.lotes.map(l => `<tr><td class="mono">${esc(l.lote)}</td><td>${validadeTag(l.validade)}</td><td class="mono forte">${esc(l.endereco)}</td>
+      <td>${esc([l.cor, l.tamanho].filter(Boolean).join(' · ') || '—')}</td><td class="r forte">${fmtN(l.qtde)}</td></tr>`).join('')
+    || '<tr><td colspan="5" class="vazio">Sem saldo em estoque.</td></tr>';
+}
+
+// ═════════════════════════════════════════════════════════════════════
+// DESENHO DA ETIQUETA (prévia aproximada; quem imprime é o motor)
+// ═════════════════════════════════════════════════════════════════════
+const LARG_HB = [278,333,474,556,556,889,722,238,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,333,333,584,584,584,611,
+  975,722,722,722,722,667,611,778,722,278,556,722,611,833,722,778,667,778,722,667,611,722,667,944,667,667,611,333,278,333,584,556,
+  333,556,611,556,611,556,333,611,611,278,278,556,278,889,611,611,611,611,389,556,333,611,556,778,556,556,500,389,280,389,584];
+function largChar(c) { let o = c.charCodeAt(0); if (o < 32 || o > 126) { const b = c.normalize('NFD')[0]; o = b ? b.charCodeAt(0) : 0; } return o >= 32 && o <= 126 ? LARG_HB[o - 32] : 556; }
+function largEst(txt, larg) { let s = 0; for (const c of String(txt)) s += largChar(c); return s / 1000 * 0.88 * larg; }
+function zplTxt(v) { return String(v ?? '').replace(/[\^~]/g, ' ').trim(); }
+const TAB_LINHAS = 5, TAB_GAP = 6, TAB_FIM = 60;
+const COR_TIPO = { texto: '#3b82f6', caixa: '#d97706', linha: '#a16207', circulo: '#059669', barcode: '#db2777', qrcode: '#ea580c', imagem: '#65a30d', tabela: '#0891b2' };
+const ICO_TIPO = { texto: 'T', caixa: '▭', linha: '—', circulo: '◯', barcode: '▥', qrcode: '▦', imagem: '▨', tabela: '▤' };
+function ean13dv(d12) { let s = 0; for (let i = 0; i < 12; i++) s += num(d12[i]) * (i % 2 ? 3 : 1); return String((10 - s % 10) % 10); }
+function dadosBarcode(simb, v) {
+  v = zplTxt(v);
+  if (simb === 'code128') return v.split('').filter(c => c.charCodeAt(0) >= 32 && c.charCodeAt(0) <= 126).join('');
+  if (simb === 'code39') return v.toUpperCase().split('').filter(c => 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 -.$/+%'.includes(c)).join('');
+  if (simb === 'ean13') { if (!/^\d+$/.test(v)) return ''; if (v.length === 12) return v + ean13dv(v); return v.length === 13 ? v : ''; }
+  if (simb === 'itf') return /^\d+$/.test(v) ? (v.length % 2 ? '0' + v : v) : '';
+  return v;
+}
+function modulosBarcode(simb, n) { return simb === 'code128' ? 11 * n + 35 : simb === 'code39' ? 16 * (n + 2) - 1 : simb === 'ean13' ? 95 : 9 * n + 9; }
+const CAP_QR = { L: [17, 32, 53, 78, 106, 134, 154, 192, 230, 271], M: [14, 26, 42, 62, 84, 106, 122, 152, 180, 213], Q: [11, 20, 32, 46, 60, 74, 86, 108, 130, 151], H: [7, 14, 24, 34, 44, 58, 64, 84, 98, 119] };
+function modulosQR(nivel, n) { const cap = CAP_QR[nivel] || CAP_QR.M; let v = cap.findIndex(c => c >= n); if (v < 0) v = cap.length - 1; return 17 + 4 * (v + 1); }
+function hashStr(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+function prng(seed) { return () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const cacheD = {};
+function barrasPath(simb, valor, mod, h) {
+  const k = 'b' + simb + '|' + valor + '|' + mod + '|' + h; if (cacheD[k]) return cacheD[k];
+  const total = modulosBarcode(simb, valor.length), rnd = prng(hashStr(valor + simb));
+  let x = 0, bar = true, d = '';
+  while (x < total) { const w = Math.min(total - x, 1 + Math.floor(rnd() * 3)); if (bar) d += `M${x * mod} 0h${w * mod}v${h}h${-w * mod}z`; x += w; bar = !bar; }
+  return cacheD[k] = d;
+}
+function qrPath(nivel, valor, mag) {
+  const k = 'q' + nivel + '|' + valor + '|' + mag; if (cacheD[k]) return cacheD[k];
+  const n = modulosQR(nivel, valor.length), rnd = prng(hashStr(valor + nivel)); let d = '';
+  const escuro = (r, c) => {
+    const fr = r < 7 ? r : (r >= n - 7 ? r - (n - 7) : -1), fc = c < 7 ? c : (c >= n - 7 ? c - (n - 7) : -1);
+    if (fr >= 0 && fc >= 0 && !(r >= n - 7 && c >= n - 7)) { const ring = Math.max(Math.abs(fr - 3), Math.abs(fc - 3)); return ring === 3 || ring <= 1; }
+    if ((r < 8 && c < 8) || (r < 8 && c >= n - 8) || (r >= n - 8 && c < 8)) return false;
+    return rnd() < 0.5;
+  };
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (escuro(r, c)) d += `M${c * mag} ${r * mag}h${mag}v${mag}h${-mag}z`;
+  return cacheD[k] = d;
+}
+const cacheImg = {};
+function bitmapUrl(hex, w, h) {
+  if (!hex || !w || !h) return '';
+  const k = hashStr(hex) + '|' + w + '|' + h; if (cacheImg[k]) return cacheImg[k];
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+  const cx = cv.getContext('2d'), img = cx.createImageData(w, h), rb = Math.ceil(w / 8);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const byte = parseInt(hex.substr((y * rb + (x >> 3)) * 2, 2), 16) || 0, preto = (byte >> (7 - (x & 7))) & 1, i = (y * w + x) * 4;
+    img.data[i] = img.data[i + 1] = img.data[i + 2] = preto ? 0 : 255; img.data[i + 3] = preto ? 255 : 0;
+  }
+  cx.putImageData(img, 0, 0);
+  return cacheImg[k] = cv.toDataURL();
+}
+function altTabela(el, linhas) { return el.h_cab + TAB_GAP + Math.max(TAB_LINHAS, linhas || 0) * el.h_lin; }
+const VOL_DEMO = { grade: [{ cor: 'PRETO', tams: { P: 4, M: 6, G: 6, GG: 4 }, tt: 20 }, { cor: 'BRANCO', tams: { P: 2, M: 4, G: 4, GG: 2 }, tt: 12 }] };
+function valorDe(el, ctx) { return el.campo ? zplTxt(ctx.amostra[el.campo] ?? '') : zplTxt(el.texto); }
+
+function caixaDe(el, ctx) {
+  if (el.tipo === 'caixa' || el.tipo === 'imagem') return { x: el.x, y: el.y, w: el.w, h: el.h };
+  if (el.tipo === 'circulo') return { x: el.x, y: el.y, w: el.d, h: el.d };
+  if (el.tipo === 'linha') return el.orient === 'V' ? { x: el.x, y: el.y, w: el.esp, h: el.w } : { x: el.x, y: el.y, w: el.w, h: el.esp };
+  if (el.tipo === 'tabela') return { x: el.x, y: el.y, w: el.w, h: altTabela(el) };
+  if (el.tipo === 'barcode') { const v = dadosBarcode(el.simb, valorDe(el, ctx)); return { x: el.x, y: el.y, w: v ? modulosBarcode(el.simb, v.length) * el.modulo : 200, h: el.h + (el.legenda ? Math.max(18, 9 * el.modulo) + 6 : 0) }; }
+  if (el.tipo === 'qrcode') { const v = valorDe(el, ctx); const s = v ? modulosQR(el.nivel, v.length) * el.mag : 100; return { x: el.x, y: el.y, w: s, h: s }; }
+  const v = valorDe(el, ctx) || (el.campo ? '{' + el.campo + '}' : '');
+  return { x: el.x, y: el.y, w: el.fb > 0 ? el.fb : Math.max(12, largEst(v, el.larg || el.fonte)), h: el.fonte };
+}
+function svgTexto(x, y, f, larg, txt, opts) {
+  const w = largEst(txt, larg); if (!w) return '';
+  return `<text x="${x}" y="${y + f * 0.79}" font-size="${f * 1.02}" font-family="Arial,Helvetica,sans-serif" font-weight="700" textLength="${w.toFixed(1)}" lengthAdjust="spacingAndGlyphs" text-anchor="${opts.anchor || 'start'}" fill="${opts.cor || '#000'}"${opts.extra || ''}>${esc(txt)}</text>`;
+}
+function svgElemento(el, ctx) {
+  const { x, y } = el;
+  if (el.tipo === 'caixa') {
+    const solid = el.preenchido || el.esp * 2 >= Math.min(el.w, el.h);
+    return solid ? `<rect x="${x}" y="${y}" width="${el.w}" height="${el.h}" fill="#000"/>`
+      : `<rect x="${x + el.esp / 2}" y="${y + el.esp / 2}" width="${Math.max(0, el.w - el.esp)}" height="${Math.max(0, el.h - el.esp)}" fill="none" stroke="#000" stroke-width="${el.esp}"/>`;
+  }
+  if (el.tipo === 'linha') { const b = caixaDe(el, ctx); return `<rect x="${x}" y="${y}" width="${b.w}" height="${b.h}" fill="#000"/>`; }
+  if (el.tipo === 'circulo') {
+    const c = el.d / 2, solid = el.preenchido || el.esp * 2 >= el.d;
+    return solid ? `<circle cx="${x + c}" cy="${y + c}" r="${c}" fill="#000"/>` : `<circle cx="${x + c}" cy="${y + c}" r="${(el.d - el.esp) / 2}" fill="none" stroke="#000" stroke-width="${el.esp}"/>`;
+  }
+  if (el.tipo === 'texto') {
+    let val = valorDe(el, ctx), vazio = false;
+    if (!val) { if (!ctx.editor) return ''; val = el.campo ? '{' + el.campo + '}' : ''; vazio = true; if (!val) return ''; }
+    let f = el.fonte, lg = el.larg || el.fonte;
+    if (el.campo && el.fb > 0 && !vazio) { const est = largEst(val, lg); if (est > el.fb) { const k = el.fb / est; f = Math.max(14, Math.floor(f * k)); lg = Math.max(14, Math.floor(lg * k)); } }
+    let tx = x, anchor = 'start';
+    if (el.fb > 0 && el.align === 'C') { tx = x + el.fb / 2; anchor = 'middle'; }
+    else if (el.fb > 0 && el.align === 'R') { tx = x + el.fb; anchor = 'end'; }
+    return svgTexto(tx, y, f, lg, val, { anchor, cor: el.invertido ? '#fff' : (vazio ? '#9aa3af' : '#000'), extra: el.invertido ? ' style="mix-blend-mode:difference"' : '' });
+  }
+  if (el.tipo === 'barcode') {
+    const v = dadosBarcode(el.simb, valorDe(el, ctx));
+    if (!v) return ctx.editor ? `<rect x="${x}" y="${y}" width="200" height="${el.h}" fill="none" stroke="#9aa3af" stroke-dasharray="6 4"/><text x="${x + 100}" y="${y + el.h / 2 + 6}" font-size="16" text-anchor="middle" fill="#9aa3af" font-family="Arial">sem dado válido</text>` : '';
+    const w = modulosBarcode(el.simb, v.length) * el.modulo;
+    let s = `<path transform="translate(${x},${y})" d="${barrasPath(el.simb, v, el.modulo, el.h)}" fill="#000"/>`;
+    if (el.legenda) { const f = Math.max(18, 9 * el.modulo); s += svgTexto(x + w / 2, y + el.h + 4, f, f * 0.9, v, { anchor: 'middle' }); }
+    return s;
+  }
+  if (el.tipo === 'qrcode') {
+    const v = valorDe(el, ctx);
+    if (!v) return ctx.editor ? `<rect x="${x}" y="${y}" width="100" height="100" fill="none" stroke="#9aa3af" stroke-dasharray="6 4"/>` : '';
+    return `<path transform="translate(${x},${y})" d="${qrPath(el.nivel, v, el.mag)}" fill="#000"/>`;
+  }
+  if (el.tipo === 'imagem') {
+    const url = bitmapUrl(el.hex, el.hw, el.hh);
+    if (!url) return ctx.editor ? `<rect x="${x}" y="${y}" width="${el.w}" height="${el.h}" fill="none" stroke="#9aa3af" stroke-dasharray="6 4"/><text x="${x + el.w / 2}" y="${y + el.h / 2 + 6}" font-size="16" text-anchor="middle" fill="#9aa3af" font-family="Arial">imagem</text>` : '';
+    return `<image href="${url}" x="${x}" y="${y}" width="${el.w}" height="${el.h}" preserveAspectRatio="none" style="image-rendering:pixelated"/>`;
+  }
+  if (el.tipo === 'tabela') return svgTabela(el, ctx);
+  return '';
+}
+function svgTabela(el, ctx) {
+  const vol = ctx.volume || (ctx.editor ? VOL_DEMO : null);
+  const tams = (ctx.tamanhos && ctx.tamanhos.length) ? ctx.tamanhos : (ctx.volume ? [] : (ctx.editor ? ['P', 'M', 'G', 'GG'] : []));
+  const { x, y } = el;
+  if (!vol || !tams.length) return ctx.editor ? `<rect x="${x}" y="${y}" width="${el.w}" height="${altTabela(el)}" fill="none" stroke="#9aa3af" stroke-dasharray="8 5"/>
+    <text x="${x + el.w / 2}" y="${y + altTabela(el) / 2}" font-size="18" text-anchor="middle" fill="#9aa3af" font-family="Arial">Tabela de grade: só sai em pedido com tamanhos</text>` : '';
+  const grade = vol.grade || [], n = tams.length;
+  const wFim = grade.some(c => c.fim) ? TAB_FIM : 0, xCor = x + wFim;
+  const lg = Math.max(1, Math.floor((el.w - wFim - el.w_cor - el.w_total - 5) / n));
+  const xs = tams.map((_, i) => xCor + el.w_cor + i * lg), xt = x + el.w - el.w_total;
+  const fCab = el.f_cab || (n >= 8 ? 24 : 28);
+  let fVal = el.f_val, fCor = el.f_cor, hLin = el.h_lin;
+  const nLin = Math.max(TAB_LINHAS, grade.length);
+  if (nLin > TAB_LINHAS) { const hn = Math.floor(hLin * TAB_LINHAS / nLin); fVal = Math.max(14, Math.floor(fVal * hn / hLin)); fCor = Math.max(14, Math.floor(fCor * hn / hLin)); hLin = hn; }
+  const yCab = y + Math.floor((el.h_cab - el.f_tit) / 2) + 2, y0 = y + el.h_cab + TAB_GAP;
+  const cel = (cx, cy, f, w, txt, cor) => svgTexto(cx + w / 2, cy, f, f, String(txt), { anchor: 'middle', cor });
+  let s = `<rect x="${x}" y="${y}" width="${el.w}" height="${el.h_cab}" fill="#000"/>`;
+  if (wFim) s += cel(x, yCab, el.f_tit, wFim, 'XX', '#fff');
+  s += cel(xCor, yCab, el.f_tit, el.w_cor, 'COR', '#fff');
+  tams.forEach((t, i) => { s += cel(xs[i], yCab, fCab, lg, t, '#fff'); });
+  s += cel(xt, yCab, el.f_tit, el.w_total, 'TOTAL', '#fff');
+  for (let i = 0; i < nLin; i++) {
+    const yy = y0 + hLin * i, yt = yy + Math.floor((hLin - fVal) / 2), c = grade[i];
+    if (c) {
+      if (wFim && c.fim) s += cel(x, yt, fCor, wFim, c.fim, '#000');
+      s += cel(xCor, yt, fCor, el.w_cor, c.cor || '', '#000');
+      tams.forEach((t, j) => { const v = num((c.tams || {})[t]); if (v > 0) s += cel(xs[j], yt, fVal, lg, v, '#000'); });
+      s += cel(xt, yt, fVal, el.w_total, c.tt ?? Object.values(c.tams || {}).reduce((a, q) => a + num(q), 0), '#000');
+    }
+    if (el.sep) s += `<rect x="${x}" y="${yy + hLin - 3}" width="${el.w}" height="2" fill="#000"/>`;
+  }
+  return s;
+}
+// etiqueta inteira como SVG (prévia estática)
+function svgEtiqueta(lay, ctx, largura) {
+  const W = lay.largura || 800, H = lay.altura || 560;
+  const corpo = (lay.elementos || []).map(el => svgElemento(el, ctx)).join('');
+  return `<svg class="prev" viewBox="0 0 ${W} ${H}" ${largura ? `width="${largura}"` : ''} xmlns="http://www.w3.org/2000/svg"><rect width="${W}" height="${H}" fill="#fff"/>${corpo}</svg>`;
+}
+
+// ═════════════════════════════════════════════════════════════════════
+// LAYOUTS: editor visual
+// ═════════════════════════════════════════════════════════════════════
+const L = { mid: null, info: null, lay: null, sel: [], hist: [], fut: [], sujo: false, zoom: 0, grade: true, ima: true, confRest: false, editando: false, arrasto: null, src: {} };
+const PASSO = 8;
+async function layIniciar() {
+  const mid = S.cli.layouts;
+  if (!mid) { $('#ed-palco').innerHTML = '<div class="vazio-grande">Nenhum cliente com layout.</div>'; return; }
+  if (L.mid === mid && L.lay) { edTudo(); return; }
+  $('#lay-sub').textContent = 'Carregando o layout…';
+  const r = await api('lay_carregar', { mid });
+  if (S.cli.layouts !== mid) return;
+  if (!r.ok) { $('#lay-sub').textContent = r.erro; toast(r.erro, 'err'); return; }
+  Object.assign(L, { mid, info: r, lay: JSON.parse(JSON.stringify(r.layout)), sel: [], hist: [], fut: [], sujo: false, confRest: false, zoom: 0, src: {} });
+  edTudo();
+  setTimeout(edAjustar, 30);
+}
+function ctxEd() { return { amostra: L.info.amostra || {}, volume: L.info.volume, tamanhos: L.info.tamanhos, editor: true }; }
+function elDe(id) { return L.lay.elementos.find(e => e.id === id); }
+function selEls() { return L.sel.map(elDe).filter(Boolean); }
+function idsDoGrupo(el) { return el.grupo ? L.lay.elementos.filter(e => e.grupo === el.grupo).map(e => e.id) : [el.id]; }
+function novoId(prefixo) { let n = 1; const ids = new Set(L.lay.elementos.map(e => e.id)); while (ids.has((prefixo || 'e') + n)) n++; return (prefixo || 'e') + n; }
+function pushHist() { L.hist.push(JSON.stringify(L.lay)); if (L.hist.length > 80) L.hist.shift(); L.fut = []; marcarSujo(); }
+function marcarSujo() { L.sujo = true; layBotoes(); }
+function edDesfazer() { if (!L.hist.length) return; L.fut.push(JSON.stringify(L.lay)); L.lay = JSON.parse(L.hist.pop()); L.sel = L.sel.filter(id => elDe(id)); L.sujo = true; edTudo(); }
+function edRefazer() { if (!L.fut.length) return; L.hist.push(JSON.stringify(L.lay)); L.lay = JSON.parse(L.fut.pop()); L.sel = L.sel.filter(id => elDe(id)); L.sujo = true; edTudo(); }
+function layBotoes() {
+  $('#lay-sujo').hidden = !L.sujo;
+  $('#lay-salvar').disabled = !L.sujo || !L.lay;
+  const mod = L.info && L.info.modelo;
+  $('#lay-desf').hidden = !!mod;
+  $('#lay-rest').textContent = L.confRest ? 'Confirmar restauração?' : (mod ? 'Restaurar original' : 'Restaurar padrão');
+  $('#lay-rest').classList.toggle('conf', L.confRest);
+  if (L.lay) {
+    const mm = (v) => Math.round(v / 8);
+    const m = infoCli('layouts', L.mid);
+    $('#lay-sub').textContent = `${mm(L.lay.largura)} × ${mm(L.lay.altura)} mm · 203 dpi · ` + (mod ? 'modelo avulso' : (L.info.editado ? 'layout editado' : 'padrão do módulo'));
+  }
+}
+function edTudo() { edIns(); edFerr(); edDesenhar(); edObjs(); edProps(); layBotoes(); }
+
+const INSERIR = [
+  ['texto', 'Texto fixo', 'M5 6h14M12 6v13M9 19h6'], ['campo', 'Campo', 'M8 4H6a2 2 0 0 0-2 2v4l-2 2 2 2v4a2 2 0 0 0 2 2h2M16 4h2a2 2 0 0 1 2 2v4l2 2-2 2v4a2 2 0 0 1-2 2h-2'],
+  ['barcode', 'Barras', 'M4 5v14M7 5v14M10 5v14M13 5v14M16 5v14M19 5v14'], ['qrcode', 'QR Code', 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2z'],
+  ['caixa', 'Caixa', 'M4 6h16v12H4z'], ['circulo', 'Círculo', 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16z'],
+  ['linhaH', 'Linha horiz.', 'M4 12h16'], ['linhaV', 'Linha vert.', 'M12 4v16'],
+  ['tabela', 'Tabela grade', 'M4 5h16v14H4zM4 9h16M9 9v10M15 9v10'], ['imagem', 'Imagem', 'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M9 9h.01'],
+];
+function edIns() { $('#ed-ins').innerHTML = INSERIR.map(([t, n, d]) => `<button class="ins" onclick="edInserir('${t}')" title="Inserir ${n.toLowerCase()}">${ic(d, 18)}${esc(n)}</button>`).join(''); }
+function edInserir(t) {
+  if (!L.lay) return;
+  if (t === 'imagem') { $('#ed-img').value = ''; $('#ed-img').click(); return; }
+  if (t === 'tabela' && L.lay.elementos.some(e => e.tipo === 'tabela')) { toast('A etiqueta já tem uma tabela de grade.', 'err'); return; }
+  const cx = Math.round(L.lay.largura / 2 - 100), cy = Math.round(L.lay.altura / 2 - 30);
+  const campo1 = (L.info.campos || [])[0] ? L.info.campos[0].id : '';
+  const base = {
+    texto: { tipo: 'texto', nome: 'Texto', fonte: 30, larg: 30, texto: 'TEXTO', campo: '', fb: 0, align: 'L', invertido: false },
+    campo: { tipo: 'texto', nome: 'Campo', fonte: 30, larg: 30, texto: '', campo: campo1, fb: 300, align: 'L', invertido: false },
+    barcode: { tipo: 'barcode', nome: 'Código de barras', campo: (L.info.campos || []).some(c => c.id === 'pedido') ? 'pedido' : campo1, texto: '', simb: 'code128', h: 70, modulo: 3, legenda: true },
+    qrcode: { tipo: 'qrcode', nome: 'QR Code', campo: (L.info.campos || []).some(c => c.id === 'pedido') ? 'pedido' : campo1, texto: '', mag: 5, nivel: 'M' },
+    caixa: { tipo: 'caixa', nome: 'Caixa', w: 200, h: 100, esp: 3, preenchido: false },
+    circulo: { tipo: 'circulo', nome: 'Círculo', d: 80, esp: 3, preenchido: false },
+    linhaH: { tipo: 'linha', nome: 'Linha', w: 300, esp: 3, orient: 'H' },
+    linhaV: { tipo: 'linha', nome: 'Linha', w: 200, esp: 3, orient: 'V' },
+    tabela: { tipo: 'tabela', nome: 'Grade', w: 730, h_cab: 34, h_lin: 36, w_cor: 100, w_total: 185, f_tit: 24, f_cab: 0, f_cor: 30, f_val: 32, sep: true },
+  }[t];
+  if (!base) return;
+  pushHist();
+  const el = { id: novoId('e'), x: t === 'tabela' ? 35 : cx, y: t === 'tabela' ? 215 : cy, ...base };
+  L.lay.elementos.push(el); L.sel = [el.id]; edTudo();
+}
+function edImagemArquivo(inp) {
+  const f = inp.files && inp.files[0]; if (!f) return;
+  const fr = new FileReader();
+  fr.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, 320 / img.width, 240 / img.height), w = Math.max(8, Math.round(img.width * k)), h = Math.max(8, Math.round(img.height * k));
+      const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const cx = cv.getContext('2d');
+      cx.fillStyle = '#fff'; cx.fillRect(0, 0, w, h); cx.drawImage(img, 0, 0, w, h);
+      const src = cv.toDataURL('image/png');
+      const sel = selEls(); const alvo = sel.length === 1 && sel[0].tipo === 'imagem' ? sel[0] : null;
+      pushHist();
+      const el = alvo || { id: novoId('img'), tipo: 'imagem', nome: 'Imagem', x: 40, y: 40, limiar: 50, dither: false, inv: false };
+      Object.assign(el, { w, h, hw: w, hh: h, src: src.length <= 800000 ? src : '' });
+      L.src[el.id] = src;
+      if (!alvo) L.lay.elementos.push(el);
+      L.sel = [el.id];
+      edBinarizar(el).then(edTudo);
+    };
+    img.src = fr.result;
+  };
+  fr.readAsDataURL(f);
+}
+function edBinarizar(el) {
+  const src = L.src[el.id] || el.src;
+  return new Promise((ok) => {
+    if (!src) return ok();
+    const img = new Image();
+    img.onload = () => {
+      const w = el.hw, h = el.hh, cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+      const cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, w, h); cx.drawImage(img, 0, 0, w, h);
+      const px = cx.getImageData(0, 0, w, h).data, lum = new Float32Array(w * h);
+      for (let i = 0; i < w * h; i++) lum[i] = 0.299 * px[i * 4] + 0.587 * px[i * 4 + 1] + 0.114 * px[i * 4 + 2];
+      const lim = 255 * (el.limiar / 100), rb = Math.ceil(w / 8), bits = new Uint8Array(rb * h);
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        const i = y * w + x, v = lum[i]; let preto = v < lim;
+        if (el.dither) { const nv = preto ? 0 : 255, err = v - nv;
+          if (x + 1 < w) lum[i + 1] += err * 7 / 16; if (y + 1 < h) { if (x > 0) lum[i + w - 1] += err * 3 / 16; lum[i + w] += err * 5 / 16; if (x + 1 < w) lum[i + w + 1] += err / 16; } }
+        if (el.inv) preto = !preto;
+        if (preto) bits[y * rb + (x >> 3)] |= 0x80 >> (x & 7);
+      }
+      el.hex = Array.from(bits, b => b.toString(16).padStart(2, '0')).join('').toUpperCase();
+      ok();
+    };
+    img.src = src;
+  });
+}
+
+// ferramentas
+function edFerr() {
+  const um = L.sel.length > 0;
+  const B = (fn, d, t, on, dis) => `<button class="tb${on ? ' on' : ''}" onclick="${fn}" title="${t}" ${dis ? 'disabled' : ''}>${ic(d, 17)}</button>`;
+  $('#ed-ferr').innerHTML =
+    B('edDesfazer()', 'M9 14L4 9l5-5M4 9h11a5 5 0 0 1 0 10h-3', 'Desfazer (Ctrl+Z)', false, !L.hist.length) +
+    B('edRefazer()', 'M15 14l5-5-5-5M20 9H9a5 5 0 0 0 0 10h3', 'Refazer (Ctrl+Y)', false, !L.fut.length) + '<span class="sep-v"></span>' +
+    B('edZoom(-1)', 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM21 21l-4.3-4.3M8 11h6', 'Diminuir zoom') + `<span class="pct">${Math.round((L.zoom || 1) * 100)}%</span>` +
+    B('edZoom(1)', 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM21 21l-4.3-4.3M11 8v6M8 11h6', 'Aumentar zoom') +
+    B('edAjustar()', 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5', 'Ajustar à tela') + '<span class="sep-v"></span>' +
+    B('edAlternar(\'grade\')', 'M4 4h16v16H4zM4 12h16M12 4v16', 'Mostrar grade', L.grade) +
+    B('edAlternar(\'ima\')', 'M6 4v8a6 6 0 0 0 12 0V4M6 8h4M14 8h4', `Ímã na grade de ${PASSO} pontos (Alt solta)`, L.ima) + '<span class="sep-v"></span>' +
+    B("edAlinhar('esq')", 'M4 4v16M8 8h12M8 14h8', 'Alinhar à esquerda', false, !um) + B("edAlinhar('ch')", 'M12 4v16M6 8h12M8 14h8', 'Centralizar na horizontal', false, !um) +
+    B("edAlinhar('dir')", 'M20 4v16M4 8h12M8 14h8', 'Alinhar à direita', false, !um) + B("edAlinhar('topo')", 'M4 4h16M8 8v12M14 8v8', 'Alinhar ao topo', false, !um) +
+    B("edAlinhar('cv')", 'M4 12h16M8 6v12M14 8v8', 'Centralizar na vertical', false, !um) + B("edAlinhar('base')", 'M4 20h16M8 4v12M14 8v8', 'Alinhar à base', false, !um) + '<span class="sep-v"></span>' +
+    B('edOrdem(1)', 'M12 19V5M5 12l7-7 7 7', 'Trazer para frente', false, !um) + B('edOrdem(-1)', 'M12 5v14M5 12l7 7 7-7', 'Enviar para trás', false, !um);
+}
+function edAlternar(k) { L[k] = !L[k]; edFerr(); edDesenhar(); }
+function edZoom(d) { const z = L.zoom || 1; L.zoom = Math.max(0.25, Math.min(3, Math.round((z + d * 0.1) * 100) / 100)); edFerr(); edDesenhar(); }
+function edAjustar() {
+  const p = $('#ed-palco'); if (!p || !L.lay) return;
+  const W = L.lay.largura + 60, H = L.lay.altura + 60;
+  L.zoom = Math.max(0.25, Math.min(2, Math.floor(Math.min((p.clientWidth - 16) / W, (p.clientHeight - 16) / H) * 100) / 100));
+  edFerr(); edDesenhar();
+}
+function edDesenhar() {
+  if (!L.lay) return;
+  const W = L.lay.largura, H = L.lay.altura, z = L.zoom || 1, ctx = ctxEd(), M = 30;
+  let s = `<svg id="ed-svg" xmlns="http://www.w3.org/2000/svg" width="${(W + 2 * M) * z}" height="${(H + 2 * M) * z}" viewBox="${-M} ${-M} ${W + 2 * M} ${H + 2 * M}">
+    <defs><pattern id="pgrade" width="${PASSO * 5}" height="${PASSO * 5}" patternUnits="userSpaceOnUse"><path d="M${PASSO * 5} 0H0V${PASSO * 5}" fill="none" stroke="#c7d2fe" stroke-width="1" vector-effect="non-scaling-stroke"/></pattern>
+    <filter id="sombra" x="-5%" y="-5%" width="110%" height="110%"><feDropShadow dx="0" dy="2" stdDeviation="5" flood-opacity=".16"/></filter></defs>
+    <rect data-fundo="1" width="${W}" height="${H}" fill="#fff" filter="url(#sombra)"/>${L.grade ? `<rect width="${W}" height="${H}" fill="url(#pgrade)" pointer-events="none" opacity=".7"/>` : ''}`;
+  for (const el of L.lay.elementos) {
+    const b = caixaDe(el, ctx);
+    const alvo = el.tipo === 'caixa' && !el.preenchido && el.esp * 2 < Math.min(el.w, el.h)
+      ? `<rect class="alvo" x="${el.x + el.esp / 2}" y="${el.y + el.esp / 2}" width="${Math.max(0, el.w - el.esp)}" height="${Math.max(0, el.h - el.esp)}" fill="none" stroke="transparent" stroke-width="${Math.max(el.esp, 12)}" pointer-events="stroke"/>`
+      : `<rect class="alvo" x="${b.x - 3}" y="${b.y - 3}" width="${b.w + 6}" height="${b.h + 6}" fill="transparent"/>`;
+    s += `<g data-id="${esc(el.id)}"${el.cond ? ' opacity=".55"' : ''}>${svgElemento(el, ctx)}${alvo}</g>`;
+  }
+  const sel = selEls();
+  sel.forEach(el => { const b = caixaDe(el, ctx); s += `<rect class="selbox" x="${b.x - 4}" y="${b.y - 4}" width="${b.w + 8}" height="${b.h + 8}"/>`; });
+  if (sel.length === 1 && ['caixa', 'imagem', 'tabela', 'linha', 'circulo', 'texto', 'barcode'].includes(sel[0].tipo)) {
+    const b = caixaDe(sel[0], ctx), r = 7 / z;
+    s += `<rect class="alca" data-alca="1" x="${b.x + b.w + 4 - r}" y="${b.y + b.h + 4 - r}" width="${2 * r}" height="${2 * r}" rx="${r / 3}"/>`;
+  }
+  s += '</svg>';
+  $('#ed-palco').innerHTML = s;
+  const svg = $('#ed-svg');
+  svg.addEventListener('mousedown', edMouseDown);
+  svg.addEventListener('mousemove', edMovePos);
+  $('#ed-info').textContent = `${Math.round(W / 8)} × ${Math.round(H / 8)} mm · ${L.lay.elementos.length} objeto(s)`;
+  $('#ed-selinfo').textContent = sel.length === 1 ? `${nomeEl(sel[0])} · x ${sel[0].x}, y ${sel[0].y}` : sel.length ? `${sel.length} objetos selecionados` : '';
+}
+function pontoSvg(ev) { const svg = $('#ed-svg'), pt = svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY; return pt.matrixTransform(svg.getScreenCTM().inverse()); }
+function edMovePos(ev) { if (!L.lay) return; const p = pontoSvg(ev); $('#ed-pos').textContent = `x ${Math.round(p.x)} · y ${Math.round(p.y)}`; }
+function edMouseDown(ev) {
+  if (ev.button !== 0) return;
+  const p = pontoSvg(ev);
+  if (ev.target.dataset && ev.target.dataset.alca) {
+    const el = selEls()[0];
+    L.arrasto = { tipo: 'alca', id: el.id, p0: p, orig: JSON.parse(JSON.stringify(el)), mudou: false };
+  } else {
+    const g = ev.target.closest('g[data-id]');
+    if (!g) { if (L.sel.length) { L.sel = []; edDesenhar(); edObjs(); edProps(); edFerr(); } return; }
+    const el = elDe(g.dataset.id), ids = idsDoGrupo(el);
+    if (ev.shiftKey) { const tem = ids.every(i => L.sel.includes(i)); L.sel = tem ? L.sel.filter(i => !ids.includes(i)) : [...new Set([...L.sel, ...ids])]; }
+    else if (!L.sel.includes(el.id)) L.sel = ids;
+    L.arrasto = { tipo: 'mover', p0: p, orig: selEls().map(e => ({ id: e.id, x: e.x, y: e.y })), mudou: false };
+    edDesenhar(); edObjs(); edProps(); edFerr();
+  }
+  ev.preventDefault();
+  $('#ed').focus({ preventScroll: true });
+  window.addEventListener('mousemove', edMouseMove);
+  window.addEventListener('mouseup', edMouseUp, { once: true });
+}
+function ajusta(v, ev) { return (L.ima && !ev.altKey) ? Math.round(v / PASSO) * PASSO : Math.round(v); }
+function edMouseMove(ev) {
+  const a = L.arrasto; if (!a) return;
+  const p = pontoSvg(ev), dx = p.x - a.p0.x, dy = p.y - a.p0.y;
+  if (!a.mudou && Math.abs(dx) < 2 && Math.abs(dy) < 2) return;
+  if (!a.mudou) { pushHist(); a.mudou = true; }
+  if (a.tipo === 'mover') {
+    const o0 = a.orig[0], nx = ajusta(o0.x + dx, ev) - o0.x, ny = ajusta(o0.y + dy, ev) - o0.y;
+    a.orig.forEach(o => { const el = elDe(o.id); el.x = o.x + nx; el.y = o.y + ny; });
+  } else {
+    const el = elDe(a.id), o = a.orig;
+    if (el.tipo === 'caixa' || el.tipo === 'imagem') { el.w = Math.max(4, ajusta(o.w + dx, ev)); el.h = Math.max(4, ajusta(o.h + dy, ev)); }
+    else if (el.tipo === 'tabela') el.w = Math.max(200, ajusta(o.w + dx, ev));
+    else if (el.tipo === 'linha') el.w = Math.max(4, ajusta(o.w + (o.orient === 'V' ? dy : dx), ev));
+    else if (el.tipo === 'circulo') el.d = Math.max(4, ajusta(o.d + Math.max(dx, dy), ev));
+    else if (el.tipo === 'texto') el.fb = Math.max(20, ajusta((o.fb || caixaDe(o, ctxEd()).w) + dx, ev));
+    else if (el.tipo === 'barcode') el.h = Math.max(10, ajusta(o.h + dy, ev));
+  }
+  edDesenhar();
+}
+function edMouseUp() {
+  window.removeEventListener('mousemove', edMouseMove);
+  const a = L.arrasto; L.arrasto = null;
+  if (a && a.mudou) { edObjs(); edProps(); edFerr(); }
+}
+function edMover(dx, dy) { if (!L.sel.length) return; pushHist(); selEls().forEach(e => { e.x += dx; e.y += dy; }); edDesenhar(); edProps(); }
+function edExcluir() { if (!L.sel.length) return; pushHist(); L.lay.elementos = L.lay.elementos.filter(e => !L.sel.includes(e.id)); L.sel = []; edTudo(); }
+function edDuplicar() {
+  if (!L.sel.length) return; pushHist();
+  const novos = selEls().map(e => { const c = JSON.parse(JSON.stringify(e)); c.id = novoId(e.tipo.slice(0, 3)); L.lay.elementos.push(c); c.x += 16; c.y += 16; if (e.tipo === 'tabela') return null; return c; }).filter(Boolean);
+  L.lay.elementos = L.lay.elementos.filter((e, i, a) => e.tipo !== 'tabela' || a.findIndex(x => x.tipo === 'tabela') === i);
+  novos.forEach(c => { delete c.grupo; });
+  L.sel = novos.map(c => c.id); edTudo();
+}
+function edOrdem(d) {
+  if (!L.sel.length) return; pushHist();
+  const els = L.lay.elementos, sel = els.filter(e => L.sel.includes(e.id)), resto = els.filter(e => !L.sel.includes(e.id));
+  L.lay.elementos = d > 0 ? resto.concat(sel) : sel.concat(resto); edTudo();
+}
+function edAlinhar(como) {
+  const sel = selEls(); if (!sel.length) return; pushHist();
+  const ctx = ctxEd(), bs = sel.map(e => caixaDe(e, ctx));
+  const ref = sel.length === 1 ? { x: 0, y: 0, w: L.lay.largura, h: L.lay.altura }
+    : { x: Math.min(...bs.map(b => b.x)), y: Math.min(...bs.map(b => b.y)), w: Math.max(...bs.map(b => b.x + b.w)) - Math.min(...bs.map(b => b.x)), h: Math.max(...bs.map(b => b.y + b.h)) - Math.min(...bs.map(b => b.y)) };
+  sel.forEach((e, i) => { const b = bs[i];
+    if (como === 'esq') e.x += ref.x - b.x; if (como === 'dir') e.x += ref.x + ref.w - (b.x + b.w); if (como === 'ch') e.x += Math.round(ref.x + ref.w / 2 - (b.x + b.w / 2));
+    if (como === 'topo') e.y += ref.y - b.y; if (como === 'base') e.y += ref.y + ref.h - (b.y + b.h); if (como === 'cv') e.y += Math.round(ref.y + ref.h / 2 - (b.y + b.h / 2));
+    e.x = Math.round(e.x); e.y = Math.round(e.y); });
+  edDesenhar(); edProps();
+}
+function edAgrupar(on) {
+  if (L.sel.length < (on ? 2 : 1)) return; pushHist();
+  const g = on ? novoId('g') : null; selEls().forEach(e => { if (on) e.grupo = g; else delete e.grupo; }); edTudo();
+}
+function nomeEl(el) { return el.nome || (el.tipo === 'texto' ? (el.campo ? 'Campo: ' + el.campo : 'Texto: ' + el.texto) : el.tipo); }
+function infoEl(el) {
+  const rot = (id) => ((L.info.campos || []).find(c => c.id === id) || {}).rotulo || id;
+  if (el.tipo === 'texto') return el.campo ? `{${rot(el.campo)}} · fonte ${el.fonte}` : `“${el.texto}” · fonte ${el.fonte}`;
+  if (el.tipo === 'barcode') return `${(L.info.simbologias || {})[el.simb] || el.simb} · ${el.campo ? '{' + rot(el.campo) + '}' : '“' + el.texto + '”'}`;
+  if (el.tipo === 'qrcode') return `QR · ${el.campo ? '{' + rot(el.campo) + '}' : '“' + el.texto + '”'}`;
+  if (el.tipo === 'caixa') return `${el.w}×${el.h} · esp. ${el.esp}${el.preenchido ? ' · cheia' : ''}`;
+  if (el.tipo === 'linha') return `${el.orient === 'V' ? 'vertical' : 'horizontal'} · ${el.w}`;
+  if (el.tipo === 'circulo') return `Ø ${el.d}`;
+  if (el.tipo === 'imagem') return `${el.w}×${el.h} · limiar ${el.limiar}`;
+  return `${el.w} de largura`;
+}
+function edObjs() {
+  $('#ed-objs').innerHTML = L.lay.elementos.slice().reverse().map(el => `<button class="obj${L.sel.includes(el.id) ? ' on' : ''}" data-clique="objeto" data-id="${esc(el.id)}" title="${esc(infoEl(el))}">
+    <i style="background:${COR_TIPO[el.tipo]}">${ICO_TIPO[el.tipo]}</i><span>${esc(nomeEl(el))}${el.grupo ? ' ⛓' : ''}</span></button>`).join('') || '<div class="muted" style="padding:8px;font-size:12.5px">Etiqueta vazia.</div>';
+}
+function edSelecionar(id, ev) {
+  const el = elDe(id); if (!el) return;
+  if (ev && ev.shiftKey) L.sel = L.sel.includes(id) ? L.sel.filter(i => i !== id) : [...L.sel, id]; else L.sel = [id];
+  edDesenhar(); edObjs(); edProps(); edFerr();
+}
+
+// propriedades
+function pNum(rot, k, v, min, max, passo) { return `<label class="tf"><span>${rot}</span><input class="ctl" type="number" value="${v ?? 0}" ${min != null ? `min="${min}"` : ''} ${max != null ? `max="${max}"` : ''} step="${passo || 1}" oninput="edSet('${k}', this.value, 'n')" onchange="edFim()"></label>`; }
+function pTxt(rot, k, v, ph) { return `<label class="tf w100"><span>${rot}</span><input class="ctl" value="${esc(v ?? '')}" placeholder="${esc(ph || '')}" oninput="edSet('${k}', this.value)" onchange="edFim()"></label>`; }
+function pSel(rot, k, v, ops, w100) { return `<label class="tf${w100 ? ' w100' : ''}"><span>${rot}</span><select class="ctl" onchange="edSet('${k}', this.value);edFim();edProps()">${ops.map(([a, b]) => `<option value="${esc(a)}" ${String(a) === String(v) ? 'selected' : ''}>${esc(b)}</option>`).join('')}</select></label>`; }
+function pChk(rot, k, v) { return `<label class="chk"><input type="checkbox" ${v ? 'checked' : ''} onchange="edSet('${k}', this.checked, 'b');edFim()">${rot}</label>`; }
+function opsCampos() { return [['', '— escolha —']].concat((L.info.campos || []).map(c => [c.id, `${c.rotulo} {${c.id}}`])); }
+function pDado(el) {
+  const modo = el.campo ? 'campo' : 'fixo';
+  return `<label class="tf w100"><span>Conteúdo</span><select class="ctl" onchange="edModoDado(this.value)"><option value="campo" ${modo === 'campo' ? 'selected' : ''}>Campo do pedido</option><option value="fixo" ${modo === 'fixo' ? 'selected' : ''}>Valor fixo</option></select></label>` +
+    (modo === 'campo' ? pSel('Campo', 'campo', el.campo, opsCampos(), true) + `<div class="p-dica">Amostra: <b>${esc((L.info.amostra || {})[el.campo] ?? '—')}</b></div>` : pTxt('Valor fixo', 'texto', el.texto, 'Digite o texto fixo'));
+}
+function edModoDado(m) {
+  const el = selEls()[0]; if (!el) return; pushHist();
+  if (m === 'campo') { el.campo = el.campo || ((L.info.campos || [])[0] || {}).id || ''; } else { el.campo = ''; el.texto = el.texto || 'TEXTO'; }
+  edDesenhar(); edObjs(); edProps();
+}
+function edSet(k, v, tipo) {
+  const sel = selEls(); if (!sel.length) { // etiqueta
+    if (!L.editando) { pushHist(); L.editando = true; }
+    if (k.startsWith('g.')) L.lay.global[k.slice(2)] = parseFloat(v) || 0; else L.lay[k] = Math.max(100, Math.min(2000, num(v)));
+    edDesenhar(); layBotoes(); return;
+  }
+  if (!L.editando) { pushHist(); L.editando = true; }
+  const el = sel[0];
+  el[k] = tipo === 'n' ? (parseFloat(v) || 0) : tipo === 'b' ? !!v : v;
+  if (el.tipo === 'imagem' && ['limiar', 'dither', 'inv'].includes(k)) { edBinarizar(el).then(edDesenhar); return; }
+  if (el.tipo === 'imagem' && (k === 'w' || k === 'h')) { /* bitmap é redimensionado pelo motor */ }
+  edDesenhar();
+  if (k === 'nome' || k === 'campo' || k === 'texto') edObjs();
+}
+function edFim() { L.editando = false; edObjs(); }
+function edProps() {
+  const sel = selEls(), P = $('#ed-props');
+  if (!L.lay) { P.innerHTML = ''; return; }
+  if (!sel.length) {
+    const g = L.lay.global || {};
+    P.innerHTML = `<div class="p-tit"><small>Nada selecionado</small><b>Etiqueta</b></div>
+      ${pNum('Largura (pontos)', 'largura', L.lay.largura, 100, 2000)}${pNum('Altura (pontos)', 'altura', L.lay.altura, 100, 2000)}
+      <div class="p-dica">203 dpi: 8 pontos = 1 mm. ${Math.round(L.lay.largura / 8)} × ${Math.round(L.lay.altura / 8)} mm.</div>
+      <div class="p-sec">Ajuste da impressora</div>
+      ${pNum('Escala', 'g.escala', g.escala, 0.3, 1.5, 0.01)}${pNum('Desloc. X', 'g.desloc_x', g.desloc_x, -400, 400)}${pNum('Desloc. Y', 'g.desloc_y', g.desloc_y, -400, 400)}
+      <div class="p-dica">Não mexe no desenho: corrige a posição na impressora (o motor aplica ao gerar o ZPL).</div>
+      <div class="p-sec">Campos disponíveis</div>
+      <div class="campos-lista">${(L.info.campos || []).map(c => `<button data-clique="campo" data-id="${esc(c.id)}" title="Inserir {${esc(c.id)}}"><span>${esc(c.rotulo)}</span><span>${esc((L.info.amostra || {})[c.id] ?? '')}</span></button>`).join('')}</div>
+      <div class="p-dica">Clique num campo para inserir. Os valores são a amostra da etiqueta de teste.</div>`;
+    return;
+  }
+  if (sel.length > 1) {
+    const grupo = sel.every(e => e.grupo && e.grupo === sel[0].grupo);
+    P.innerHTML = `<div class="p-tit"><small>Seleção</small><b>${sel.length} objetos</b></div>
+      <div class="p-dica">Arraste para mover juntos. Os botões de alinhar usam a caixa da seleção.</div>
+      <button class="btn sm bloco" onclick="edAgrupar(${!grupo})">${grupo ? 'Desagrupar' : 'Agrupar'}</button>
+      <button class="btn sm bloco" onclick="edExcluir()">Excluir ${sel.length} objetos</button>`;
+    return;
+  }
+  const el = sel[0];
+  let h = `<div class="p-tit"><small>${esc({ texto: 'Texto', barcode: 'Código de barras', qrcode: 'QR Code', caixa: 'Caixa', linha: 'Linha', circulo: 'Círculo', imagem: 'Imagem', tabela: 'Tabela de grade' }[el.tipo])}</small><b>${esc(nomeEl(el))}</b></div>
+    ${pTxt('Nome', 'nome', el.nome)}${pNum('X', 'x', el.x)}${pNum('Y', 'y', el.y)}`;
+  if (el.tipo === 'texto') {
+    h += `<div class="p-sec">Conteúdo</div>${pDado(el)}<div class="p-sec">Fonte</div>${pNum('Altura', 'fonte', el.fonte, 5, 500)}${pNum('Largura', 'larg', el.larg, 5, 500)}
+      ${pNum('Caixa de texto (0 = livre)', 'fb', el.fb, 0, 2000)}${pSel('Alinhamento', 'align', el.align, [['L', 'Esquerda'], ['C', 'Centro'], ['R', 'Direita'], ['J', 'Justificado']])}
+      ${pChk('Invertido (branco sobre preto)', 'invertido', el.invertido)}<div class="p-dica">Campo com caixa de texto encolhe a fonte quando o valor não cabe.</div>`;
+  } else if (el.tipo === 'barcode') {
+    h += `<div class="p-sec">Dado</div>${pDado(el)}<div class="p-sec">Barras</div>${pSel('Simbologia', 'simb', el.simb, Object.entries(L.info.simbologias || { code128: 'Code 128' }), true)}
+      ${pNum('Altura', 'h', el.h, 10, 500)}${pNum('Módulo (1–10)', 'modulo', el.modulo, 1, 10)}${pChk('Mostrar o texto embaixo', 'legenda', el.legenda)}
+      <div class="p-dica">Desenho ilustrativo: a largura é a real, o padrão das barras não.</div>`;
+  } else if (el.tipo === 'qrcode') {
+    h += `<div class="p-sec">Dado</div>${pDado(el)}<div class="p-sec">QR</div>${pNum('Ampliação (1–10)', 'mag', el.mag, 1, 10)}${pSel('Correção', 'nivel', el.nivel, [['L', 'L · 7%'], ['M', 'M · 15%'], ['Q', 'Q · 25%'], ['H', 'H · 30%']])}`;
+  } else if (el.tipo === 'caixa') {
+    h += `<div class="p-sec">Forma</div>${pNum('Largura', 'w', el.w, 1, 2000)}${pNum('Altura', 'h', el.h, 1, 2000)}${pNum('Espessura', 'esp', el.esp, 1, 500)}${pChk('Preenchida', 'preenchido', el.preenchido)}`;
+  } else if (el.tipo === 'linha') {
+    h += `<div class="p-sec">Linha</div>${pNum('Comprimento', 'w', el.w, 1, 2000)}${pNum('Espessura', 'esp', el.esp, 1, 100)}${pSel('Direção', 'orient', el.orient, [['H', 'Horizontal'], ['V', 'Vertical']])}`;
+  } else if (el.tipo === 'circulo') {
+    h += `<div class="p-sec">Forma</div>${pNum('Diâmetro', 'd', el.d, 2, 2000)}${pNum('Espessura', 'esp', el.esp, 1, 500)}${pChk('Preenchido', 'preenchido', el.preenchido)}`;
+  } else if (el.tipo === 'imagem') {
+    h += `<div class="p-sec">Imagem</div>${pNum('Largura', 'w', el.w, 8, 2000)}${pNum('Altura', 'h', el.h, 8, 2000)}${pNum('Limiar (0–100)', 'limiar', el.limiar, 0, 100)}
+      ${pChk('Pontilhado (fotos)', 'dither', el.dither)}${pChk('Inverter preto e branco', 'inv', el.inv)}
+      <button class="btn sm bloco" onclick="$('#ed-img').value='';$('#ed-img').click()">Trocar imagem…</button><div class="p-dica">Vira bitmap de 1 bit (^GFA) com ${el.hw}×${el.hh} pontos.</div>`;
+  } else if (el.tipo === 'tabela') {
+    h += `<div class="p-sec">Tabela</div>${pNum('Largura', 'w', el.w, 200, 2000)}${pNum('Alt. cabeçalho', 'h_cab', el.h_cab, 0, 200)}${pNum('Alt. linha', 'h_lin', el.h_lin, 0, 200)}
+      ${pNum('Larg. cor', 'w_cor', el.w_cor, 0, 600)}${pNum('Larg. total', 'w_total', el.w_total, 0, 600)}<div class="p-sec">Fontes</div>${pNum('Títulos', 'f_tit', el.f_tit, 0, 200)}${pNum('Tamanhos (0 = auto)', 'f_cab', el.f_cab, 0, 200)}
+      ${pNum('Cor', 'f_cor', el.f_cor, 0, 200)}${pNum('Valores', 'f_val', el.f_val, 0, 200)}${pChk('Linhas separadoras', 'sep', el.sep)}<div class="p-dica">Até 5 linhas de cor no tamanho normal; com mais, linhas e fontes encolhem.</div>`;
+  }
+  h += `<div class="p-sec">Avançado</div>${pSel('Quando sai', 'cond', el.cond || '', [['', 'Sempre'], ['lacre', 'Só se o campo obs tiver LACRE']], true)}
+    <div class="linha" style="width:100%;gap:6px;margin-top:4px"><button class="btn sm" style="flex:1" onclick="edDuplicar()">Duplicar</button><button class="btn sm" style="flex:1" onclick="edExcluir()">Excluir</button></div>`;
+  P.innerHTML = h;
+}
+function edInserirCampo(id) {
+  pushHist();
+  const el = { id: novoId('e'), tipo: 'texto', nome: 'Campo: ' + id, x: 40, y: Math.round(L.lay.altura / 2), fonte: 30, larg: 30, texto: '', campo: id, fb: 300, align: 'L', invertido: false };
+  L.lay.elementos.push(el); L.sel = [el.id]; edTudo();
+}
+document.addEventListener('keydown', (ev) => {
+  if (S.funcao !== 'layouts' || !L.lay || document.querySelector('.modal.on')) return;
+  const tag = (ev.target.tagName || '').toLowerCase();
+  if (['input', 'select', 'textarea'].includes(tag)) { if (ev.ctrlKey && ev.key.toLowerCase() === 's') { ev.preventDefault(); laySalvar(); } return; }
+  const k = ev.key, ctrl = ev.ctrlKey || ev.metaKey, passo = ev.shiftKey ? 10 : 1;
+  if (ctrl && k.toLowerCase() === 'z' && !ev.shiftKey) { ev.preventDefault(); edDesfazer(); }
+  else if (ctrl && (k.toLowerCase() === 'y' || (k.toLowerCase() === 'z' && ev.shiftKey))) { ev.preventDefault(); edRefazer(); }
+  else if (ctrl && k.toLowerCase() === 'd') { ev.preventDefault(); edDuplicar(); }
+  else if (ctrl && k.toLowerCase() === 's') { ev.preventDefault(); laySalvar(); }
+  else if (k === 'Delete' || k === 'Backspace') { if (L.sel.length) { ev.preventDefault(); edExcluir(); } }
+  else if (k === 'Escape') { L.sel = []; edDesenhar(); edObjs(); edProps(); edFerr(); }
+  else if (k.startsWith('Arrow') && L.sel.length) { ev.preventDefault(); edMover(k === 'ArrowLeft' ? -passo : k === 'ArrowRight' ? passo : 0, k === 'ArrowUp' ? -passo : k === 'ArrowDown' ? passo : 0); }
+});
+window.addEventListener('resize', () => { if (S.funcao === 'layouts' && L.lay) edAjustar(); });
+
+// ações do topo
+async function laySalvar() {
+  if (!L.lay || !L.sujo) return;
+  $('#lay-salvar').disabled = true;
+  const r = await api('lay_salvar', { mid: L.mid, layout: L.lay });
+  if (!r.ok) { toast(r.erro || 'Erro ao salvar.', 'err'); layBotoes(); return; }
+  L.lay = JSON.parse(JSON.stringify(r.layout)); L.sujo = false; L.info.editado = true; L.sel = L.sel.filter(id => elDe(id));
+  toast(r.msg || 'Layout salvo.', 'ok'); edTudo();
+}
+async function layRestaurar() {
+  if (!L.mid) return;
+  if (!L.confRest) { L.confRest = true; layBotoes(); setTimeout(() => { L.confRest = false; layBotoes(); }, 4000); return; }
+  L.confRest = false;
+  const r = await api('lay_restaurar', { mid: L.mid });
+  if (!r.ok) { toast(r.erro, 'err'); layBotoes(); return; }
+  Object.assign(L, { lay: JSON.parse(JSON.stringify(r.layout)), sel: [], hist: [], fut: [], sujo: false });
+  L.info.editado = !!r.editado; toast(r.msg, 'ok'); edTudo();
+}
+async function layDesfazerSalvo() {
+  const r = await api('lay_desfazer', { mid: L.mid });
+  if (!r.ok) { toast(r.erro, 'err'); return; }
+  Object.assign(L, { lay: JSON.parse(JSON.stringify(r.layout)), sel: [], hist: [], fut: [], sujo: false });
+  L.info.editado = true; toast(r.msg, 'ok'); edTudo();
+}
+async function layTeste() {
+  const r = await api('lay_teste', { mid: L.mid, layout: L.lay });
+  toast(r.ok ? r.msg : r.erro, r.ok ? 'ok' : 'err');
+}
+async function layVerZpl() {
+  const r = await api('lay_previa', { mid: L.mid, layout: L.lay });
+  if (!r.ok) { toast(r.erro, 'err'); return; }
+  $('#m-zpl-txt').textContent = r.zpl; msg('m-zpl-msg', `${r.zpl.split('\n').length} linhas`); abrirModal('m-zpl');
+}
+function copiarZpl() {
+  const t = $('#m-zpl-txt').textContent;
+  (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => msg('m-zpl-msg', 'Copiado.', 'ok'), () => {
+    const r = document.createRange(); r.selectNodeContents($('#m-zpl-txt')); const s = getSelection(); s.removeAllRanges(); s.addRange(r); msg('m-zpl-msg', 'Selecionado: Ctrl+C para copiar.');
+  });
+}
+let saidaPend = null;
+function bloquearSaida(acao) { if (S.funcao !== 'layouts' || !L.sujo) return false; saidaPend = acao; abrirModal('m-sair'); return true; }
+function sairCancelar() { saidaPend = null; fecharModal('m-sair'); }
+function sairConfirmar() { fecharModal('m-sair'); L.sujo = false; L.mid = null; L.lay = null; const a = saidaPend; saidaPend = null; if (a) a(); }
+
+// ═════════════════════════════════════════════════════════════════════
+// ETIQUETA AVULSA (modelos)
+// ═════════════════════════════════════════════════════════════════════
+const AV = { sel: null, info: null, linhas: [{}], copias: 1, colar: false, confExc: false, caminho: '' };
+async function avuIniciar() {
+  const r = await api('mod_listar');
+  S.modelos = r.ok ? r.modelos : [];
+  if (!S.modelos.length) {
+    $('#avu-corpo').innerHTML = `<div class="box"><div class="vazio-grande">${ic(ICO_P.mod, 42)}<b style="color:var(--text);font-size:16px">Nenhum modelo avulso ainda</b>
+      <span>Crie um modelo em branco ou cole o ZPL de uma etiqueta pronta: ele vira layout editável.</span><button class="btn pri" onclick="nmAbrir()">Criar o primeiro modelo</button></div></div>`;
+    return;
+  }
+  if (!S.modelos.some(m => m.nome === AV.sel)) AV.sel = S.modelos[0].nome;
+  await avuCarregar();
+}
+async function avuCarregar() {
+  const r = await api('mod_chamar', { mid: AV.sel, funcao: 'avulsa_info', payload: {} });
+  if (!r.ok) { $('#avu-corpo').innerHTML = `<div class="aviso err">${esc(r.erro)}</div>`; return; }
+  AV.info = r; AV.linhas = [{}]; AV.confExc = false;
+  avuRender();
+}
+function avuEscolher(nome) { AV.sel = nome; avuCarregar(); }
+function avuRender() {
+  const c = AV.info.campos || [];
+  $('#avu-corpo').innerHTML = `<div class="avu"><div class="avu-main">
+    <section class="box pad"><div class="abas">${S.modelos.map(m => `<button class="${m.nome === AV.sel ? 'on' : ''}" data-clique="modelo" data-nome="${esc(m.nome)}">${esc(m.label)}</button>`).join('')}</div></section>
+    <section class="box" style="overflow:hidden"><div class="hd-tab"><span class="rot">Etiquetas</span><span class="nota" id="avu-cont"></span>
+      <label class="campo" style="flex-direction:row;align-items:center;gap:8px">Cópias<input class="inp" style="width:70px;height:34px" value="${esc(AV.copias)}" oninput="AV.copias=this.value.replace(/\\D/g,'');avuContar()"></label></div>
+      <div class="tab-rol" style="max-height:calc(100vh - 470px)"><table class="t"><thead><tr><th>#</th>${c.map(x => `<th>${esc(x.label)}</th>`).join('')}<th style="width:90px">Cópias</th><th></th></tr></thead><tbody id="avu-tab"></tbody></table></div>
+      <div class="hd-tab" style="border-top:1px solid var(--rim)"><button class="btn sm" onclick="avuLinha()">+ Linha</button><button class="btn sm" onclick="AV.colar=!AV.colar;avuRender()">Colar do Excel</button>
+        <span class="esp"></span><input class="inp" id="avu-arq" placeholder="Planilha (.xlsx ou .csv)" value="${esc(AV.caminho)}" style="height:32px;width:240px" oninput="AV.caminho=this.value"><button class="btn sm" onclick="avuEscolherArq()">Escolher…</button><button class="btn sm" onclick="avuArquivo()">Carregar</button></div>
+      ${AV.colar ? `<div style="padding:0 16px 14px"><textarea class="inp" id="avu-colar" placeholder="Cole as linhas copiadas do Excel. A primeira linha pode ser o cabeçalho (${esc(c.map(x => x.label).join(', '))})."></textarea>
+        <div style="margin-top:8px"><button class="btn sm pri" onclick="avuColar()">Usar estas linhas</button></div></div>` : ''}
+    </section>
+    <div class="acoes-exp"><button class="btn pri grande" onclick="avuImprimir()">Imprimir</button><button class="btn grande" onclick="avuTeste()">Teste</button>
+      <button class="btn grande" onclick="avuEditar()">Editar layout</button><button class="btn grande ${AV.confExc ? 'conf' : ''}" onclick="avuExcluir()">${AV.confExc ? 'Confirmar exclusão?' : 'Excluir modelo'}</button></div>
+    <div class="msg" id="avu-msg"></div></div>
+    <aside class="avu-lat"><section class="box pad"><div class="rot-l"><span class="rot">Prévia</span><span class="muted" style="font-size:12px">${Math.round((AV.info.layout.largura || 800) / 8)} × ${Math.round((AV.info.layout.altura || 560) / 8)} mm</span></div><div id="avu-prev"></div></section>
+      <section class="box pad"><div class="rot-l"><span class="rot">Histórico</span></div><div id="avu-hist">${(AV.info.historico || []).map(h => `<div class="evento"><span class="quando" style="min-width:90px">${esc(h.quando)}</span><span>${esc(h.etiquetas)} etiqueta(s)</span></div>`).join('') || '<span class="muted" style="font-size:13px">Nada impresso ainda.</span>'}</div></section></aside></div>`;
+  avuRenderTab(); avuPrevia();
+}
+function avuRenderTab() {
+  const c = AV.info.campos || [];
+  $('#avu-tab').innerHTML = AV.linhas.map((l, i) => `<tr><td class="muted">${i + 1}</td>${c.map(x => `<td><input class="inp" value="${esc(l[x.id] || '')}" data-avu-linha="${i}" data-avu-campo="${esc(x.id)}"></td>`).join('')}
+    <td><input class="inp" value="${esc(l._copias || '')}" placeholder="${esc(AV.copias)}" oninput="AV.linhas[${i}]._copias=this.value.replace(/\\D/g,'');avuContar()"></td><td><button class="btn sm" onclick="avuTirar(${i})" aria-label="Remover linha">✕</button></td></tr>`).join('');
+  avuContar();
+}
+function avuLinhasValidas() { return AV.linhas.filter(l => Object.entries(l).some(([k, v]) => k !== '_copias' && String(v || '').trim())); }
+function avuContar() { const ls = avuLinhasValidas(), cop = num(AV.copias) || 1; const n = ls.reduce((a, l) => a + (num(l._copias) || cop), 0); const el = $('#avu-cont'); if (el) el.textContent = `${ls.length} linha(s) · ${n} etiqueta(s)`; }
+function avuLinha() { AV.linhas.push({}); avuRenderTab(); }
+function avuTirar(i) { AV.linhas.splice(i, 1); if (!AV.linhas.length) AV.linhas.push({}); avuRenderTab(); avuPrevia(); }
+function avuPrevia() {
+  const l = avuLinhasValidas()[0] || {}, am = {};
+  (AV.info.campos || []).forEach(c => { am[c.id] = l[c.id] || c.label.toUpperCase(); });
+  $('#avu-prev').innerHTML = svgEtiqueta(AV.info.layout, { amostra: am, volume: null, tamanhos: [] });
+}
+function avuTSV(texto) {
+  const c = AV.info.campos || [], linhas = String(texto || '').replace(/\r/g, '').split('\n').filter(x => x.trim());
+  if (!linhas.length) return [];
+  const cab = linhas[0].split('\t').map(norm);
+  const mapa = cab.map(h => { const x = c.find(cc => norm(cc.id) === h || norm(cc.label) === h); return x ? x.id : (h === 'copias' || h === 'cópias' ? '_copias' : null); });
+  const temCab = mapa.some(Boolean);
+  return linhas.slice(temCab ? 1 : 0).map(t => { const cols = t.split('\t'), o = {};
+    if (temCab) mapa.forEach((k, i) => { if (k) o[k] = (cols[i] || '').trim(); }); else c.forEach((cc, i) => { o[cc.id] = (cols[i] || '').trim(); });
+    return o; });
+}
+function avuColar() { const ls = avuTSV($('#avu-colar').value); if (!ls.length) { msg('avu-msg', 'Nada para usar.', 'err'); return; } AV.linhas = ls; AV.colar = false; avuRender(); msg('avu-msg', `${ls.length} linha(s) carregada(s).`, 'ok'); }
+async function avuEscolherArq() { const r = await api('escolher_arquivo', {}); if (r.ok) { AV.caminho = r.caminho; avuRender(); } else if (!r.cancelado) msg('avu-msg', r.erro, 'err'); }
+async function avuArquivo() {
+  const cam = ($('#avu-arq').value || '').trim(); if (!cam) { msg('avu-msg', 'Informe o caminho da planilha.', 'err'); return; }
+  const r = await api('mod_chamar', { mid: AV.sel, funcao: 'avulsa_arquivo', payload: { caminho: cam } });
+  if (!r.ok) { msg('avu-msg', r.erro, 'err'); return; }
+  AV.linhas = avuTSV(r.texto); if (!AV.linhas.length) AV.linhas = [{}]; AV.caminho = cam; avuRender(); msg('avu-msg', `${r.arquivo}: ${AV.linhas.length} linha(s).`, 'ok');
+}
+async function avuImprimir() {
+  const ls = avuLinhasValidas(); if (!ls.length) { msg('avu-msg', 'Preencha ao menos uma linha.', 'err'); return; }
+  msg('avu-msg', 'Enviando…');
+  const r = await api('mod_chamar', { mid: AV.sel, funcao: 'avulsa_imprimir', payload: { linhas: ls, copias: num(AV.copias) || 1 } });
+  msg('avu-msg', r.ok ? r.msg : r.erro, r.ok ? 'ok' : 'err'); if (r.ok) { toast(r.msg, 'ok'); const i = await api('mod_chamar', { mid: AV.sel, funcao: 'avulsa_info', payload: {} }); if (i.ok) { AV.info.historico = i.historico; avuRenderHist(); } }
+}
+function avuRenderHist() { $('#avu-hist').innerHTML = (AV.info.historico || []).map(h => `<div class="evento"><span class="quando" style="min-width:90px">${esc(h.quando)}</span><span>${esc(h.etiquetas)} etiqueta(s)</span></div>`).join(''); }
+async function avuTeste() {
+  const r = await api('mod_chamar', { mid: AV.sel, funcao: 'avulsa_teste', payload: { linha: avuLinhasValidas()[0] || null } });
+  msg('avu-msg', r.ok ? r.msg : r.erro, r.ok ? 'ok' : 'err');
+}
+function avuEditar() { S.cli.layouts = AV.sel; salvarCli(); L.mid = null; ir('layouts'); }
+async function avuExcluir() {
+  if (!AV.confExc) { AV.confExc = true; avuRender(); setTimeout(() => { if (AV.confExc) { AV.confExc = false; if (S.funcao === 'avulsa') avuRender(); } }, 4000); return; }
+  const r = await api('mod_chamar', { mid: AV.sel, funcao: 'excluir_modelo', payload: {} });
+  if (!r.ok) { msg('avu-msg', r.erro, 'err'); return; }
+  toast('Modelo excluído (o arquivo fica guardado como .excluido).', 'ok'); AV.sel = null; avuIniciar();
+}
+
+// Novo modelo
+const NM = { op: 'branco', conv: null };
+function nmAbrir() {
+  NM.op = 'branco'; NM.conv = null;
+  ['nm-zpl', 'nm-campos', 'nm-nome'].forEach(id => document.getElementById(id).value = '');
+  $('#nm-res').innerHTML = ''; msg('nm-msg', '');
+  $('#nm-base').innerHTML = S.modelos.map(m => `<option value="${esc(m.nome)}">${esc(m.label)}</option>`).join('');
+  nmOp('branco'); abrirModal('m-nm');
+}
+function nmOp(op) {
+  NM.op = op;
+  $('#nm-ops').innerHTML = [['branco', 'Em branco'], ['modelo', 'Copiar um modelo'], ['zpl', 'Colar ZPL']].map(([k, t]) =>
+    `<button class="${k === op ? 'on' : ''}" onclick="nmOp('${k}')" ${k === 'modelo' && !S.modelos.length ? 'disabled title="Ainda não há modelos"' : ''}>${t}</button>`).join('');
+  $('#nm-base-l').hidden = op !== 'modelo'; $('#nm-zpl-l').hidden = op !== 'zpl';
+  nmPrevia();
+}
+function nmPrevia() {
+  const p = $('#nm-prev');
+  if (NM.op === 'zpl' && NM.conv) p.innerHTML = svgEtiqueta(NM.conv.layout, { amostra: NM.conv.valores || {}, volume: null, tamanhos: [] });
+  else if (NM.op === 'branco') p.innerHTML = '<div class="muted" style="font-size:13px">Começa com uma moldura e o logo Spool; edite no editor.</div>';
+  else p.innerHTML = '<div class="muted" style="font-size:13px">Usa o layout do modelo escolhido.</div>';
+}
+async function nmConverter() {
+  const zpl = $('#nm-zpl').value;
+  if (!zpl.trim()) { msg('nm-msg', 'Cole o ZPL primeiro.', 'err'); return; }
+  const r = await api('mod_importar_zpl', { zpl });
+  if (!r.ok) { NM.conv = null; msg('nm-msg', r.erro, 'err'); nmPrevia(); return; }
+  NM.conv = r; msg('nm-msg', '');
+  if (r.campos && r.campos.length && !$('#nm-campos').value) $('#nm-campos').value = r.campos.join(', ');
+  const vars = r.variaveis || [];
+  $('#nm-res').innerHTML = `<div class="ok-box aviso ok">${Object.entries(r.resumo || {}).map(([t, n]) => `${n} ${esc(t)}`).join(' · ')}</div>` +
+    (r.avisos || []).map(a => `<div class="aviso" style="margin-top:6px">${esc(a)}</div>`).join('') +
+    (vars.length ? `<div class="rot" style="margin-top:12px">Textos que podem virar campo</div>` + vars.map(id => `<div class="var-l"><span>“${esc((r.valores || {})[id] || id)}”</span><input class="inp" data-var="${esc(id)}" placeholder="nome do campo"></div>`).join('') : '');
+  nmPrevia();
+}
+async function nmSalvar() {
+  const nome = $('#nm-nome').value.trim();
+  if (!nome) { msg('nm-msg', 'Informe o nome do modelo.', 'err'); return; }
+  const dados = { nome, origem: NM.op, campos: $('#nm-campos').value };
+  if (NM.op === 'modelo') dados.base = $('#nm-base').value;
+  if (NM.op === 'zpl') {
+    dados.zpl = $('#nm-zpl').value; const mapa = {};
+    document.querySelectorAll('#nm-res [data-var]').forEach(i => { if (i.value.trim()) mapa[i.dataset.var] = i.value.trim(); });
+    dados.mapa = mapa;
+  }
+  const r = await api('mod_criar', dados);
+  if (!r.ok) { msg('nm-msg', r.erro, 'err'); return; }
+  fecharModal('m-nm');
+  const l = await api('mod_listar'); if (l.ok) S.modelos = l.modelos;
+  toast(`Modelo “${nome}” criado.`, 'ok');
+  S.cli.layouts = r.id; salvarCli(); L.mid = null;
+  if (S.funcao === 'layouts') { renderCli('layouts'); layIniciar(); } else ir('layouts');
+}
+</script>
+</body>
+</html>

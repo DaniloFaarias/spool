@@ -1,0 +1,22 @@
+{
+  "id": "demeter",
+  "label": "Deméter Alimentos",
+  "grupo": "Alimentos",
+  "sub": "Expedição · lote e validade",
+  "icon": "DM",
+  "accent": "#3f9d5a",
+  "version": "1.0.0",
+  "clientes_banco": ["DEMETER"],
+  "recursos": {"impressao": true, "historico": true, "zpl": true, "estoque": true},
+  "copias": 1,
+  "volumes": {"modo": "itens", "max_por_volume": 30},
+  "campos": [
+    {"id": "referencia", "rotulo": "Referência", "origem": "referencia", "amostra": "AL001"},
+    {"id": "descricao", "rotulo": "Descrição", "origem": "descricao", "amostra": "Café torrado 500 g"},
+    {"id": "unidades", "rotulo": "Unidades", "origem": "total", "amostra": "24"},
+    {"id": "lote", "rotulo": "Lote", "origem": "LOTE", "amostra": "L2612A"},
+    {"id": "validade", "rotulo": "Validade", "origem": "VALIDADE", "amostra": "30/06/2027"}
+  ],
+  "bloqueios": [{"tipo": "outro_cliente"}, {"tipo": "sem_saldo"}],
+  "zpl": {}
+}

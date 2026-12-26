@@ -1,0 +1,20 @@
+{
+  "versao": 3, "largura": 800, "altura": 560,
+  "global": {"escala": 1.0, "desloc_x": 0, "desloc_y": 0},
+  "elementos": [
+    {"id": "moldura", "tipo": "caixa", "nome": "Moldura", "x": 16, "y": 16, "w": 768, "h": 528, "esp": 3, "preenchido": false},
+    {"id": "cliente", "tipo": "texto", "nome": "Cliente", "x": 35, "y": 34, "fonte": 34, "larg": 34, "campo": "cliente", "fb": 480, "align": "L"},
+    {"id": "rot_pedido", "tipo": "texto", "nome": "Rótulo pedido", "x": 35, "y": 84, "fonte": 22, "larg": 22, "texto": "PEDIDO"},
+    {"id": "pedido", "tipo": "texto", "nome": "Pedido", "x": 35, "y": 110, "fonte": 40, "larg": 40, "campo": "pedido"},
+    {"id": "rot_pedcli", "tipo": "texto", "nome": "Rótulo pedido do cliente", "x": 260, "y": 84, "fonte": 22, "larg": 22, "texto": "PEDIDO CLIENTE"},
+    {"id": "pedido_cliente", "tipo": "texto", "nome": "Pedido do cliente", "x": 260, "y": 110, "fonte": 40, "larg": 40, "campo": "pedido_cliente"},
+    {"id": "rot_volume", "tipo": "texto", "nome": "Rótulo volume", "x": 560, "y": 34, "fonte": 22, "larg": 22, "texto": "VOLUME", "fb": 200, "align": "C"},
+    {"id": "volume", "tipo": "texto", "nome": "Volume", "x": 560, "y": 62, "fonte": 70, "larg": 60, "campo": "volume", "fb": 200, "align": "C"},
+    {"id": "referencia", "tipo": "texto", "nome": "Referência", "x": 35, "y": 168, "fonte": 34, "larg": 34, "campo": "referencia"},
+    {"id": "descricao", "tipo": "texto", "nome": "Descrição", "x": 200, "y": 172, "fonte": 26, "larg": 26, "campo": "descricao", "fb": 560},
+    {"id": "tabela", "tipo": "tabela", "nome": "Grade", "x": 35, "y": 215, "w": 730, "h_cab": 34, "h_lin": 36, "w_cor": 150, "w_total": 140, "f_tit": 24, "f_cab": 0, "f_cor": 30, "f_val": 32, "sep": true},
+    {"id": "codigo", "tipo": "barcode", "nome": "Código do pedido", "x": 35, "y": 440, "campo": "pedido", "simb": "code128", "h": 70, "modulo": 3, "legenda": true},
+    {"id": "rot_pecas", "tipo": "texto", "nome": "Rótulo peças", "x": 560, "y": 450, "fonte": 22, "larg": 22, "texto": "PEÇAS", "fb": 200, "align": "C"},
+    {"id": "pecas", "tipo": "texto", "nome": "Peças", "x": 560, "y": 478, "fonte": 44, "larg": 44, "campo": "pecas", "fb": 200, "align": "C"}
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "id": "hefesto",
+  "label": "Hefesto Autopeças",
+  "grupo": "Distribuidor",
+  "sub": "Expedição · ZPL",
+  "icon": "HF",
+  "accent": "#e0782b",
+  "version": "1.0.0",
+  "clientes_banco": ["HEFESTO"],
+  "recursos": {"impressao": true, "historico": true, "zpl": true, "estoque": true},
+  "copias": 1,
+  "volumes": {"modo": "itens", "max_por_volume": 20},
+  "campos": [
+    {"id": "referencia", "rotulo": "Referência", "origem": "referencia", "amostra": "AP001"},
+    {"id": "descricao", "rotulo": "Descrição", "origem": "descricao", "amostra": "Pastilha de freio dianteira"},
+    {"id": "unidades", "rotulo": "Unidades", "origem": "total", "amostra": "12"}
+  ],
+  "bloqueios": [{"tipo": "outro_cliente"}],
+  "zpl": {}
+}

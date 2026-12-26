@@ -1,0 +1,28 @@
+# Segredos e configuração de produção: nunca entram no repositório
+*.dat
+*_dados.py
+*.bkp
+.env
+credenciais*
+impressoras.json
+
+# Dados de operação
+Logs/
+*.log
+Historico/
+Saida/
+
+# Python e compilação
+__pycache__/
+*.pyc
+build/
+dist/
+*.spec.bak
+.venv/
+
+# Bancos: só o de demonstração entra
+*.sqlite
+!demo/spool_demo.sqlite
+
+# Configuração local (use spool.exemplo.toml como base)
+spool.toml

@@ -1,0 +1,18 @@
+{
+  "id": "selene",
+  "label": "Selene Cosméticos",
+  "grupo": "E-commerce",
+  "sub": "Expedição · etiqueta compacta",
+  "icon": "SE",
+  "accent": "#d14f93",
+  "version": "1.0.0",
+  "clientes_banco": ["SELENE"],
+  "recursos": {"impressao": true, "historico": true, "zpl": true, "estoque": true},
+  "copias": 1,
+  "volumes": {"modo": "unico"},
+  "campos": [
+    {"id": "itens", "rotulo": "Itens", "origem": "total", "amostra": "12"}
+  ],
+  "bloqueios": [{"tipo": "outro_cliente"}, {"tipo": "sem_ean"}],
+  "zpl": {}
+}

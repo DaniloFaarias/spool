@@ -1,0 +1,13 @@
+# Copie para spool.toml e ajuste. Sem spool.toml, o Spool roda a demonstração.
+dados = "C:/SpoolDados"            # layouts editados, histórico, saída, logs
+
+[banco]
+tipo = "sqlite"
+arquivo = "demo/spool_demo.sqlite"
+consultas = "demo/consultas"
+
+[impressora]
+tipo = "arquivo"                   # arquivo | rede | windows
+# host = "zebra-expedicao"            # rede
+# porta = 9100
+# nome = "ZDesigner GC420t"        # windows
