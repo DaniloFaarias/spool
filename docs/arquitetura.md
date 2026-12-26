@@ -181,3 +181,11 @@ Ganchos opcionais em `regras.py`, todos com o padrão como reserva: `montar_volu
 <dados>/saida/            (ZPL do destino "arquivo", PDFs)
 <dados>/logs/
 ```
+
+## Extensões (`spool/extensoes.py`)
+
+Se houver um pacote `spool_completa` importável, o Spool o carrega ao iniciar. Sem ele, nada muda.
+
+- `drivers() -> {"tipo": fabrica(banco_cfg, cfg)}`: tipos de banco extras aceitos em `[banco] tipo`.
+- `registrar(api, ext)`: `ext.acao(nome, funcao, travada=False)` soma ações ao `hub_call`; `ext.ouvir(f(evento, dados, resultado))` recebe cada ação travada que deu certo (impressão, reimpressão, layout salvo…); `ext.interface(js, css)` soma interface, entregue pela ação `ext_ui` e injetada pela página; `ext.edicao` nomeia a edição.
+- Erro ao registrar deixa o programa na versão aberta; erro de um ouvinte vai para o log e não derruba a ação.

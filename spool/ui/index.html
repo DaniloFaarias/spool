@@ -751,8 +751,17 @@ async function carregarInicio() {
   $('#versao').textContent = 'Spool ' + (r.versao || '');
   return true;
 }
+async function carregarExtensoes() {
+  // versão completa: CSS e JS extras vindos do pacote spool_completa (vazio na versão aberta)
+  const r = await api('ext_ui', {});
+  if (!r || !r.ok) return;
+  S.edicao = r.edicao || 'aberta';
+  if (r.css) { const st = document.createElement('style'); st.textContent = r.css; document.head.appendChild(st); }
+  if (r.js) { const sc = document.createElement('script'); sc.textContent = r.js; document.body.appendChild(sc); }
+}
 async function iniciar() {
   if (!(await carregarInicio())) return;
+  try { await carregarExtensoes(); } catch (e) { console.warn('extensões', e); }
   const h = lerHash();
   ir(h.f, h.p);
 }

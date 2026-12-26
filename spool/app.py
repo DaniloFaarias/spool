@@ -19,7 +19,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
-from spool import __version__, config
+from spool import __version__, config, extensoes
 from spool import impressora as impressoras
 from spool.banco import NUCLEO, Banco, SQLiteDriver, linhas_dict
 from spool.modelos import ModelosHub
@@ -139,7 +139,11 @@ class SpoolAPI:
         self._lock = threading.Lock()
 
         b = self.cfg.banco
-        self.banco = Banco(Path(b["consultas"]), SQLiteDriver(Path(b["arquivo"])))
+        if b["tipo"] == "sqlite":
+            driver = SQLiteDriver(Path(b["arquivo"]))
+        else:                                        # driver de uma extensão (versão completa)
+            driver = extensoes.drivers()[b["tipo"]](b, self.cfg)
+        self.banco = Banco(Path(b["consultas"]), driver)
         self.modulos = Modulos(self.cfg.modulos)
         self.layouts = Layouts(self.cfg.dados, self.modulos, simbologias=tuple(motor.simbologias()))
         self.historico = Historico(self.cfg.dados)
@@ -152,6 +156,7 @@ class SpoolAPI:
         enviar = self.impressora.enviar if self.impressora is not None else None
         self.modelos = ModelosHub(self.cfg.modelos, enviar)
         self.expedicao = Expedicao(self.banco, self.modulos, self.layouts, self.historico, self.impressora, motor)
+        self.ext = extensoes.carregar(self)
         log.info(f"Spool {__version__} iniciado (dados em {self.cfg.dados})")
 
     def fechar(self):
@@ -167,7 +172,7 @@ class SpoolAPI:
         try:
             if not RE_ACAO.match(acao):
                 return {"ok": False, "erro": "Ação inválida."}
-            f = getattr(self, "_a_" + acao, None)
+            f = getattr(self, "_a_" + acao, None) or self.ext.acoes.get(acao)
             if f is None:
                 return {"ok": False, "erro": f"Ação desconhecida: {acao}."}
             if isinstance(data_json, dict):
@@ -179,7 +184,8 @@ class SpoolAPI:
                     return {"ok": False, "erro": "Dados inválidos (JSON)."}
             if not isinstance(dados, dict):
                 return {"ok": False, "erro": "Dados inválidos: esperado um objeto."}
-            if acao in ACOES_TRAVADAS:
+            travada = acao in ACOES_TRAVADAS or acao in self.ext.travadas
+            if travada:
                 with self._lock:
                     r = f(dados)
             else:
@@ -187,6 +193,8 @@ class SpoolAPI:
             if not isinstance(r, dict):
                 r = {"ok": True, "dados": r}
             r.setdefault("ok", True)
+            if travada and r.get("ok") and self.ext.ouvintes:
+                self.ext.avisar(acao, dados, r)
             return _json_seguro(r)
         except ErroAmigavel as e:
             return {"ok": False, "erro": str(e)}
@@ -285,6 +293,10 @@ class SpoolAPI:
             return False
 
     # ── início ───────────────────────────────────────────────────────────
+    def _a_ext_ui(self, d):
+        """Interface extra das extensões (vazia na versão aberta)."""
+        return {"ok": True, "edicao": self.ext.edicao, "js": "\n".join(self.ext.js), "css": "\n".join(self.ext.css)}
+
     def _a_inicio(self, d):
         mods = [self._resumo_modulo(m) for m in self.modulos.listar()]
         return {"ok": True, "versao": __version__, "motor": motor.MOTOR_VERSAO,

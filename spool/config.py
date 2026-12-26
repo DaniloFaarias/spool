@@ -88,7 +88,9 @@ def carregar(arquivo: str | Path | None = None) -> Config:
     for k, v in (bruto.get("banco") or {}).items():
         banco[k] = _caminho(v, base) if k in ("arquivo", "consultas") else v
     if banco["tipo"] != "sqlite":
-        raise ValueError(f"banco '{banco['tipo']}': a versão aberta só tem o driver SQLite")
+        from spool import extensoes
+        if banco["tipo"] not in extensoes.drivers():
+            raise ValueError(f"banco '{banco['tipo']}': a versão aberta só tem o driver SQLite")
 
     impressora = {"tipo": "arquivo", "pasta": dados / "saida"}
     for k, v in (bruto.get("impressora") or {}).items():
