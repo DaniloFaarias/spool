@@ -83,7 +83,15 @@ button:disabled { cursor: not-allowed; opacity: .45; }
 .topo p { font-size: 13px; color: var(--sub); margin-top: 2px; }
 .topo .acoes { margin-left: auto; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .corpo { flex: 1; min-height: 0; overflow-y: auto; padding: 16px 24px 30px; }
-.faixa-ajuda { margin: 0 0 16px; padding: 12px 14px; border: 1px dashed var(--tinta); background: var(--surface); border-radius: 4px; font-size: 13.5px; line-height: 1.55; color: var(--text2); }
+.ini-aj { display: flex; justify-content: flex-end; }
+#ajd-camada { position: fixed; inset: 0; z-index: 75; pointer-events: none; }
+.ajd-aro { position: absolute; border: 3px solid var(--acc); border-radius: 6px; box-shadow: 0 0 0 1px rgba(0,0,0,.55); }
+.ajd-n, .ajd-bal i { width: 24px; height: 24px; border-radius: 50%; background: var(--acc); color: #111; border: 2px solid #111; font: 750 12px/20px var(--sans); text-align: center; flex-shrink: 0; }
+.ajd-n { position: absolute; }
+.ajd-bal { position: absolute; display: flex; gap: 8px; padding: 9px 11px; background: #15171b; color: #fff; border: 1px solid var(--acc); border-radius: 5px; font-size: 13px; line-height: 1.42; box-shadow: 0 6px 20px rgba(0,0,0,.35); pointer-events: auto; cursor: pointer; }
+.ajd-barra { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); background: #15171b; color: #fff; border: 1px solid var(--acc); border-radius: 6px; padding: 8px 8px 8px 16px; font-size: 13.5px; pointer-events: auto; max-width: calc(100vw - 20px); box-shadow: 0 6px 20px rgba(0,0,0,.4); }
+.ajd-barra > div { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; } .ajd-barra span { margin-right: 8px; }
+.ajd-barra.lista { width: min(760px, calc(100vw - 20px)); } .ajd-barra ol { max-height: 34vh; overflow-y: auto; margin: 4px 0 10px; padding-left: 24px; line-height: 1.5; } .ajd-barra li { margin-bottom: 4px; }
 
 /* seletor de cliente */
 .cli { position: relative; }
@@ -297,7 +305,8 @@ input[type=checkbox] { width: 15px; height: 15px; accent-color: var(--acc-line);
 .ajuda { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 14px; max-width: 1240px; }
 .ajuda .box h3 { font-size: 15px; margin-bottom: 8px; display: flex; gap: 8px; align-items: center; }
 .ajuda .box p, .ajuda .box li { font-size: 13.5px; line-height: 1.6; color: var(--text2); }
-.ajuda .box ul { padding-left: 18px; margin-top: 6px; }
+.ajuda .box ol { padding-left: 20px; margin: 0 0 12px; }
+.ajuda .larga { grid-column: 1 / -1; } .ajuda .tarefa { display: flex; flex-direction: column; } .ajuda .tarefa[hidden] { display: none; } .ajuda .tarefa .btn { margin-top: auto; align-self: flex-start; }
 kbd { font: 11.5px var(--mono); border: 1px solid var(--rim-field); border-bottom-width: 2px; border-radius: 3px; padding: 0 5px; background: var(--soft); }
 
 /* ── Editor de layout ───────────────────────────────────────────────── */
@@ -395,14 +404,14 @@ pre.zpl { font: 12px/1.55 var(--mono); background: var(--soft); border: 1px soli
   <main class="principal">
     <!-- INÍCIO -->
     <section class="view on" id="v-inicio">
-      <div class="corpo"><div id="aj-inicio"></div><div class="inicio" id="ini-corpo"><div class="muted">Carregando…</div></div></div>
+      <div class="corpo"><div class="ini-aj"><button class="btn sm ajd-btn" type="button" title="Mostra na tela o que faz cada parte (F1)" onclick="ajudaAlternar()">? Ajuda</button></div><div class="inicio" id="ini-corpo"><div class="muted">Carregando…</div></div></div>
     </section>
 
     <!-- EXPEDIÇÃO -->
     <section class="view" id="v-expedicao">
       <header class="topo"><div class="cli" data-f="expedicao"></div><h1 class="so-leitor">Expedição</h1><div class="leva" id="exp-leva" hidden></div>
-        <div class="acoes"><button class="btn sm" id="exp-btn-plan" onclick="planAlternar()">Abrir planilha</button><button class="btn sm" onclick="ajudaAlternar('expedicao')">? Ajuda</button></div></header>
-      <div class="corpo"><div id="aj-expedicao"></div>
+        <div class="acoes"><button class="btn sm" id="exp-btn-plan" onclick="planAlternar()">Abrir planilha</button><button class="btn sm ajd-btn" type="button" title="Mostra na tela o que faz cada parte (F1)" onclick="ajudaAlternar()">? Ajuda</button></div></header>
+      <div class="corpo">
         <div class="exp">
           <aside class="exp-lat">
             <section class="box pad" id="exp-status"></section>
@@ -447,13 +456,13 @@ pre.zpl { font: 12px/1.55 var(--mono); background: var(--soft); border: 1px soli
     <!-- REPOSIÇÃO -->
     <section class="view" id="v-reposicao">
       <header class="topo"><div class="cli" data-f="reposicao"></div><div><h1>Reposição</h1><p>Reimprimir volumes pelo histórico, sem consultar o banco</p></div>
-        <div class="acoes"><button class="btn sm" onclick="ajudaAlternar('reposicao')">? Ajuda</button></div></header>
-      <div class="corpo" style="display:flex;flex-direction:column"><div id="aj-reposicao"></div>
+        <div class="acoes"><button class="btn sm ajd-btn" type="button" title="Mostra na tela o que faz cada parte (F1)" onclick="ajudaAlternar()">? Ajuda</button></div></header>
+      <div class="corpo" style="display:flex;flex-direction:column">
         <div class="repo" style="flex:1">
           <div class="repo-col box" style="padding:16px">
             <div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:15px">Pedidos impressos</b><span class="muted" id="repo-cont" style="font-size:12px"></span></div>
             <label class="campo">Filtrar<input class="inp" id="repo-filtro" placeholder="Pedido ou pedido do cliente" oninput="repoRenderLista()"></label>
-            <button class="btn" onclick="histAbrirModal()">Buscar em todos os clientes</button>
+            <button class="btn" id="repo-todos-cli" onclick="histAbrirModal()">Buscar em todos os clientes</button>
             <div class="repo-lista"><table class="t"><thead><tr><th>Pedido</th><th>Ped. cliente</th><th class="c">Vol.</th><th>Impresso</th></tr></thead><tbody id="repo-lista"></tbody></table></div>
           </div>
           <div class="repo-col">
@@ -485,8 +494,8 @@ pre.zpl { font: 12px/1.55 var(--mono); background: var(--soft); border: 1px soli
     <!-- ESTOQUE -->
     <section class="view" id="v-estoque">
       <header class="topo"><div><h1>Estoque</h1><p>Saldo por referência, com lotes, validade e endereço</p></div>
-        <div class="acoes"><button class="btn sm" onclick="ajudaAlternar('estoque')">? Ajuda</button></div></header>
-      <div class="corpo"><div id="aj-estoque"></div>
+        <div class="acoes"><button class="btn sm ajd-btn" type="button" title="Mostra na tela o que faz cada parte (F1)" onclick="ajudaAlternar()">? Ajuda</button></div></header>
+      <div class="corpo">
         <section class="box pad" style="margin-bottom:16px">
           <div class="linha"><input class="inp" id="est-termo" placeholder="Referência ou parte da descrição (ex.: MD001, camiseta, café)" onkeydown="if(event.key==='Enter')estBuscar()">
           <button class="btn pri" onclick="estBuscar()">Buscar</button></div>
@@ -511,8 +520,9 @@ pre.zpl { font: 12px/1.55 var(--mono); background: var(--soft); border: 1px soli
           <button class="btn sm" id="lay-desf" onclick="layDesfazerSalvo()">Voltar ao anterior</button>
           <button class="btn sm" id="lay-rest" onclick="layRestaurar()">Restaurar padrão</button>
           <button class="btn sm pri" id="lay-salvar" onclick="laySalvar()" disabled>Salvar layout</button>
+          <button class="btn sm ajd-btn" type="button" title="Mostra na tela o que faz cada parte (F1)" onclick="ajudaAlternar()">? Ajuda</button>
         </div></header>
-      <div class="corpo"><div id="aj-layouts"></div>
+      <div class="corpo">
         <div class="ed" id="ed" tabindex="-1">
           <div class="ed-e">
             <div class="box"><div class="rot" style="margin-bottom:8px">Inserir</div><div class="ins-grade" id="ed-ins"></div></div>
@@ -532,17 +542,19 @@ pre.zpl { font: 12px/1.55 var(--mono); background: var(--soft); border: 1px soli
     <!-- ETIQUETA AVULSA -->
     <section class="view" id="v-avulsa">
       <header class="topo"><div><h1>Etiqueta avulsa</h1><p>Modelo + dados → impressora. Também cria modelos novos a partir de ZPL.</p></div>
-        <div class="acoes"><button class="btn sm pri" onclick="nmAbrir()">Novo modelo</button><button class="btn sm" onclick="ajudaAlternar('avulsa')">? Ajuda</button></div></header>
-      <div class="corpo"><div id="aj-avulsa"></div><div id="avu-corpo"></div></div>
+        <div class="acoes"><button class="btn sm pri" id="avu-novo" onclick="nmAbrir()">Novo modelo</button><button class="btn sm ajd-btn" type="button" title="Mostra na tela o que faz cada parte (F1)" onclick="ajudaAlternar()">? Ajuda</button></div></header>
+      <div class="corpo"><div id="avu-corpo"></div></div>
     </section>
 
     <!-- AJUDA -->
     <section class="view" id="v-ajuda">
-      <header class="topo"><div><h1>Ajuda</h1><p>O que faz cada tela do Spool</p></div></header>
+      <header class="topo"><div><h1>Ajuda</h1><p>Passo a passo do que se faz no Spool</p></div></header>
       <div class="corpo"><div class="ajuda" id="ajuda-corpo"></div></div>
     </section>
   </main>
 </div>
+
+<div id="ajd-camada" role="region" aria-label="Ajuda desta tela"></div>
 
 <!-- modais -->
 <div class="modal" id="m-vol" onclick="if(event.target===this)fecharModal('m-vol')">
@@ -844,6 +856,7 @@ async function carregarExtensoes() {
 }
 async function iniciar() {
   if (!(await carregarInicio())) return;
+  ajudaCarregar();
   try { await carregarExtensoes(); } catch (e) { console.warn('extensões', e); }
   const h = lerHash();
   ir(h.f, h.p);
@@ -858,23 +871,197 @@ function quandoPronto(cb) {
 document.addEventListener('DOMContentLoaded', () => quandoPronto(iniciar));
 
 // ── ajuda ────────────────────────────────────────────────────────────
-const AJUDA = {
-  inicio: ['Início', 'Digite ou bipe o número do pedido: o Spool descobre de qual cliente ele é e abre a Expedição pronta. A mesma caixa fica no alto das outras telas (tecla F2). A lista de clientes serve para abrir um deles sem ter o pedido em mãos. No alto, à direita, fica a impressora ativa: no modo de demonstração as etiquetas viram arquivos .zpl na pasta de saída.'],
-  expedicao: ['Expedição', 'Digite um ou vários pedidos (separados por espaço ou vírgula) na caixa do alto: o cliente é identificado pelo número. Se a leva tiver pedidos de vários clientes, cada um ganha o seu botão, com a própria fila. "Abrir planilha" lê um arquivo com vários pedidos, de vários clientes: a coluna CLIENTE diz de quem é cada um, e enquanto ela estiver aberta a caixa do alto procura nela antes do banco. O Spool monta os volumes e confere bloqueios (sem EAN, outro cliente, sem saldo). Bloqueio em vermelho impede a impressão. Imprima tudo ou marque volumes; o romaneio sai em PDF (ou HTML). "Ajustar quantidades" troca o saldo pela quantidade do pedido e aceita número item por item. "Editar volumes" divide, tira ou muda o que vai em cada caixa. As regras de bloqueio do cliente continuam valendo.'],
-  reposicao: ['Reposição', 'Tudo o que foi impresso fica no histórico, por pedido, com versões (nova versão quando os volumes mudam) e eventos (quando, onde e o quê). Escolha o pedido, marque os volumes e clique em Reimprimir: usa o layout atual e não precisa do banco. O motivo é opcional e fica no evento. "Corrigir volumes" muda o conteúdo depois de impresso: pede motivo, grava uma versão nova e guarda a anterior. "Buscar em todos os clientes" procura o número em todos os históricos.'],
-  estoque: ['Estoque', 'Busque pela referência ou por parte da descrição. A lista mostra o saldo total; clique numa referência para ver lotes, validade (vencidos em vermelho, perto de vencer em laranja) e endereço no armazém.'],
-  layouts: ['Layouts', 'Editor visual da etiqueta. Insira objetos à esquerda, arraste no desenho e ajuste as propriedades à direita. Campos (entre chaves) recebem os dados do pedido; a prévia usa uma amostra. Atalhos: setas movem (Shift = 10), Delete apaga, Ctrl+Z/Ctrl+Y desfazem/refazem, Ctrl+D duplica, Ctrl+S salva. "Ver ZPL" mostra o código que vai para a impressora; "Restaurar padrão" volta ao layout do módulo (o editado fica guardado).'],
-  avulsa: ['Etiqueta avulsa', 'Para etiquetas fora de pedido (pallet, endereço, devolução). Escolha o modelo, preencha as linhas (ou cole do Excel) e imprima. "Novo modelo" cria um modelo em branco, a partir de outro ou colando um ZPL pronto, que vira layout editável.'],
+// ── ajuda na tela: números e balões em cima das partes que estão visíveis agora ──
+// AJUDA_TELA[tela ou id da janela] = [[seletor, texto], …]. Só aparece o que está na tela; quando ela muda, a ajuda se refaz.
+// <dados>/ajuda.json, com o mesmo formato, troca os textos de uma tela sem mexer no programa.
+const AJUDA_TELA = {
+  inicio: [
+    ['#ini-corpo .balcao-l', 'Digite ou bipe o pedido e tecle Enter. O Spool descobre o cliente. Para vários, separe por espaço.'],
+    ['#ini-plan-btn', 'Pedidos em Excel ou CSV: um arquivo pode ter vários pedidos, de vários clientes.'],
+    ['#ini-res', 'O que precisa de atenção na última busca: pedido não encontrado ou cliente sem cadastro.'],
+    ['#ini-corpo .lista-cli', 'Abre um cliente sem ter o pedido em mãos.'],
+    ['.barra .imp-lat', 'Impressora em uso.'],
+  ],
+  expedicao: [
+    ['.barra .busca-ped', 'Próximo pedido: digite ou bipe aqui (F2). Serve para qualquer cliente.'],
+    ['.cli[data-f=expedicao]', 'Cliente desta fila. Foi identificado pelo pedido; dá para trocar.'],
+    ['#exp-leva', 'Clientes desta leva. O número mostra quantos pedidos já saíram.'],
+    ['#exp-btn-plan', 'Abre uma planilha de pedidos.'],
+    ['#exp-fila', 'Fila: clique num pedido para abrir. Os impressos ficam marcados.'],
+    ['#exp-sem', 'Nenhum cadastro atende este cliente. Escolha o certo para continuar.'],
+    ['#exp-fora', 'Pedido de outro cliente. Abra no cliente certo ou tire da lista.'],
+    ['#exp-avisos-box', 'Confira antes de imprimir. Vermelho impede a impressão; amarelo pede atenção.'],
+    ['#exp-btn-todos', 'Imprime todos os volumes e passa para o próximo pedido.'],
+    ['#exp-btn-marc', 'Imprime só os volumes marcados na lista abaixo.'],
+    ['#exp-btn-rom', 'Gera o romaneio em PDF.'],
+    ['#exp-btn-vols', 'A caixa ficou diferente? Divida, tire ou mude o que vai em cada volume.'],
+    ['#exp-vol', 'O que vai em cada volume. Ver mostra o conteúdo.'],
+    ['#exp-aj-btn', 'Faltou ou sobrou item? Mude a quantidade; os volumes são refeitos.'],
+  ],
+  reposicao: [
+    ['.cli[data-f=reposicao]', 'Cliente do histórico.'],
+    ['#repo-filtro', 'Procure pelo número do pedido.'],
+    ['#repo-todos-cli', 'Não sabe o cliente? Procura o pedido em todos.'],
+    ['#repo-lista', 'Clique no pedido para ver os volumes.'],
+    ['#repo-versao', 'Cada correção cria uma versão. A mais nova vem escolhida.'],
+    ['#repo-btn-vols', 'A caixa mudou depois de impressa? Corrija aqui, com o motivo. A versão anterior fica guardada.'],
+    ['#repo-vol', 'Marque só os volumes que faltam.'],
+    ['#repo-motivo', 'Por que está reimprimindo. Fica no histórico.'],
+    ['#repo-btn', 'Reimprime os volumes marcados.'],
+    ['#repo-ev-box', 'Quando, onde e o que foi impresso.'],
+  ],
+  estoque: [
+    ['#est-termo', 'Digite a referência ou parte da descrição e tecle Enter.'],
+    ['#est-corpo', 'Saldo de cada referência. Clique numa linha para ver os lotes.'],
+    ['#est-lotes', 'Lotes: validade em vermelho está vencida; em laranja, perto de vencer.'],
+  ],
+  layouts: [
+    ['.cli[data-f=layouts]', 'Cliente dono desta etiqueta.'],
+    ['#ed-ins', 'Coloca um texto, campo, código de barras, linha ou imagem na etiqueta.'],
+    ['#ed-objs', 'Tudo o que há na etiqueta. Clique para selecionar.'],
+    ['#ed-palco', 'Arraste para mover. As setas do teclado ajustam aos poucos.'],
+    ['#ed-props', 'Tamanho, posição e conteúdo do que está selecionado.'],
+    ['#lay-teste', 'Imprime uma etiqueta com dados de exemplo.'],
+    ['#lay-desf', 'Desfaz o último salvamento.'],
+    ['#lay-rest', 'Volta à etiqueta original do cliente.'],
+    ['#lay-salvar', 'Passa a valer para as próximas etiquetas e reimpressões.'],
+  ],
+  avulsa: [
+    ['#avu-corpo .abas', 'Escolha o modelo de etiqueta.'],
+    ['#avu-tab', 'Cada linha é uma etiqueta. Preencha os campos.'],
+    ['#avu-arq', 'Ou traga as linhas de uma planilha.'],
+    ['#avu-imp', 'Imprime todas as linhas. Teste imprime só a primeira.'],
+    ['#avu-prev', 'Como a etiqueta vai sair.'],
+    ['#avu-novo', 'Cria um modelo em branco ou a partir de um ZPL pronto.'],
+  ],
+  'm-aj': [
+    ['#aj-base', 'De onde partem as quantidades: o saldo a entregar ou o pedido todo.'],
+    ['#aj-motivo', 'Por que mudou. Fica no histórico.'],
+    ['#aj-itens', 'Na coluna Expedir, digite quanto vai sair de cada item. Zero tira o item.'],
+    ['#aj-ok', 'Refaz os volumes com as novas quantidades. Nada é impresso ainda.'],
+  ],
+  'm-ved': [
+    ['#ved-soma', 'Verde: a soma dos volumes bate com o pedido.'],
+    ['#ved-motivo', 'Por que mudou. Depois de impresso, é obrigatório.'],
+    ['#ved-corpo', 'Mude as quantidades de cada caixa. Dividir cria outra; Tirar remove.'],
+    ['#ved-ok', 'Grava a mudança. Nada é impresso ainda.'],
+  ],
 };
-function ajudaAlternar(f) {
-  const el = document.getElementById('aj-' + f); if (!el) return;
-  if (el.innerHTML) { el.innerHTML = ''; return; }
-  const a = AJUDA[f]; el.innerHTML = `<div class="faixa-ajuda"><b>${esc(a[0])}.</b> ${esc(a[1])}</div>`;
+const AJD = { on: false, timer: 0, obs: null, tirados: new Set(), chave: '' };
+const ajudaCamada = () => $('#ajd-camada');
+function ajudaChave() { const m = document.querySelector('.modal.on'); return m ? m.id : S.funcao; }
+function ajudaAlternar() { AJD.on ? ajudaFechar() : ajudaAbrir(); }
+function ajudaAbrir() {
+  if (S.funcao === 'ajuda' && !document.querySelector('.modal.on')) return;
+  AJD.on = true; AJD.tirados.clear(); maisAlternar(false);
+  AJD.obs ||= new MutationObserver(ms => { if (ms.some(m => !ajudaCamada().contains(m.target))) ajudaAgendar(); });
+  AJD.obs.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class', 'style'] });
+  ajudaDesenhar();
+}
+function ajudaFechar() {
+  AJD.on = false; clearTimeout(AJD.timer); if (AJD.obs) AJD.obs.disconnect();
+  ajudaCamada().innerHTML = ''; ajudaBotoes();
+}
+function ajudaBotoes() {
+  document.querySelectorAll('[data-c-ajuda],.ajd-btn').forEach(b => {
+    const t = AJD.on ? 'Fechar ajuda' : '? Ajuda'; if (b.textContent !== t) b.textContent = t;
+    if (b.getAttribute('aria-pressed') !== String(AJD.on)) b.setAttribute('aria-pressed', AJD.on);
+  });
+}
+function ajudaAgendar() { if (!AJD.on) return; clearTimeout(AJD.timer); AJD.timer = setTimeout(ajudaDesenhar, 120); }
+// parte do elemento que aparece mesmo (descontando rolagens); null se não aparece
+function ajudaVisivel(el) {
+  let { left: l, top: t, right: r, bottom: b } = el.getBoundingClientRect();
+  if (r - l < 4 || b - t < 4) return null;
+  for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+    if (getComputedStyle(p).overflow === 'visible') continue;
+    const q = p.getBoundingClientRect(); l = Math.max(l, q.left); t = Math.max(t, q.top); r = Math.min(r, q.right); b = Math.min(b, q.bottom);
+  }
+  l = Math.max(l, 0); t = Math.max(t, 0); r = Math.min(r, innerWidth); b = Math.min(b, innerHeight);
+  return r - l < 12 || b - t < 12 ? null : { l, t, w: r - l, h: b - t };
+}
+function ajudaDesenhar() {
+  if (!AJD.on) return;
+  if (S.funcao === 'ajuda' && !document.querySelector('.modal.on')) { ajudaFechar(); return; }
+  const c = ajudaCamada(), chave = ajudaChave(), W = innerWidth, H = innerHeight, LB = 230, PE = 66;
+  if (chave !== AJD.chave) { AJD.chave = chave; AJD.tirados.clear(); }
+  ajudaBotoes(); c.innerHTML = '';
+  const raiz = chave.startsWith('m-') ? document.getElementById(chave) : document, alvos = []; let fora = 0;
+  (AJUDA_TELA[chave] || []).forEach(([sel, txt]) => {
+    let el = null; try { el = raiz.querySelector(sel); } catch { return; }      // seletor ruim no ajuda.json
+    if (!el || !el.getClientRects().length) return;
+    const r = ajudaVisivel(el); const q = el.getBoundingClientRect(); if (r) alvos.push({ r, txt, sel }); else if (q.width > 12 && q.height > 12) fora++;
+  });
+  alvos.sort((a, b) => Math.abs(a.r.t - b.r.t) > 20 ? a.r.t - b.r.t : a.r.l - b.r.l);
+  const novo = (cls, st, html) => { const e = document.createElement('div'); e.className = cls; Object.entries(st).forEach(([k, v]) => { e.style[k] = v + 'px'; }); if (html != null) e.innerHTML = html; c.appendChild(e); return e; };
+  alvos.forEach((a, i) => {
+    a.n = i + 1; a.m = { l: Math.min(W - 26, Math.max(2, a.r.l - 12)), t: Math.min(H - 26, Math.max(2, a.r.t - 12)), w: 24, h: 24 };
+    novo('ajd-aro', { left: a.r.l - 3, top: a.r.t - 3, width: a.r.w + 6, height: a.r.h + 6 });
+  });
+  // onde não cair: números, partes pequenas (botões, campos) e balões já postos
+  const usados = alvos.map(a => a.m).concat(alvos.filter(a => a.r.h < 76).map(a => a.r));
+  const bate = (a, b) => a.l < b.l + b.w + 5 && b.l < a.l + a.w + 5 && a.t < b.t + b.h + 5 && b.t < a.t + a.h + 5;
+  let lista = W < 760;                                                          // tela estreita: textos numa lista embaixo
+  const baloes = [];
+  if (!lista) for (const a of alvos) {
+    if (AJD.tirados.has(a.sel)) continue;
+    const b = novo('ajd-bal', { width: LB, left: 0, top: 0 }, `<i>${a.n}</i><span>${esc(a.txt)}</span>`); b.title = 'Clique para tirar este balão';
+    b.onclick = () => { AJD.tirados.add(a.sel); ajudaDesenhar(); };
+    const h = b.offsetHeight; let melhor = null, nota = 1e9;
+    for (let t = 8; t + h <= H - PE; t += 10) for (let l = 8; l + LB <= W - 8; l += 14) {
+      const dx = Math.max(a.r.l - l - LB, l - a.r.l - a.r.w, 0), dy = Math.max(a.r.t - t - h, t - a.r.t - a.r.h, 0);
+      const n = dx + dy + Math.abs(l - a.r.l - 14) * .12 + Math.abs(t - a.r.t) * .06;
+      if (n < nota && !usados.some(u => bate({ l, t, w: LB, h }, u))) { nota = n; melhor = { l, t, w: LB, h }; }
+    }
+    if (!melhor) { lista = true; break; }
+    b.style.left = melhor.l + 'px'; b.style.top = melhor.t + 'px'; usados.push(melhor); baloes.push(b);
+  }
+  if (lista) c.querySelectorAll('.ajd-bal').forEach(b => b.remove());
+  alvos.forEach(a => novo('ajd-n', { left: a.m.l, top: a.m.t }, String(a.n)));
+  const frase = !alvos.length ? 'Nada para explicar nesta parte agora.' : fora ? 'Role a tela para ver o resto.' : 'Os números mostram cada parte desta tela.';
+  const barra = novo('ajd-barra' + (lista ? ' lista' : ''), {}, `${lista ? '<ol>' + alvos.map(a => `<li>${esc(a.txt)}</li>`).join('') + '</ol>' : ''}<div><span role="status">${frase}</span>
+    <button class="btn sm" data-aj="passos">Passo a passo</button><button class="btn sm pri" data-aj="fechar">Fechar (Esc)</button></div>`);
+  barra.querySelector('[data-aj=fechar]').onclick = ajudaFechar;
+  const pp = barra.querySelector('[data-aj=passos]'); pp.hidden = chave.startsWith('m-'); pp.onclick = () => { ajudaFechar(); ir('ajuda'); };
+}
+async function ajudaCarregar() {
+  const r = await api('ajuda_textos', {}); if (!r.ok) return;
+  Object.entries(r.textos || {}).forEach(([t, l]) => { AJUDA_TELA[t] = l; });
+}
+window.addEventListener('resize', ajudaAgendar);
+document.addEventListener('scroll', (e) => { if (!ajudaCamada().contains(e.target)) ajudaAgendar(); }, true);
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'F1') { e.preventDefault(); ajudaAlternar(); }
+  else if (e.key === 'Escape' && AJD.on) { e.preventDefault(); e.stopImmediatePropagation(); ajudaFechar(); }
+}, true);
+
+// ── tela Ajuda: passo a passo das tarefas ────────────────────────────
+// [título, tela, [passos]]
+const TAREFAS = [
+  ['Imprimir as etiquetas de um pedido', 'inicio', ['Digite ou bipe o pedido no Início e tecle Enter.', 'Confira os volumes e os avisos.', 'Clique em Imprimir. O próximo da fila abre sozinho.']],
+  ['Usar uma planilha de pedidos', 'inicio', ['No Início, clique em Abrir uma planilha de pedidos.', 'Escolha o arquivo. A coluna CLIENTE diz de quem é cada pedido.', 'Cada pedido vai para a fila do seu cliente. Se a planilha mudar, abra de novo.']],
+  ['Resolver um pedido bloqueado', 'expedicao', ['Leia o motivo em vermelho.', 'Outro cliente: abra o pedido pela caixa do alto.', 'Sem EAN ou sem saldo: corrija no cadastro, no pedido ou na planilha.', 'Clique em Processar de novo.']],
+  ['Mudar a quantidade antes de imprimir', 'expedicao', ['Com o pedido aberto, clique em Ajustar quantidades.', 'Mude a coluna Expedir e escreva o motivo.', 'Clique em Remontar volumes.']],
+  ['Mudar o que vai em cada caixa', 'expedicao', ['Clique em Editar volumes.', 'Divida, tire ou mude as quantidades. A soma no alto deve ficar verde.', 'Clique em Aplicar e imprima.']],
+  ['Reimprimir uma etiqueta perdida', 'reposicao', ['Escolha o cliente e o pedido. Se não souber o cliente, use Buscar em todos os clientes.', 'Marque só o volume que falta.', 'Escreva o motivo e clique em Reimprimir.']],
+  ['Corrigir uma caixa já impressa', 'reposicao', ['Abra o pedido e clique em Corrigir volumes.', 'Faça a mudança e escreva o motivo.', 'Grave a versão nova, reimprima os volumes que mudaram e descarte as etiquetas antigas.']],
+  ['Ver saldo, lote e validade', 'estoque', ['Digite a referência ou parte da descrição.', 'Clique na referência para ver os lotes.']],
+  ['Mudar uma etiqueta', 'layouts', ['Escolha o cliente e arraste o que quiser mudar.', 'Clique em Salvar layout e depois em Imprimir teste.', 'Se não gostar, clique em Voltar ao anterior.']],
+  ['Imprimir uma etiqueta fora de pedido', 'avulsa', ['Escolha o modelo.', 'Preencha as linhas, cole do Excel ou carregue uma planilha.', 'Clique em Imprimir.']],
+];
+const semAcento = (t) => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+function ajudaMostrar(tela) { ir(tela); if (S.funcao === tela) setTimeout(() => { if (S.funcao === tela && !AJD.on) ajudaAbrir(); }, 500); }
+function ajudaFiltrar(t) {
+  const ps = semAcento(t).split(/\s+/).filter(Boolean); let n = 0;
+  document.querySelectorAll('#ajuda-corpo .tarefa').forEach(s => { s.hidden = !ps.every(p => semAcento(s.textContent).includes(p)); n += !s.hidden; });
+  $('#ajuda-nada').hidden = n > 0;
 }
 function renderAjuda() {
-  $('#ajuda-corpo').innerHTML = Object.entries(AJUDA).map(([f, [t, txt]]) =>
-    `<section class="box pad"><h3>${esc(t)}</h3><p>${esc(txt)}</p>${f !== 'inicio' ? `<div style="margin-top:12px"><button class="btn sm" onclick="ir('${f}')">Abrir ${esc(t)}</button></div>` : ''}</section>`).join('') +
-    `<section class="box pad"><h3>Sobre</h3><p>Spool ${esc(S.info ? S.info.versao : '')} · versão aberta, licença AGPL-3.0-or-later. Tudo nesta demonstração é fictício.</p>
+  const tarefas = TAREFAS.filter(([, tela]) => TELAS.includes(tela) && !(tela === 'estoque' && S.info && S.info.sem_banco));
+  $('#ajuda-corpo').innerHTML = `<div class="linha larga"><input class="inp" id="ajuda-busca" aria-label="Procurar na ajuda" placeholder="O que você quer fazer? Ex.: reimprimir" oninput="ajudaFiltrar(this.value)"></div>` +
+    tarefas.map(([t, tela, passos]) => `<section class="box pad tarefa"><h3>${esc(t)}</h3><ol>${passos.map(p => `<li>${esc(p)}</li>`).join('')}</ol><button class="btn sm" onclick="ajudaMostrar('${tela}')">Mostrar na tela</button></section>`).join('') +
+    `<div class="muted larga" id="ajuda-nada" hidden>Nada encontrado. Tente outra palavra.</div>
+     <section class="box pad larga"><h3>Sobre</h3><p>Em qualquer tela, o botão <b>? Ajuda</b> ou a tecla <b>F1</b> mostra o que faz cada parte.</p><p>Spool ${esc(S.info ? S.info.versao : '')} · versão aberta, licença AGPL-3.0-or-later. Tudo nesta demonstração é fictício.</p>
      <p class="muted" style="margin-top:8px;font-size:12.5px">Pasta de dados: <span class="mono" style="word-break:break-all">${esc(S.info ? S.info.dados : '')}</span></p>
      <div style="margin-top:12px"><button class="btn sm" onclick="abrirSaida('ajuda-msg')">Abrir pasta de saída</button> <span class="msg" id="ajuda-msg"></span></div></section>`;
 }
@@ -2152,7 +2339,7 @@ function avuRender() {
       ${AV.colar ? `<div style="padding:0 16px 14px"><textarea class="inp" id="avu-colar" placeholder="Cole as linhas copiadas do Excel. A primeira linha pode ser o cabeçalho (${esc(c.map(x => x.label).join(', '))})."></textarea>
         <div style="margin-top:8px"><button class="btn sm pri" onclick="avuColar()">Usar estas linhas</button></div></div>` : ''}
     </section>
-    <div class="acoes-exp"><button class="btn pri grande" onclick="avuImprimir()">Imprimir</button><button class="btn grande" onclick="avuTeste()">Teste</button>
+    <div class="acoes-exp"><button class="btn pri grande" id="avu-imp" onclick="avuImprimir()">Imprimir</button><button class="btn grande" onclick="avuTeste()">Teste</button>
       <button class="btn grande" onclick="avuEditar()">Editar layout</button><button class="btn grande ${AV.confExc ? 'conf' : ''}" onclick="avuExcluir()">${AV.confExc ? 'Confirmar exclusão?' : 'Excluir modelo'}</button></div>
     <div class="msg" id="avu-msg"></div></div>
     <aside class="avu-lat"><section class="box pad"><div class="rot-l"><span class="rot">Prévia</span><span class="muted" style="font-size:12px">${Math.round((AV.info.layout.largura || 800) / 8)} × ${Math.round((AV.info.layout.altura || 560) / 8)} mm</span></div><div id="avu-prev"></div></section>

@@ -300,6 +300,26 @@ class SpoolAPI:
         """Interface extra das extensões (vazia na versão aberta)."""
         return {"ok": True, "edicao": self.ext.edicao, "js": "\n".join(self.ext.js), "css": "\n".join(self.ext.css)}
 
+    def _a_ajuda_textos(self, d):
+        """<dados>/ajuda.json: {tela: [[seletor, texto], ...]} troca os textos da ajuda na tela. Opcional."""
+        arq = self.cfg.dados / "ajuda.json"
+        if not arq.is_file():
+            return {"ok": True, "textos": {}}
+        try:
+            bruto = json.loads(arq.read_text(encoding="utf-8-sig"))
+        except (OSError, ValueError) as e:
+            log.warning(f"ajuda.json ilegível ({type(e).__name__}); usando os textos do programa")
+            return {"ok": True, "textos": {}}
+        textos = {}
+        for tela, itens in (bruto.items() if isinstance(bruto, dict) else ()):
+            bons = [[i[0][:200], i[1][:400]] for i in (itens if isinstance(itens, list) else [])
+                    if isinstance(i, list) and len(i) == 2 and all(isinstance(x, str) and x.strip() for x in i)]
+            if bons:
+                textos[str(tela)[:40]] = bons[:30]
+            if not isinstance(itens, list) or len(bons) != len(itens):
+                log.warning(f"ajuda.json: '{str(tela)[:40]}' tem item fora do formato [seletor, texto]")
+        return {"ok": True, "textos": textos}
+
     def _a_inicio(self, d):
         mods = [self._resumo_modulo(m) for m in self.modulos.listar()]
         return {"ok": True, "versao": __version__, "motor": motor.MOTOR_VERSAO,

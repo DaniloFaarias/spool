@@ -196,3 +196,9 @@ Se houver um pacote `spool_completa` importável, o Spool o carrega ao iniciar. 
 - `drivers() -> {"tipo": fabrica(banco_cfg, cfg)}`: tipos de banco extras aceitos em `[banco] tipo`.
 - `registrar(api, ext)`: `ext.acao(nome, funcao, travada=False)` soma ações ao `hub_call`; `ext.ouvir(f(evento, dados, resultado))` recebe cada ação travada que deu certo (impressão, reimpressão, layout salvo…); `ext.interface(js, css)` soma interface, entregue pela ação `ext_ui` e injetada pela página; `ext.edicao` nomeia a edição.
 - Erro ao registrar deixa o programa na versão aberta; erro de um ouvinte vai para o log e não derruba a ação.
+
+## Ajuda na tela
+
+- `AJUDA_TELA[tela ou id da janela] = [[seletor, texto], …]` no `index.html`. Só aparecem as partes visíveis; um observador refaz os balões quando a tela muda. Sem espaço para todos, os textos viram uma lista embaixo.
+- `TAREFAS = [[título, tela, [passos]], …]` monta a tela Ajuda. As extensões acrescentam às duas.
+- `<dados>/ajuda.json`, com o formato de `AJUDA_TELA`, troca os textos de uma tela sem mexer no programa (ação `ajuda_textos`). Texto novo: curto, dizendo para que serve e o que fazer.

@@ -8,7 +8,7 @@ O Spool imprime a etiqueta certa de cada cliente direto na impressora térmica, 
 
 [![Licença AGPL-3.0](https://img.shields.io/badge/licen%C3%A7a-AGPL--3.0-FFC400)](LICENSE)
 ![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-FFC400)
-![233 testes](https://img.shields.io/badge/testes-233%20passando-16A34A)
+![237 testes](https://img.shields.io/badge/testes-237%20passando-16A34A)
 ![Zebra ZPL](https://img.shields.io/badge/impress%C3%A3o-ZPL%20%C2%B7%20Zebra-111827)
 
 **[Site](https://danilofaarias.github.io/spool/)** · **[Ver funcionando](https://danilofaarias.github.io/spool/#como)** · **[Rodar a demonstração](#rodar-a-demonstração)** · **[Versão completa](#versão-completa-prévia)**
@@ -72,6 +72,8 @@ Saldo por referência e por lote, com validade e endereço no armazém.
 </tr>
 </table>
 
+**Ajuda na própria tela:** o botão **? Ajuda** (ou F1) numera e explica cada parte que está visível, inclusive nas janelas de ajuste, e a tela Ajuda traz o passo a passo das tarefas.
+
 **E também:** pedidos de CSV/Excel ou do banco (sempre só leitura) · romaneio em PDF com campo de conferência · etiqueta avulsa · funciona para moda, autopeças, alimentos, cosméticos e e-commerce · roda local, sem internet para imprimir.
 
 ## Segurança
@@ -84,7 +86,7 @@ O Spool **só lê** o banco da empresa: nunca grava, apaga ou altera um pedido. 
 | **Consultas validadas** | só `SELECT`/`WITH`, um comando por arquivo, parâmetros separados do texto; cada consulta diz quais módulos podem usá-la (o resto é negado) |
 | **Nada exposto na rede** | no modo navegador o servidor escuta só em `127.0.0.1`, com chave de sessão, conferência de `Host` e `Origin` e proteção contra uso dentro de outra página |
 | **Histórico à prova de queda** | gravação atômica com cópia de segurança e recuperação automática; impressões simultâneas não se atropelam |
-| **Auditável** | código aberto e 233 testes automáticos |
+| **Auditável** | código aberto e 237 testes automáticos |
 
 | 🔒 Na versão completa | |
 |---|---|
