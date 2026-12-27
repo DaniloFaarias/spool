@@ -46,7 +46,8 @@ CAMPOS_PADRAO = [                     # campos que a expedição sempre entrega 
 ]
 # ações que alteram expedição, histórico, layouts ou modelos: uma de cada vez (self._lock)
 ACOES_TRAVADAS = frozenset({
-    "exp_processar", "exp_planilha", "exp_imprimir", "exp_romaneio", "hist_reimprimir",
+    "exp_processar", "exp_planilha", "exp_ajustar", "exp_volumes", "exp_imprimir", "exp_romaneio",
+    "hist_reimprimir", "hist_editar",
     "hist_apagar_versao", "hist_apagar_pedido", "lay_salvar", "lay_restaurar", "lay_desfazer",
     "mod_chamar", "mod_criar",
 })
@@ -340,11 +341,21 @@ class SpoolAPI:
             raise ErroAmigavel("A planilha não tem linhas de pedido.")
         proc = processar_linhas(mod.id, linhas, pedido=_texto(d.get("pedido"), 40) or None,
                                 pedido_cliente=_texto(d.get("pedido_cliente"), 60) or None,
-                                cliente=_texto(d.get("cliente"), 120) or None)
-        if avisos:                                   # ex.: "1.200" lido como mil e duzentos
-            proc = {**proc, "avisos": [f"Planilha: {a}" for a in avisos] + list(proc.get("avisos") or [])}
+                                cliente=_texto(d.get("cliente"), 120) or None,
+                                avisos=[f"Planilha: {a}" for a in avisos])   # ex.: "1.200" lido como mil e duzentos
         return {"ok": True, "pedido": proc, "linhas": len(linhas), "arquivo": Path(caminho).name,
                 "avisos_planilha": avisos}
+
+    def _a_exp_ajustar(self, d):
+        """Outra base de quantidade e/ou quantidade por item; o pedido é remontado sem ir ao banco."""
+        mod = self._modulo(d)
+        return {"ok": True, "pedido": self.expedicao.ajustar(
+            mod.id, _texto(d.get("pedido"), 40), _texto(d.get("base"), 20), d.get("itens"), d.get("motivo"))}
+
+    def _a_exp_volumes(self, d):
+        mod = self._modulo(d)
+        return {"ok": True, "pedido": self.expedicao.editar_volumes(
+            mod.id, _texto(d.get("pedido"), 40), d.get("volumes"), d.get("motivo"))}
 
     def _conferir_pedido(self, mid: str, d: dict, proc: dict | None) -> str:
         """O pedido da tela (d["pedido"]) tem de ser o processado agora (duas abas, outro pedido no meio)."""
@@ -516,7 +527,14 @@ class SpoolAPI:
             raise ErroAmigavel("Volumes inválidos.")
         versao = d.get("versao")
         return self.expedicao.reimprimir(mod.id, _texto(d.get("pedido"), 80),
-                                         None if versao in (None, "") else int(versao), vols, d.get("copias") or 1)
+                                         None if versao in (None, "") else int(versao), vols, d.get("copias") or 1, d.get("motivo") or "")
+
+    def _a_hist_editar(self, d):
+        mod = self._modulo(d)
+        versao = d.get("versao")
+        return self.expedicao.editar_historico(mod.id, _texto(d.get("pedido"), 80),
+                                               None if versao in (None, "") else int(versao),
+                                               d.get("volumes"), d.get("motivo"))
 
     def _a_hist_apagar_versao(self, d):
         mod = self._modulo(d)

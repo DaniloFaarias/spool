@@ -157,6 +157,14 @@ input[type=checkbox] { width: 15px; height: 15px; accent-color: var(--acc-line);
 .aviso.err { border-color: var(--err-rim); background: var(--err-bg); color: var(--err-txt); font-weight: 600; }
 .aviso + .aviso { margin-top: 8px; }
 .barra-prog { height: 6px; border-radius: 99px; background: var(--track); overflow: hidden; margin: 12px 0 0; }
+.ved-v { border: 1px solid var(--rim); border-radius: 4px; padding: 10px 12px; margin-bottom: 10px; }
+.ved-v.fora { opacity: .5; border-style: dashed; }
+.ved-h { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.ved-l { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 6px 0; border-top: 1px solid var(--rim); }
+.ved-l > span { flex: 1 1 200px; min-width: 0; }
+.ved-l label { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--sub); }
+.qtd { width: 70px; height: 34px; text-align: right; padding: 0 8px; }
+.qtd.mud { border-color: var(--acc-line); background: var(--acc-tint); }
 .barra-prog div { height: 100%; background: var(--acc); transition: width .3s var(--ease); }
 .log { font-size: 12.5px; line-height: 1.75; color: var(--text2); max-height: 220px; overflow: auto; }
 .log i { font-style: normal; color: var(--sub); margin-right: 8px; font-variant-numeric: tabular-nums; }
@@ -423,11 +431,12 @@ pre.zpl { font: 12px/1.55 var(--mono); background: var(--soft); border: 1px soli
             <section class="box" id="exp-vol-box">
               <div class="hd-tab"><span class="rot">Volumes</span><span class="nota" id="exp-nota"></span>
                 <input class="inp" id="exp-busca" placeholder="Pesquisar volume, referência ou cor" oninput="expRenderVolumes()" style="height:36px;width:250px">
+                <button class="btn sm" id="exp-btn-vols" onclick="vedAbrir('exp')" disabled>Editar volumes</button>
               </div>
               <div class="tab-rol tab-vol"><table class="t"><thead id="exp-vol-hd"></thead><tbody id="exp-vol"></tbody></table></div>
             </section>
             <section class="box" id="exp-itens-box" hidden>
-              <div class="hd-tab"><span class="rot">Itens do pedido</span><span class="esp"></span><button class="lnk" onclick="expItens()" id="exp-itens-btn">Mostrar</button></div>
+              <div class="hd-tab"><span class="rot">Itens do pedido</span><span class="tag warn" id="exp-aj-tag" hidden>Quantidade ajustada</span><span class="esp"></span><button class="btn sm" id="exp-aj-btn" onclick="ajAbrir()">Ajustar quantidades</button><button class="lnk" onclick="expItens()" id="exp-itens-btn">Mostrar</button></div>
               <div class="tab-rol tab-itens" id="exp-itens-rol" hidden><table class="t"><thead><tr><th>Referência</th><th>Descrição</th><th>Cor</th><th>Tam.</th><th>EAN</th><th class="r">Pedido</th><th class="r">A entregar</th></tr></thead><tbody id="exp-itens"></tbody></table></div>
             </section>
           </div>
@@ -456,11 +465,12 @@ pre.zpl { font: 12px/1.55 var(--mono); background: var(--soft); border: 1px soli
             </div>
             <div class="box" style="flex:1;min-height:220px;display:flex;flex-direction:column;overflow:hidden">
               <div class="hd-tab" style="border-bottom:1px solid var(--rim)"><span class="rot">Volumes</span><span class="nota" id="repo-nota"></span>
-                <input class="inp" id="repo-busca" placeholder="Pesquisar volume, referência ou cor" oninput="repoRenderVolumes()" style="height:36px;width:250px"></div>
+                <input class="inp" id="repo-busca" placeholder="Pesquisar volume, referência ou cor" oninput="repoRenderVolumes()" style="height:36px;width:250px">
+                <button class="btn sm" id="repo-btn-vols" onclick="vedAbrir('repo')" disabled>Corrigir volumes</button></div>
               <div style="flex:1;min-height:0;overflow:auto"><table class="t"><thead id="repo-vol-hd"></thead><tbody id="repo-vol"><tr><td class="vazio">Selecione um pedido à esquerda.</td></tr></tbody></table></div>
               <div style="padding:11px 16px;display:flex;flex-wrap:wrap;align-items:center;gap:10px;border-top:1px solid var(--rim)">
                 <label class="campo" style="flex-direction:row;align-items:center;gap:8px">Cópias<input class="inp" id="repo-copias" value="1" inputmode="numeric" style="width:64px;height:38px" oninput="this.value=this.value.replace(/\D/g,'').slice(0,2)"></label>
-                <span class="esp"></span>
+                <label class="campo" style="flex:1 1 200px;flex-direction:row;align-items:center;gap:8px">Motivo<input class="inp" id="repo-motivo" list="motivos" maxlength="200" placeholder="Opcional, fica no histórico" style="height:38px"></label>
                 <button class="btn" id="repo-btn-todos" onclick="repoReimprimir(true)" disabled>Reimprimir todos</button>
                 <button class="btn pri" id="repo-btn" style="padding:0 22px" onclick="repoReimprimir(false)" disabled>Reimprimir</button>
               </div>
@@ -542,6 +552,31 @@ pre.zpl { font: 12px/1.55 var(--mono); background: var(--soft); border: 1px soli
     <div class="modal-pe"><span class="esp"></span><button class="btn" onclick="fecharModal('m-vol')">Fechar</button></div>
   </div>
 </div>
+<datalist id="motivos"><option>Etiqueta danificada</option><option>Etiqueta perdida</option><option>Falha na impressora</option><option>Volume avariado</option><option>Quantidade errada na separação</option></datalist>
+
+<div class="modal" id="m-aj">
+  <div class="modal-card" style="width:min(900px,100%)">
+    <div class="modal-hd"><b id="aj-tit">Ajustar quantidades</b><span class="esp"></span><span class="muted" id="aj-total" style="font-size:13px"></span></div>
+    <div class="modal-bd">
+      <div class="linha top" style="margin-bottom:14px"><label class="campo" style="flex:0 1 240px">Partir de<select class="inp" id="aj-base" onchange="ajBase(this.value)"></select></label>
+        <label class="campo" style="flex:1 1 240px">Motivo<input class="inp" id="aj-motivo" list="motivos" maxlength="200" placeholder="Opcional, fica no histórico"></label></div>
+      <div style="overflow:auto"><table class="t"><thead><tr><th>Referência</th><th>Descrição</th><th>Cor</th><th>Tam.</th><th class="r">Pedido</th><th class="r">Saldo</th><th class="r">Expedir</th></tr></thead><tbody id="aj-itens"></tbody></table></div>
+    </div>
+    <div class="modal-pe"><span class="msg" id="aj-msg" role="status"></span><span class="esp"></span><button class="btn" onclick="fecharModal('m-aj')">Cancelar</button><button class="btn pri" id="aj-ok" onclick="ajAplicar()">Remontar volumes</button></div>
+  </div>
+</div>
+
+<div class="modal" id="m-ved">
+  <div class="modal-card" style="width:min(900px,100%)">
+    <div class="modal-hd"><b id="ved-tit">Editar volumes</b><span class="esp"></span><span class="tag" id="ved-soma"></span></div>
+    <div class="modal-bd">
+      <label class="campo" style="margin-bottom:14px"><span id="ved-mot-rot">Motivo</span><input class="inp" id="ved-motivo" list="motivos" maxlength="200"></label>
+      <div id="ved-corpo"></div>
+    </div>
+    <div class="modal-pe"><span class="msg" id="ved-msg" role="status"></span><span class="esp"></span><button class="btn" onclick="fecharModal('m-ved')">Cancelar</button><button class="btn pri" id="ved-ok" onclick="vedAplicar()">Aplicar</button></div>
+  </div>
+</div>
+
 <div class="modal" id="m-hist" onclick="if(event.target===this)fecharModal('m-hist')">
   <div class="modal-card" style="width:min(820px,100%)">
     <div class="modal-hd"><b>Pedido em todos os clientes</b><span class="esp"></span><span class="muted" id="hist-cont" style="font-size:13px"></span></div>
@@ -825,8 +860,8 @@ document.addEventListener('DOMContentLoaded', () => quandoPronto(iniciar));
 // ── ajuda ────────────────────────────────────────────────────────────
 const AJUDA = {
   inicio: ['Início', 'Digite ou bipe o número do pedido: o Spool descobre de qual cliente ele é e abre a Expedição pronta. A mesma caixa fica no alto das outras telas (tecla F2). A lista de clientes serve para abrir um deles sem ter o pedido em mãos. No alto, à direita, fica a impressora ativa: no modo de demonstração as etiquetas viram arquivos .zpl na pasta de saída.'],
-  expedicao: ['Expedição', 'Digite um ou vários pedidos (separados por espaço ou vírgula) na caixa do alto: o cliente é identificado pelo número. Se a leva tiver pedidos de vários clientes, cada um ganha o seu botão, com a própria fila. Para planilha, escolha o cliente e use "Carregar planilha". O Spool monta os volumes e confere bloqueios (sem EAN, outro cliente, sem saldo). Bloqueio em vermelho impede a impressão. Imprima tudo ou marque volumes; o romaneio sai em PDF (ou HTML).'],
-  reposicao: ['Reposição', 'Tudo o que foi impresso fica no histórico, por pedido, com versões (nova versão quando os volumes mudam) e eventos (quando, onde e o quê). Escolha o pedido, marque os volumes e clique em Reimprimir: usa o layout atual e não precisa do banco. "Buscar em todos os clientes" procura o número em todos os históricos.'],
+  expedicao: ['Expedição', 'Digite um ou vários pedidos (separados por espaço ou vírgula) na caixa do alto: o cliente é identificado pelo número. Se a leva tiver pedidos de vários clientes, cada um ganha o seu botão, com a própria fila. Para planilha, escolha o cliente e use "Carregar planilha". O Spool monta os volumes e confere bloqueios (sem EAN, outro cliente, sem saldo). Bloqueio em vermelho impede a impressão. Imprima tudo ou marque volumes; o romaneio sai em PDF (ou HTML). "Ajustar quantidades" troca o saldo pela quantidade do pedido (ou a embalada, se a consulta trouxer) e aceita número item por item. "Editar volumes" divide, tira ou muda o que vai em cada caixa. As regras de bloqueio do cliente continuam valendo.'],
+  reposicao: ['Reposição', 'Tudo o que foi impresso fica no histórico, por pedido, com versões (nova versão quando os volumes mudam) e eventos (quando, onde e o quê). Escolha o pedido, marque os volumes e clique em Reimprimir: usa o layout atual e não precisa do banco. O motivo é opcional e fica no evento. "Corrigir volumes" muda o conteúdo depois de impresso: pede motivo, grava uma versão nova e guarda a anterior. "Buscar em todos os clientes" procura o número em todos os históricos.'],
   estoque: ['Estoque', 'Busque pela referência ou por parte da descrição. A lista mostra o saldo total; clique numa referência para ver lotes, validade (vencidos em vermelho, perto de vencer em laranja) e endereço no armazém.'],
   layouts: ['Layouts', 'Editor visual da etiqueta. Insira objetos à esquerda, arraste no desenho e ajuste as propriedades à direita. Campos (entre chaves) recebem os dados do pedido; a prévia usa uma amostra. Atalhos: setas movem (Shift = 10), Delete apaga, Ctrl+Z/Ctrl+Y desfazem/refazem, Ctrl+D duplica, Ctrl+S salva. "Ver ZPL" mostra o código que vai para a impressora; "Restaurar padrão" volta ao layout do módulo (o editado fica guardado).'],
   avulsa: ['Etiqueta avulsa', 'Para etiquetas fora de pedido (pallet, endereço, devolução). Escolha o modelo, preencha as linhas (ou cole do Excel) e imprima. "Novo modelo" cria um modelo em branco, a partir de outro ou colando um ZPL pronto, que vira layout editável.'],
@@ -999,6 +1034,7 @@ function expRender() {
     return `<tr><td class="forte">${esc(vv(l, 'REFERENCIA'))}</td><td>${esc(vv(l, 'DESCRICAO'))}</td><td>${esc(vv(l, 'COR'))}</td><td>${esc(vv(l, 'TAMANHO'))}</td>
       <td class="mono">${vv(l, 'EAN') ? esc(vv(l, 'EAN')) : '<span class="tag err">sem EAN</span>'}</td><td class="r">${esc(vv(l, 'QUANTIDADE'))}</td><td class="r forte">${num(ent) > 0 ? esc(ent) : '<span class="tag warn">0</span>'}</td></tr>`;
   }).join('') || '<tr><td colspan="7" class="vazio">Sem itens.</td></tr>';
+  $('#exp-aj-tag').hidden = !(p && p.ajuste); $('#exp-aj-btn').hidden = !(p && p.itens.length);
   expRenderStatus(); expRenderVolumes(); expBotoes();
   $('#exp-log').innerHTML = e.log.slice().reverse().map(([h, t]) => `<div><i>${esc(h)}</i>${esc(t)}</div>`).join('') || '<span class="muted">Nada ainda.</span>';
 }
@@ -1064,6 +1100,7 @@ function expBotoes() {
   const mb = $('#exp-btn-marc'); mb.disabled = bloq || !e.marc.size;
   mb.textContent = e.marc.size ? `Imprimir marcados (${e.marc.size})` : 'Imprimir marcados';
   $('#exp-btn-rom').disabled = !p || e.ocupado;
+  $('#exp-btn-vols').disabled = !p || e.ocupado || !n; $('#exp-aj-btn').disabled = !p || e.ocupado;
   $('#exp-btn-proc').disabled = !p || e.ocupado || !e.fila.length;
   $('#exp-btn-proc').hidden = !e.fila.length;
 }
@@ -1163,6 +1200,99 @@ function foraAbrir(i) {
 }
 function foraTirar(i) { const e = eSt(S.cli.expedicao); const f = e.fora.splice(i, 1)[0]; if (f) expLog(S.cli.expedicao, `${f.pedido} tirado da lista (é de ${f.label})`); expRender(); }
 
+// ── ajustar quantidades (expedição) ──────────────────────────────────
+const AJ = { mid: null, pedido: null, itens: [], base: 'entregar', q: [] };
+const COL_BASE = { entregar: 'QTDE_ENTREGAR', original: 'QUANTIDADE', embalada: 'QTDE_EMBALADA' };
+const soDig = (v) => String(v).replace(/\D/g, '').slice(0, 5);
+function ajDaBase(l, base) { const s = vv(l, 'QTDE_ENTREGAR'); return Math.max(0, Math.trunc(num(base === 'entregar' && s === '' ? vv(l, 'QUANTIDADE') : vv(l, COL_BASE[base])))); }
+function ajAbrir() {
+  const mid = S.cli.expedicao, p = eSt(mid).pedido; if (!p) return;
+  const itens = p.itens_origem || p.itens, aj = p.ajuste || { base: 'entregar', itens: {}, motivo: '' };
+  Object.assign(AJ, { mid, pedido: p.pedido, itens, base: aj.base, q: itens.map((l, i) => i in aj.itens ? aj.itens[i] : ajDaBase(l, aj.base)) });
+  $('#aj-tit').textContent = `Ajustar quantidades · pedido ${p.pedido}`;
+  const bs = (p.bases || []).slice(); if (!bs.some(b => b.id === 'entregar')) bs.unshift({ id: 'entregar', nome: 'Saldo a entregar' });
+  $('#aj-base').innerHTML = bs.map(b => `<option value="${esc(b.id)}" ${b.id === AJ.base ? 'selected' : ''}>${esc(b.nome)}</option>`).join('');
+  $('#aj-motivo').value = aj.motivo || '';
+  msg('aj-msg', p.edicao ? 'Remontar desfaz a edição dos volumes.' : '');
+  ajRender(); abrirModal('m-aj'); $('#aj-base').focus();
+}
+function ajBase(b) { AJ.base = b; AJ.q = AJ.itens.map(l => ajDaBase(l, b)); ajRender(); }
+function ajRender() {
+  $('#aj-itens').innerHTML = AJ.itens.map((l, i) => { const s = ajDaBase(l, 'entregar');
+    return `<tr><td class="forte">${esc(vv(l, 'REFERENCIA'))}</td><td>${esc(vv(l, 'DESCRICAO'))}</td><td>${esc(vv(l, 'COR'))}</td><td>${esc(vv(l, 'TAMANHO'))}</td><td class="r">${esc(vv(l, 'QUANTIDADE'))}</td><td class="r">${s}</td>
+      <td class="r"><input class="inp qtd${AJ.q[i] !== s ? ' mud' : ''}" inputmode="numeric" aria-label="Expedir ${esc(vv(l, 'REFERENCIA'))} ${esc(vv(l, 'COR'))} ${esc(vv(l, 'TAMANHO'))}" value="${AJ.q[i]}" oninput="ajQtd(${i}, this, ${s})" onfocus="this.select()"></td></tr>`; }).join('');
+  ajTotal();
+}
+function ajQtd(i, el, saldo) { el.value = soDig(el.value); AJ.q[i] = num(el.value); el.classList.toggle('mud', AJ.q[i] !== saldo); ajTotal(); }
+function ajTotal() { const t = AJ.q.reduce((a, b) => a + b, 0), s = AJ.itens.reduce((a, l) => a + ajDaBase(l, 'entregar'), 0); $('#aj-total').textContent = `${fmtN(t)} de ${fmtN(s)} do saldo`; $('#aj-ok').disabled = !t; }
+async function ajAplicar() {
+  const itens = {}; AJ.itens.forEach((l, i) => { if (AJ.q[i] !== ajDaBase(l, AJ.base)) itens[i] = AJ.q[i]; });
+  $('#aj-ok').disabled = true;
+  const r = await api('exp_ajustar', { mid: AJ.mid, pedido: AJ.pedido, base: AJ.base, itens, motivo: $('#aj-motivo').value });
+  $('#aj-ok').disabled = false;
+  if (!r.ok) { msg('aj-msg', r.erro, 'err'); return; }
+  fecharModal('m-aj'); expTrocarPedido(AJ.mid, r.pedido, r.pedido.ajuste ? 'quantidade ajustada' : 'quantidade voltou ao saldo');
+}
+function expTrocarPedido(mid, p, oque) {
+  const e = eSt(mid); e.pedido = p; e.marc = new Set(); e.impresso = false; delete e.feitos[p.pedido];
+  if (p.bloqueios.length) e.bloq[p.pedido] = true; else delete e.bloq[p.pedido];
+  expLog(mid, `${p.pedido}: ${oque}, ${p.volumes.length} volume(s), ${p.total_pecas} peça(s)`);
+  msg('exp-msg', `Pronto: ${oque}. ${p.volumes.length} volume(s) para imprimir.`, 'ok');
+  if (S.cli.expedicao === mid) expRender();
+}
+
+// ── editar volumes (expedição e reposição) ───────────────────────────
+const VED = { onde: '', mid: null, pedido: null, versao: null, vols: [], esperado: 0 };
+function vedAbrir(onde) {
+  const repo = onde === 'repo', mid = repo ? S.cli.reposicao : S.cli.expedicao, p = repo ? repoVersaoAtual() : eSt(mid).pedido; if (!p) return;
+  Object.assign(VED, { onde, mid, pedido: repo ? R.sel : p.pedido, versao: repo ? R.versao : null,
+    esperado: repo ? p.volumes.reduce((a, v) => a + num(v.total), 0) : p.itens.reduce((a, l) => a + ajDaBase(l, 'entregar'), 0),
+    vols: p.volumes.map(v => ({ de: v.vol, v, tams: (v.extra || {}).tamanhos || p.tamanhos || [], fora: false,
+      q: (v.grade || []).map(g => g.tams && Object.keys(g.tams).length ? { ...g.tams } : num(g.tt)) })) });
+  $('#ved-tit').textContent = `${repo ? 'Corrigir' : 'Editar'} volumes · pedido ${VED.pedido}`;
+  $('#ved-mot-rot').textContent = repo ? 'Motivo (obrigatório)' : 'Motivo';
+  $('#ved-motivo').placeholder = repo ? 'Ex.: volume 3 avariado' : 'Opcional, fica no histórico'; $('#ved-motivo').value = !repo && p.edicao ? p.edicao.motivo : '';
+  $('#ved-ok').textContent = repo ? 'Gravar versão nova' : 'Aplicar';
+  msg('ved-msg', repo ? 'A versão atual continua guardada. Nada é impresso agora.' : ''); vedRender(); abrirModal('m-ved');
+}
+const vedSoma = (x) => x.fora ? 0 : (x.q.length ? x.q.reduce((a, q) => a + (typeof q === 'object' ? Object.values(q).reduce((b, n) => b + num(n), 0) : q), 0) : num(x.v.total));
+function vedRender() {
+  $('#ved-corpo').innerHTML = VED.vols.map((x, i) => `<div class="ved-v${x.fora ? ' fora' : ''}" data-i="${i}"><div class="ved-h"><b class="ved-n"></b><span class="muted">${esc((x.v.extra || {}).referencia || '')}</span><span class="esp"></span><span class="ved-t mono"></span>
+      ${x.fora ? `<button class="btn sm" onclick="vedTirar(${i})">Pôr de volta</button>` : `${x.q.length ? `<button class="btn sm" onclick="vedDividir(${i})">Dividir</button>` : ''}<button class="btn sm" onclick="vedTirar(${i})">${x.nova ? 'Desfazer divisão' : 'Tirar'}</button>`}</div>
+      ${x.fora ? '' : (x.v.grade || []).map((g, l) => { const nome = [g.fim, g.referencia, g.cor].filter(Boolean).join(' · ') || 'Item';
+        const cx = (q, t) => `<input class="inp qtd" inputmode="numeric" value="${q}" aria-label="${esc(nome)}${t ? ' ' + esc(t) : ''}, quantidade" onfocus="this.select()" data-l="${l}"${t ? ` data-t="${esc(t)}"` : ''} oninput="vedQtd(${i}, this)">`;
+        return `<div class="ved-l"><span><b>${esc(nome)}</b> <span class="muted">${esc(g.descricao || '')}</span></span>${typeof x.q[l] === 'object' ? x.tams.map(t => `<label>${esc(t)}${cx(num(x.q[l][t]), t)}</label>`).join('') : cx(x.q[l])}</div>`; }).join('')}</div>`).join('');
+  vedTotais();
+}
+function vedTotais() {
+  let n = 0, tot = 0; const vivos = VED.vols.filter(x => vedSoma(x) > 0).length;
+  VED.vols.forEach((x, i) => { const s = vedSoma(x), c = $(`#ved-corpo [data-i="${i}"]`); tot += s; if (s) n++;
+    $('.ved-n', c).textContent = s ? `Volume ${n}/${vivos}` : x.fora ? 'Fora' : 'Vazio (não sai)'; $('.ved-t', c).textContent = fmtN(s); });
+  const d = tot - VED.esperado, el = $('#ved-soma');
+  el.textContent = d ? `${fmtN(tot)} de ${fmtN(VED.esperado)}: ${d > 0 ? 'sobram' : 'faltam'} ${fmtN(Math.abs(d))}` : `${fmtN(tot)} de ${fmtN(VED.esperado)}`; el.className = 'tag ' + (d ? 'warn' : 'ok');
+  $('#ved-ok').disabled = !vivos;
+}
+function vedQtd(i, el) { el.value = soDig(el.value); const l = num(el.dataset.l), t = el.dataset.t; if (t) VED.vols[i].q[l][t] = num(el.value); else VED.vols[i].q[l] = num(el.value); vedTotais(); }
+function vedTirar(i) { if (VED.vols[i].nova) VED.vols.splice(i, 1); else VED.vols[i].fora = !VED.vols[i].fora; vedRender(); }
+function vedDividir(i) {
+  const x = VED.vols[i];
+  VED.vols.splice(i + 1, 0, { ...x, nova: true, q: x.q.map(q => typeof q === 'object' ? {} : 0) }); vedRender();
+  const c = $(`#ved-corpo [data-i="${i + 1}"] input`); if (c) c.focus();
+}
+async function vedAplicar() {
+  const repo = VED.onde === 'repo', motivo = $('#ved-motivo').value.trim();
+  if (repo && !motivo) { msg('ved-msg', 'Informe o motivo da correção.', 'err'); $('#ved-motivo').focus(); return; }
+  const volumes = VED.vols.filter(x => !x.fora).map(x => x.q.length ? { de: x.de, linhas: x.q } : { de: x.de });
+  $('#ved-ok').disabled = true;
+  const r = repo ? await api('hist_editar', { mid: VED.mid, pedido: VED.pedido, versao: VED.versao, volumes, motivo })
+                 : await api('exp_volumes', { mid: VED.mid, pedido: VED.pedido, volumes, motivo });
+  $('#ved-ok').disabled = false;
+  if (!r.ok) { msg('ved-msg', r.erro, 'err'); return; }
+  fecharModal('m-ved');
+  if (!repo) { expTrocarPedido(VED.mid, r.pedido, 'volumes editados'); return; }
+  toast(r.msg, 'ok'); await repoIniciar(); await repoAbrir(VED.pedido, r.versao); msg('repo-msg', '✓ ' + r.msg, 'ok');
+}
+
 // modal de volume (expedição e reposição)
 function verVolume(v, tamanhosPed, ped) {
   if (!v) return;
@@ -1184,7 +1314,7 @@ function verVolume(v, tamanhosPed, ped) {
 // REPOSIÇÃO
 // ═════════════════════════════════════════════════════════════════════
 const R = { cli: null, pedidos: [], sel: null, doc: null, versao: null, marc: new Set(), apagar: null, abrir: null, achados: [] };
-const ORIGENS = { impressao: 'Impressão', reimpressao: 'Reimpressão', pdf: 'Romaneio' };
+const ORIGENS = { impressao: 'Impressão', reimpressao: 'Reimpressão', pdf: 'Romaneio', edicao: 'Correção' };
 async function repoIniciar(params) {
   const mid = S.cli.reposicao;
   if (!mid) { $('#repo-lista').innerHTML = '<tr><td colspan="4" class="vazio">Nenhum cliente com histórico.</td></tr>'; return; }
@@ -1255,7 +1385,7 @@ function repoRenderVolumes() {
   $('#repo-ev-cont').textContent = `${evs.length} evento${evs.length === 1 ? '' : 's'}`;
   $('#repo-ev').innerHTML = evs.slice().reverse().map(x => `<div class="evento"><span class="quando">${esc(fmtData(x.quando))}</span>
       <span class="tag ${x.origem === 'impressao' ? 'ok' : x.origem === 'reimpressao' ? 'warn' : ''}">${esc(ORIGENS[x.origem] || x.origem)}</span>
-      <span>${x.volumes ? 'vol. ' + esc(x.volumes.join(', ')) : 'todos os volumes'}</span><span class="esp"></span><span class="muted">${esc(x.posto || '')}</span></div>`).join('') || '<span class="muted">Sem eventos.</span>';
+      <span>${x.volumes ? 'vol. ' + esc(x.volumes.join(', ')) : 'todos os volumes'}${x.motivo ? ` · <span class="muted">${esc(x.motivo)}</span>` : ''}</span><span class="esp"></span><span class="muted">${esc(x.posto || '')}</span></div>`).join('') || '<span class="muted">Sem eventos.</span>';
   repoBotao();
 }
 function repoVerVolume(vol) { const v = repoVersaoAtual(); verVolume((v.volumes || []).find(x => x.vol === vol), v.tamanhos, R.doc); }
@@ -1264,7 +1394,7 @@ function repoTodos(on) { const v = repoVersaoAtual(); (v.volumes || []).forEach(
 function repoBotao() {
   const n = R.marc.size, b = $('#repo-btn'), v = repoVersaoAtual();
   b.disabled = n === 0; b.textContent = n ? `Reimprimir ${n} volume${n > 1 ? 's' : ''}` : 'Reimprimir marcados';
-  $('#repo-btn-todos').disabled = !v;
+  $('#repo-btn-todos').disabled = !v; $('#repo-btn-vols').disabled = !v;
 }
 async function repoReimprimir(todos) {
   const mid = S.cli.reposicao, v = repoVersaoAtual(); if (!v) return;
@@ -1272,8 +1402,8 @@ async function repoReimprimir(todos) {
   if (!todos && !vols.length) return;
   const copias = Math.max(1, Math.min(20, num($('#repo-copias').value) || 1));
   const b = todos ? $('#repo-btn-todos') : $('#repo-btn'); b.disabled = true; b.textContent = 'Enviando…';
-  const r = await api('hist_reimprimir', { mid, pedido: R.sel, versao: R.versao, volumes: vols, copias });
-  if (r.ok) { msg('repo-msg', '✓ ' + r.msg, 'ok'); toast(r.msg, 'ok'); await repoAbrir(R.sel, R.versao); }
+  const r = await api('hist_reimprimir', { mid, pedido: R.sel, versao: R.versao, volumes: vols, copias, motivo: $('#repo-motivo').value });
+  if (r.ok) { $('#repo-motivo').value = ''; msg('repo-msg', '✓ ' + r.msg, 'ok'); toast(r.msg, 'ok'); await repoAbrir(R.sel, R.versao); }
   else { msg('repo-msg', r.erro || 'Erro ao reimprimir.', 'err'); }
   $('#repo-btn-todos').textContent = 'Reimprimir todos'; repoBotao();
 }

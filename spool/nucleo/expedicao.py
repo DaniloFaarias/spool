@@ -10,6 +10,7 @@ import logging
 import re
 import threading
 
+from . import ajustes
 from .modulos import validar_id
 
 log = logging.getLogger("spool")
@@ -51,6 +52,15 @@ def _qtd(v) -> int:
         return max(0, int(float(str(v).replace(",", "."))))
     except (TypeError, ValueError):
         return 0
+
+
+def _valor_comum(linhas: list, coluna: str) -> str:
+    """Valor da coluna no volume. Itens com valores diferentes → "DIVERSOS", nunca o de um deles:
+    lote ou validade de outro produto na etiqueta é pior do que nenhum. EAN misto fica vazio."""
+    valores = list(dict.fromkeys(_s(l.get(coluna)) for l in linhas))
+    if len(valores) == 1:
+        return valores[0]
+    return "" if coluna.upper() == "EAN" else "DIVERSOS"
 
 
 def _escalar(v) -> bool:
@@ -200,6 +210,7 @@ class Expedicao:
         self.impressora = impressora
         self._motor = motor
         self._processados: dict[str, dict] = {}
+        self._bases: dict[str, dict] = {}              # dados de origem do processado, para ajustar sem consultar de novo
         self._lock = threading.Lock()
 
     # ── apoio ────────────────────────────────────────────────────────────
@@ -341,10 +352,12 @@ class Expedicao:
         return self._montar(mod, ped, itens, _s(_v(primeiro, "PEDIDO_CLIENTE")), _s(_v(primeiro, "CLIENTE")),
                             bloqueios, avisos)
 
-    def processar_linhas(self, mid, linhas, pedido=None, pedido_cliente=None, cliente=None) -> dict:
+    def processar_linhas(self, mid, linhas, pedido=None, pedido_cliente=None, cliente=None,
+                         avisos=None) -> dict:
         """Linhas de planilha (colunas de comum/pedido_itens) → o mesmo que processar(), sem banco.
 
         pedido, pedido_cliente e cliente vêm da primeira linha quando não informados.
+        avisos: da leitura da planilha; entram antes dos avisos do pedido.
         Mais de um PEDIDO na planilha → ValueError. Fica guardado para imprimir().
         """
         mod = self.modulos.obter(mid)
@@ -372,7 +385,7 @@ class Expedicao:
         for l in itens:                                # cada linha com o mesmo cabeçalho do pedido
             l["PEDIDO"], l["PEDIDO_CLIENTE"], l["CLIENTE"] = ped, pc, cli
 
-        bloqueios, avisos = [], []
+        bloqueios, avisos = [], list(avisos or [])
         if mod.bloqueia("outro_cliente"):
             dono = self.modulos.modulo_do_cliente(cli) if cli else ""
             if dono and dono != mod.id:
@@ -384,8 +397,18 @@ class Expedicao:
         return self._montar(mod, ped, itens, pc, cli, bloqueios, avisos, origem="planilha")
 
     def _montar(self, mod, ped: str, itens: list, pedido_cliente: str, cliente: str,
-                bloqueios: list, avisos: list, origem: str = "banco") -> dict:
-        """Itens → volumes, tamanhos, bloqueios e campos; guarda como pedido processado do módulo."""
+                bloqueios: list, avisos: list, origem: str = "banco", ajuste: dict | None = None) -> dict:
+        """Itens → volumes, tamanhos, bloqueios e campos; guarda como pedido processado do módulo.
+
+        ajuste: {"base", "itens": {posição: qtd}, "motivo"} (ver ajustar). Muda só as quantidades:
+        os bloqueios continuam olhando os itens como vieram da origem.
+        """
+        base = {"itens": itens, "pedido_cliente": pedido_cliente, "cliente": cliente,
+                "bloqueios": list(bloqueios), "avisos": list(avisos), "origem": origem}
+        originais = itens
+        if ajuste:
+            itens = ajustes.ajustar_itens(originais, ajuste["base"], ajuste["itens"], _quantidade_item)
+            avisos.extend(self._avisos_ajuste(originais, itens))
         meta = mod.meta
         vcfg = meta["volumes"]
         maximo = vcfg["max_por_volume"]
@@ -410,12 +433,12 @@ class Expedicao:
         if demais:
             bloqueios.append("Tamanhos demais para a etiqueta (máximo " + str(MAX_TAMANHOS) + " por referência): "
                              + "; ".join(demais) + ".")
-        zerados = [l for l in itens if _quantidade_item(l) <= 0]
+        zerados = [l for l in originais if _quantidade_item(l) <= 0]
         if zerados:
             refs = ", ".join(dict.fromkeys(_s(_v(l, "REFERENCIA")) for l in zerados))
             if mod.bloqueia("sem_saldo"):
                 bloqueios.append(f"Item(ns) sem saldo a entregar: {refs}.")
-            else:
+            elif not ajuste:
                 avisos.append(f"{len(zerados)} item(ns) sem saldo a entregar ficaram de fora ({refs}).")
         if mod.bloqueia("sem_ean"):
             sem = list(dict.fromkeys(f"{_s(_v(l, 'REFERENCIA'))} {_s(_v(l, 'COR'))} {_s(_v(l, 'TAMANHO'))}".strip()
@@ -428,19 +451,108 @@ class Expedicao:
             "cliente": cliente, "modulo": mod.id,
             "tamanhos": tamanhos, "volumes": volumes, "itens": itens,
             "total_pecas": sum(_qtd(v.get("total", 0)) for v in volumes),
-            "bloqueios": bloqueios, "avisos": avisos,
+            "bloqueios": bloqueios, "avisos": avisos, "bases": ajustes.bases_disponiveis(originais),
         }
+        if ajuste:
+            proc.update(ajuste=ajuste, itens_origem=originais)
         self._gravar_campos(mod, proc)
+        base.update(bloqueios_nucleo=list(bloqueios), avisos_nucleo=list(avisos))
+        self._conferir(mod, proc)
+
+        with self._lock:
+            self._processados[mod.id] = proc
+            self._bases[mod.id] = base
+        log.info(f"processar ({origem}) {mod.id}/{ped}: {len(volumes)} volume(s), {proc['total_pecas']} peça(s), "
+                 f"{len(proc['bloqueios'])} bloqueio(s)")
+        return copy.deepcopy(proc)
+
+    @staticmethod
+    def _conferir(mod, proc: dict):
+        """Bloqueios extras do módulo (regras.conferir)."""
         conferir = mod.gancho("conferir")
         if conferir:
             extra = conferir(copy.deepcopy(proc)) or []
             proc["bloqueios"].extend(str(b) for b in extra if str(b).strip())
 
+    # ── ajustes de quem expede ───────────────────────────────────────────
+    @staticmethod
+    def _avisos_ajuste(originais: list, itens: list) -> list[str]:
+        nomes = {"acima": [], "abaixo": []}
+        for o, n in zip(originais, itens):
+            saldo, q = _quantidade_item(o), _quantidade_item(n)
+            if q != saldo:
+                nome = " ".join(x for x in (_s(_v(o, c)) for c in ("REFERENCIA", "COR", "TAMANHO")) if x)
+                nomes["acima" if q > saldo else "abaixo"].append(f"{nome}: {q} (saldo {saldo})")
+        return [f"{len(l)} item(ns) {lado} do saldo a entregar: {'; '.join(l[:5])}{' …' if len(l) > 5 else ''}."
+                for lado, l in nomes.items() if l]
+
+    def _base(self, mid: str) -> dict:
+        with self._lock:
+            return copy.deepcopy(self._bases[mid])
+
+    def ajustar(self, mid, pedido, base="entregar", itens=None, motivo="") -> dict:
+        """Remonta o pedido processado com outra quantidade: por base e/ou item a item. Sem banco.
+
+        itens: {posição do item: quantidade}. Base "entregar" sem itens desfaz o ajuste.
+        """
+        mod = self.modulos.obter(mid)
+        atual = self.conferir_atual(mod.id, pedido)
+        b = self._base(mod.id)
+        if not b["itens"]:
+            raise ValueError("O pedido não tem itens para ajustar.")
+        ajuste = {"base": base or "entregar", "itens": itens or {}, "motivo": ajustes.limpar_motivo(motivo)}
+        novos = ajustes.ajustar_itens(b["itens"], ajuste["base"], ajuste["itens"], _quantidade_item)
+        if [_quantidade_item(l) for l in novos] == [_quantidade_item(l) for l in b["itens"]]:
+            ajuste = None                              # voltou ao saldo: pedido normal
+        elif not any(_quantidade_item(l) for l in novos):
+            raise ValueError("Todas as quantidades ficaram zeradas.")
+        else:
+            ajuste["itens"] = {str(int(i)): ajustes.quantidade(q) for i, q in ajuste["itens"].items()}
+        return self._montar(mod, atual["pedido"], b["itens"], b["pedido_cliente"], b["cliente"],
+                            b["bloqueios"], b["avisos"], origem=b["origem"], ajuste=ajuste)
+
+    def editar_volumes(self, mid, pedido, edicao, motivo="") -> dict:
+        """Troca os volumes do pedido processado (formato em ajustes.editar_volumes). Nada é impresso."""
+        mod = self.modulos.obter(mid)
+        proc = self.conferir_atual(mod.id, pedido)
+        b = self._base(mod.id)
+        proc["volumes"] = numerar(ajustes.editar_volumes(proc["volumes"], edicao, proc["tamanhos"]), proc["pedido"])
+        proc["total_pecas"] = sum(_qtd(v.get("total", 0)) for v in proc["volumes"])
+        proc["edicao"] = {"motivo": ajustes.limpar_motivo(motivo)}
+        self._gravar_campos(mod, proc)
+        proc["bloqueios"], proc["avisos"] = b["bloqueios_nucleo"], b["avisos_nucleo"]
+        esperado = sum(_quantidade_item(l) for l in proc["itens"])
+        if proc["total_pecas"] != esperado:
+            proc["avisos"].append(f"Os volumes somam {proc['total_pecas']}, mas os itens somam {esperado}.")
+        maximo = mod.meta["volumes"]["max_por_volume"]
+        cheios = [str(v["vol"]) for v in proc["volumes"] if maximo and _qtd(v.get("total")) > maximo]
+        if cheios:
+            proc["avisos"].append(f"Volume(s) acima do máximo de {maximo}: {', '.join(cheios[:10])}.")
+        self._conferir(mod, proc)
         with self._lock:
             self._processados[mod.id] = proc
-        log.info(f"processar ({origem}) {mod.id}/{ped}: {len(volumes)} volume(s), {proc['total_pecas']} peça(s), "
-                 f"{len(proc['bloqueios'])} bloqueio(s)")
+        log.info(f"editar volumes {mod.id}/{proc['pedido']}: {len(proc['volumes'])} volume(s), {proc['total_pecas']} peça(s)")
         return copy.deepcopy(proc)
+
+    def editar_historico(self, mid, pedido, versao, edicao, motivo) -> dict:
+        """Corrige volumes já impressos: grava uma versão nova, com motivo. A anterior continua guardada."""
+        mod = self.modulos.obter(mid)
+        motivo = ajustes.limpar_motivo(motivo)
+        if not motivo:
+            raise ValueError("Informe o motivo da correção.")
+        doc = self.historico.carregar(mod.id, pedido)
+        v = self.historico.versao(doc, versao)
+        antes = v.get("volumes") or []
+        volumes = numerar(ajustes.editar_volumes(antes, edicao, v.get("tamanhos") or []), doc["pedido"])
+        if volumes == antes:
+            raise ValueError("Nada mudou nos volumes.")
+        ped = {"pedido": doc["pedido"], "pedido_cliente": doc.get("pedido_cliente", ""),
+               "cliente": doc.get("cliente", ""), "tamanhos": v.get("tamanhos") or [], "volumes": volumes}
+        r = self.historico.registrar(mod.id, "edicao", ped, motivo=motivo)
+        msg = f"Versão {r['versao']} gravada, com {len(volumes)} volume(s)."
+        if len(volumes) != len(antes):
+            msg += " A numeração mudou: reimprima todos os volumes."
+        return {"ok": True, "msg": msg, "versao": r["versao"], "volumes": len(volumes)}
 
     @staticmethod
     def _tamanhos_demais(volumes: list, tamanhos: list) -> list[str]:
@@ -467,9 +579,12 @@ class Expedicao:
         if not de_coluna:
             return
         for v in proc["volumes"]:
-            ref = v.get("extra", {}).get("referencia")
-            linha = next((l for l in proc["itens"] if ref and _s(_v(l, "REFERENCIA")) == ref), proc["itens"][0])
-            v["extra"]["campos"] = {c["id"]: _s(linha.get(c["origem"])) for c in de_coluna}
+            refs = {_s(g.get("referencia") or g.get("fim")) for g in v.get("grade") or []}
+            refs = (refs | {_s(v.get("extra", {}).get("referencia"))}) - {""}
+            # item zerado não está em volume nenhum; sem referência que bata, vale o pedido inteiro
+            linhas = [l for l in proc["itens"] if _s(_v(l, "REFERENCIA")) in refs]
+            linhas = [l for l in linhas if _quantidade_item(l) > 0] or linhas or proc["itens"]
+            v["extra"]["campos"] = {c["id"]: _valor_comum(linhas, c["origem"]) for c in de_coluna}
 
     # ── campos da etiqueta ───────────────────────────────────────────────
     def campos(self, mod, volume: dict, pedido: dict) -> dict:
@@ -577,14 +692,26 @@ class Expedicao:
         if mod.meta["recursos"].get("historico", True):
             try:
                 self.historico.registrar(mod.id, "impressao", pedido,
-                                         None if volumes is None else [v["vol"] for v in escolhidos])
+                                         None if volumes is None else [v["vol"] for v in escolhidos],
+                                         motivo=self._motivo_impressao(pedido))
             except Exception as e:
                 log.exception("imprimir: histórico não gravado")
                 msg += f" ATENÇÃO: histórico não gravado ({e})."
         log.info(f"imprimir {mod.id}/{pedido['pedido']}: {msg}")
         return {"ok": True, "msg": msg, "total": total}
 
-    def reimprimir(self, mid, pedido, versao=None, volumes=None, copias=1) -> dict:
+    @staticmethod
+    def _motivo_impressao(pedido: dict) -> str:
+        """O que o histórico guarda quando o pedido saiu diferente do saldo."""
+        partes = []
+        if pedido.get("ajuste"):
+            base = ajustes.BASES[pedido["ajuste"]["base"]][1].lower()
+            partes.append((f"quantidade ajustada (base: {base})", pedido["ajuste"]["motivo"]))
+        if pedido.get("edicao"):
+            partes.append(("volumes editados", pedido["edicao"]["motivo"]))
+        return "; ".join(f"{t}: {m}" if m else t for t, m in partes)
+
+    def reimprimir(self, mid, pedido, versao=None, volumes=None, copias=1, motivo="") -> dict:
         """Reimprime a partir do histórico (layout atual). Sem banco."""
         mod = self.modulos.obter(mid)
         try:
@@ -602,7 +729,8 @@ class Expedicao:
         msg = f"{total} etiqueta(s) reenviada(s) para {destino}."
         try:
             self.historico.registrar(mod.id, "reimpressao", ped,
-                                     [x["vol"] for x in escolhidos], versao=v["id"])
+                                     [x["vol"] for x in escolhidos], versao=v["id"],
+                                     motivo=ajustes.limpar_motivo(motivo))
         except Exception as e:
             log.exception("reimprimir: histórico não gravado")
             msg += f" ATENÇÃO: reimpressão não registrada ({e})."

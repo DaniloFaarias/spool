@@ -7,7 +7,8 @@
     {"id": 1, "tamanhos": [...], "total_volumes": 3, "total_pecas": 120,
      "volumes": [<volume>, ...],
      "eventos": [{"quando": "2026-12-26 10:00:00", "origem": "impressao", "posto": "CAIXA-01",
-                  "volumes": [1, 2]}]}          # "volumes" só quando foi parcial
+                  "volumes": [1, 2],            # só quando foi parcial
+                  "motivo": "caixa avariada"}]} # só quando informado
   ]
 }
 Nova versão só quando os volumes mudam; senão o evento entra na última versão.
@@ -31,7 +32,7 @@ from .modulos import RE_ID, validar_id
 log = logging.getLogger("spool")
 
 FORMATO = 1
-ORIGENS = ("impressao", "reimpressao", "pdf")
+ORIGENS = ("impressao", "reimpressao", "pdf", "edicao")   # edicao: volumes corrigidos, sem imprimir
 MAX_VERSOES = 30
 MAX_LISTA = 300
 MAX_ACHADOS = 40
@@ -232,7 +233,7 @@ class Historico:
         gravar_bytes(arq, dados)
 
     # ── gravação ─────────────────────────────────────────────────────────
-    def registrar(self, mid, origem: str, pedido: dict, volumes=None, versao=None) -> dict:
+    def registrar(self, mid, origem: str, pedido: dict, volumes=None, versao=None, motivo="") -> dict:
         """Registra uma impressão do pedido processado.
 
         volumes: números dos volumes impressos (None = todos).
@@ -256,6 +257,8 @@ class Historico:
 
             novos = _sem_json_estranho(pedido.get("volumes") or [])
             evento = {"quando": agora(), "origem": origem, "posto": posto()}
+            if motivo:
+                evento["motivo"] = str(motivo)[:400]
             if volumes is not None:
                 nums = sorted({int(n) for n in volumes})
                 todos = sorted(int(v.get("vol", 0)) for v in novos)

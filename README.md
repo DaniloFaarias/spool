@@ -37,6 +37,7 @@ Digite ou bipe o pedido. O Spool descobre o cliente pelo número, busca os itens
 - Volumes por grade de cor × tamanho, por itens ou volume único
 - Vários pedidos de clientes diferentes de uma vez: cada cliente ganha a própria fila
 - Item sem código de barras ou sem saldo bloqueia
+- Ajuste de quantidade por item e edição dos volumes (dividir, tirar, mudar o conteúdo) antes de imprimir
 - Impressão direta na Zebra: rede (9100), fila do Windows ou arquivo
 
 </td>
@@ -47,7 +48,7 @@ Digite ou bipe o pedido. O Spool descobre o cliente pelo número, busca os itens
 <td valign="middle">
 
 ### 2 · Reposição
-Perdeu uma etiqueta? Toda impressão fica no histórico, com versões, posto e horário. Marque só o volume que falta e reimprima, sem consultar o banco.
+Perdeu uma etiqueta? Toda impressão fica no histórico, com versões, posto e horário. Marque só o volume que falta e reimprima, sem consultar o banco. Se a caixa mudou depois de impressa, corrija os volumes: o motivo fica registrado e a versão anterior continua guardada.
 
 </td>
 </tr>
