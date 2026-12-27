@@ -8,7 +8,7 @@ O Spool imprime a etiqueta certa de cada cliente direto na impressora térmica, 
 
 [![Licença AGPL-3.0](https://img.shields.io/badge/licen%C3%A7a-AGPL--3.0-FFC400)](LICENSE)
 ![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-FFC400)
-![198 testes](https://img.shields.io/badge/testes-198%20passando-16A34A)
+![216 testes](https://img.shields.io/badge/testes-216%20passando-16A34A)
 ![Zebra ZPL](https://img.shields.io/badge/impress%C3%A3o-ZPL%20%C2%B7%20Zebra-111827)
 
 **[Site](https://danilofaarias.github.io/spool/)** · **[Ver funcionando](https://danilofaarias.github.io/spool/#como)** · **[Rodar a demonstração](#rodar-a-demonstração)** · **[Versão completa](#versão-completa-prévia)**
@@ -84,13 +84,13 @@ O Spool **só lê** o banco da empresa: nunca grava, apaga ou altera um pedido. 
 | **Consultas validadas** | só `SELECT`/`WITH`, um comando por arquivo, parâmetros separados do texto; cada consulta diz quais módulos podem usá-la (o resto é negado) |
 | **Nada exposto na rede** | no modo navegador o servidor escuta só em `127.0.0.1`, com chave de sessão, conferência de `Host` e `Origin` e proteção contra uso dentro de outra página |
 | **Histórico à prova de queda** | gravação atômica com cópia de segurança e recuperação automática; impressões simultâneas não se atropelam |
-| **Auditável** | código aberto e 198 testes automáticos |
+| **Auditável** | código aberto e 216 testes automáticos |
 
 | 🔒 Na versão completa | |
 |---|---|
 | **Credenciais cifradas** | usuário e senha do ERP nunca ficam em texto aberto no disco |
 | **Consultas cifradas** | as consultas ao ERP, que revelam a estrutura do banco, ficam protegidas |
-| **Backup cifrado** | histórico, layouts e módulos com cópia automática protegida |
+| **Backup cifrado** | cópia do histórico, dos layouts e dos módulos, criada na tela e protegida por senha |
 | **Auditoria por posto** | quem imprimiu, reimprimiu ou mudou uma etiqueta, quando e onde |
 
 ## Rodar a demonstração
@@ -163,7 +163,7 @@ A versão aberta mostra como o Spool funciona. A versão completa é implantada 
 </tr>
 <tr>
 <td><b>Postos e auditoria</b><br>Vários computadores, cada um com a sua impressora, no mesmo histórico.<br><br><img src="docs/img/previa-postos-auditoria.png" alt="Prévia de postos e auditoria"></td>
-<td><b>Instalador e atualização</b><br>Instala como qualquer programa do Windows e se atualiza com backup antes.<br><br><img src="docs/img/previa-instalador.png" alt="Prévia do instalador"></td>
+<td><b>Instalador e atualização</b><br>Instala como qualquer programa do Windows e guarda a versão anterior ao atualizar.<br><br><img src="docs/img/previa-instalador.png" alt="Prévia do instalador"></td>
 </tr>
 </table>
 
