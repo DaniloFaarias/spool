@@ -115,8 +115,10 @@ class PlanilhaMilhar(BaseApp):
         self.assertEqual(planilha.ultimos_avisos, [])
 
     def test_app_mostra_aviso_com_o_pedido(self):
-        r = self.chamar("exp_planilha", mid="atena", caminho=str(self._csv()))
+        r = self.chamar("exp_planilha", caminho=str(self._csv()))
         self.assertTrue(r["ok"], r.get("erro"))
+        f = (r["grupos"] or [{"fila": r["sem_modulo"]}])[0]["fila"][0]
+        r = self.chamar("exp_processar", mid="atena", pedido=f["pedido"])
         self.assertTrue(any("1.200" in a for a in r["pedido"]["avisos"]), r["pedido"]["avisos"])
 
 
@@ -152,9 +154,8 @@ class ErrosEsperados(BaseApp):
         arq = self.tmp / "p.xlsx"
         arq.write_bytes(b"PK")
         erro = RuntimeError("Para ler Excel instale o openpyxl (pip install openpyxl) ou salve a planilha como CSV.")
-        with mock.patch.object(planilha, "ler_com_avisos", side_effect=erro), \
-                mock.patch.object(planilha, "ler", side_effect=erro):
-            r = self.chamar("exp_planilha", mid="atena", caminho=str(arq))
+        with mock.patch.object(planilha, "ler_pedidos", side_effect=erro):
+            r = self.chamar("exp_planilha", caminho=str(arq))
         self.assertFalse(r["ok"])
         self.assertNotIn("inesperado", r["erro"])
         self.assertIn("openpyxl", r["erro"])

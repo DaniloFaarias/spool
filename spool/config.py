@@ -9,7 +9,7 @@ Exemplo de spool.toml:
     dados = "C:/SpoolDados"            # layouts editados, histórico, saída, logs
 
     [banco]
-    tipo = "sqlite"
+    tipo = "sqlite"                    # sqlite | nenhum (só planilha)
     arquivo = "demo/spool_demo.sqlite"
     consultas = "demo/consultas"
 
@@ -87,10 +87,10 @@ def carregar(arquivo: str | Path | None = None) -> Config:
     banco = {"tipo": "sqlite", "arquivo": RAIZ / "demo" / "spool_demo.sqlite", "consultas": RAIZ / "demo" / "consultas"}
     for k, v in (bruto.get("banco") or {}).items():
         banco[k] = _caminho(v, base) if k in ("arquivo", "consultas") else v
-    if banco["tipo"] != "sqlite":
+    if banco["tipo"] not in ("sqlite", "nenhum"):
         from spool import extensoes
         if banco["tipo"] not in extensoes.drivers():
-            raise ValueError(f"banco '{banco['tipo']}': a versão aberta só tem o driver SQLite")
+            raise ValueError(f"banco '{banco['tipo']}': a versão aberta só tem sqlite e nenhum (só planilha)")
 
     impressora = {"tipo": "arquivo", "pasta": dados / "saida"}
     for k, v in (bruto.get("impressora") or {}).items():

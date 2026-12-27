@@ -10,8 +10,10 @@ import logging
 import re
 import threading
 
+from spool.banco.nenhum import SemBanco
+
 from . import ajustes
-from .modulos import validar_id
+from .modulos import norm_cli, validar_id
 
 log = logging.getLogger("spool")
 
@@ -211,6 +213,7 @@ class Expedicao:
         self._motor = motor
         self._processados: dict[str, dict] = {}
         self._bases: dict[str, dict] = {}              # dados de origem do processado, para ajustar sem consultar de novo
+        self._planilha: dict | None = None             # planilha aberta: {"arquivo", "linhas", "pedidos": {número: ...}}
         self._lock = threading.Lock()
 
     # ── apoio ────────────────────────────────────────────────────────────
@@ -221,8 +224,71 @@ class Expedicao:
         return self._motor.zpl_etiqueta
 
     def _donos(self, pedidos: list[str]) -> dict[str, dict]:
-        res = self.banco.consultar(MODULO_HUB, CONSULTA_DONO, (pedidos,))
-        return {_s(_v(l, "PEDIDO")): l for l in linhas_dict(res)}
+        """Cabeçalho de cada pedido. A planilha aberta vale antes do banco."""
+        achados = {}
+        for p in pedidos:
+            x = self._da_planilha(p)
+            if x:
+                achados[p] = {"PEDIDO": p, "PEDIDO_CLIENTE": x["pedido_cliente"], "CLIENTE": x["cliente"],
+                              "ORIGEM": "planilha"}
+        resto = [p for p in pedidos if p not in achados]
+        if resto:
+            try:
+                res = self.banco.consultar(MODULO_HUB, CONSULTA_DONO, (resto,))
+            except SemBanco:                           # só planilha: o que não está nela não existe
+                return achados
+            achados.update({_s(_v(l, "PEDIDO")): l for l in linhas_dict(res)})
+        return achados
+
+    # ── planilha aberta ──────────────────────────────────────────────────
+    def abrir_planilha(self, pedidos, arquivo="") -> dict:
+        """Pedidos de planilha.ler_pedidos() → mesma resposta de identificar(), pelo nome do cliente.
+
+        Fica aberta até fechar_planilha() ou outra planilha: buscar, identificar e processar passam a
+        achar estes pedidos antes de ir ao banco.
+        """
+        guardados = {}
+        for g in pedidos or []:
+            numero = _s(g.get("pedido"))
+            limpo = _limpar_pedidos(numero)
+            if limpo != [numero]:
+                raise ValueError(f"Número de pedido inválido na planilha: '{numero[:40]}'.")
+            linhas = g["linhas"]
+            if len(linhas) > MAX_LINHAS:
+                raise ValueError(f"No máximo {MAX_LINHAS} linhas por pedido.")
+
+            def valores(col):
+                return list(dict.fromkeys(_s(_v(l, col)) for l in linhas if _s(_v(l, col))))
+
+            clientes, ocs = valores("CLIENTE"), valores("PEDIDO_CLIENTE")
+            bloqueios, avisos = [], [f"Planilha: {a}" for a in g.get("avisos") or []]
+            if len({norm_cli(c) for c in clientes}) > 1:
+                bloqueios.append(f"Pedido {numero} tem mais de um cliente na planilha: {', '.join(clientes[:3])}.")
+            if len(ocs) > 1:
+                avisos.append(f"Mais de um pedido do cliente nas linhas ({', '.join(ocs[:3])}); a etiqueta leva {ocs[0]}.")
+            guardados[numero] = {"linhas": copy.deepcopy(linhas), "cliente": (clientes or [""])[0],
+                                 "pedido_cliente": (ocs or [""])[0], "bloqueios": bloqueios, "avisos": avisos}
+        if not guardados:
+            raise ValueError("A planilha não tem pedidos.")
+        with self._lock:
+            self._planilha = {"arquivo": _s(arquivo), "linhas": sum(len(x["linhas"]) for x in guardados.values()),
+                              "pedidos": guardados}
+        lista = list(guardados)
+        return {**self._por_cliente(lista, self._donos(lista)), "planilha": self.planilha_aberta()}
+
+    def fechar_planilha(self):
+        with self._lock:
+            self._planilha = None
+
+    def planilha_aberta(self) -> dict | None:
+        with self._lock:
+            p = self._planilha
+            return {"arquivo": p["arquivo"], "linhas": p["linhas"], "pedidos": len(p["pedidos"])} if p else None
+
+    def _da_planilha(self, pedido: str) -> dict | None:
+        with self._lock:
+            x = (self._planilha or {"pedidos": {}})["pedidos"].get(pedido)
+            return copy.deepcopy(x) if x else None
 
     def _dono(self, linha: dict) -> str:
         """Módulo dono do pedido: coluna MODULO; sem ela, pelo nome do cliente (prefixos)."""
@@ -261,6 +327,10 @@ class Expedicao:
         except Exception as e:
             log.exception("identificar: consulta de pedidos falhou")
             return {"ok": False, "erro": f"Erro ao consultar pedidos: {e}", **vazio}
+        return self._por_cliente(lista, donos)
+
+    def _por_cliente(self, lista: list[str], donos: dict[str, dict]) -> dict:
+        """Separa os pedidos em uma fila por módulo (resposta de identificar)."""
         grupos, sem, nao = {}, [], []
         for p in lista:
             l = donos.get(p)
@@ -281,7 +351,8 @@ class Expedicao:
     @staticmethod
     def _item_fila(pedido: str, linha: dict, dono: str) -> dict:
         return {"pedido": pedido, "pedido_cliente": _s(_v(linha, "PEDIDO_CLIENTE")),
-                "cliente": _s(_v(linha, "CLIENTE")), "status": _s(_v(linha, "STATUS")), "modulo": dono}
+                "cliente": _s(_v(linha, "CLIENTE")), "status": _s(_v(linha, "STATUS")), "modulo": dono,
+                "origem": _s(_v(linha, "ORIGEM")) or "banco"}
 
     def _imprime(self, mid: str) -> bool:
         try:
@@ -329,6 +400,10 @@ class Expedicao:
         ped = (_limpar_pedidos([pedido]) or [""])[0]
         if not ped:
             raise ValueError("Pedido inválido.")
+        x = self._da_planilha(ped)
+        if x:
+            return self.processar_linhas(mod.id, x["linhas"], ped, x["pedido_cliente"], x["cliente"],
+                                         x["avisos"], x["bloqueios"])
         consultar = self.banco.para_modulo(mod.id)
         itens = linhas_dict(consultar((mod.meta.get("consultas") or {}).get("itens") or CONSULTA_ITENS, [ped]))
         itens = [l for l in itens if _s(_v(l, "PEDIDO")) in ("", ped)]
@@ -353,7 +428,7 @@ class Expedicao:
                             bloqueios, avisos)
 
     def processar_linhas(self, mid, linhas, pedido=None, pedido_cliente=None, cliente=None,
-                         avisos=None) -> dict:
+                         avisos=None, bloqueios=None) -> dict:
         """Linhas de planilha (colunas de comum/pedido_itens) → o mesmo que processar(), sem banco.
 
         pedido, pedido_cliente e cliente vêm da primeira linha quando não informados.
@@ -385,7 +460,7 @@ class Expedicao:
         for l in itens:                                # cada linha com o mesmo cabeçalho do pedido
             l["PEDIDO"], l["PEDIDO_CLIENTE"], l["CLIENTE"] = ped, pc, cli
 
-        bloqueios, avisos = [], list(avisos or [])
+        bloqueios, avisos = list(bloqueios or []), list(avisos or [])
         if mod.bloqueia("outro_cliente"):
             dono = self.modulos.modulo_do_cliente(cli) if cli else ""
             if dono and dono != mod.id:

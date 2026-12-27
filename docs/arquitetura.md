@@ -16,6 +16,7 @@ spool/
   banco/
     __init__.py       Banco: carrega as consultas, controla a permissão por módulo, chama o driver
     sqlite.py         driver SQLite (o único da versão aberta)
+    nenhum.py         sem banco: `[banco] tipo = "nenhum"`, só planilha (consultar levanta `SemBanco`)
   impressora.py       destinos: arquivo .zpl, rede (TCP 9100) e Windows (RAW)
   planilha.py         planilha CSV/XLSX → linhas no formato de comum/pedido_itens
   pdf.py              romaneio em PDF (reportlab) ou HTML pronto para imprimir
@@ -115,6 +116,7 @@ Regras para todo o código:
 - `ler_com_avisos(caminho) -> (linhas, avisos)`: o mesmo que `ler`, mais os avisos da leitura (`"Linha N: QUANTIDADE '1.200' lida como 1200 (ponto como separador de milhar); confira."`). O app usa esta e junta os avisos, com o prefixo `Planilha:`, em `avisos` do pedido processado (e em `avisos_planilha` da resposta).
 - `ler(caminho) -> list[dict]` (avisos da última chamada em `planilha.ultimos_avisos`; não é seguro entre threads, prefira `ler_com_avisos`) com as colunas de `comum/pedido_itens` em maiúsculas (cabeçalhos tolerantes, com sinônimos); opcionais `LOTE` e `VALIDADE`. Até 5000 linhas e 20 MB.
 - Erros: `ValueError` ("Linha N: ..."), `RuntimeError` (Excel sem openpyxl), `FileNotFoundError`.
+- `ler_pedidos(caminho) -> [{"pedido", "linhas", "avisos"}]`: separa a planilha por pedido. Linha sem número só vale se a planilha tiver um pedido só.
 - `modelo_csv(caminho) -> Path` grava uma planilha de exemplo.
 
 ### `spool.pdf`
@@ -130,6 +132,7 @@ Regras para todo o código:
   Arquivo: `{"formato": 1, "modulo", "pedido", "pedido_cliente", "cliente", "versoes": [{"id", "tamanhos", "total_volumes", "total_pecas", "volumes", "eventos": [{"quando", "origem", "posto", "volumes"?}]}]}`. Nova versão só quando os volumes mudam; até 30 versões; `posto` = nome do PC, nunca o usuário.
 - `expedicao.Expedicao(banco, modulos, layouts, historico, impressora, motor=None)`:
   - `identificar(pedidos) -> {"ok", "grupos": [{"modulo", "label", "fila"}], "sem_modulo": [{..., "dono"}], "nao_encontrados"}`: de qual cliente é cada pedido, numa consulta só
+  - `abrir_planilha(pedidos, arquivo)` (saída de `planilha.ler_pedidos`) → a mesma resposta de `identificar`, mais `planilha: {arquivo, linhas, pedidos}`. O cliente vem da coluna CLIENTE. Enquanto ela estiver aberta (`planilha_aberta()`, `fechar_planilha()`), identificar, buscar e processar procuram nela **antes** do banco; cada item da fila traz `origem` (`planilha` ou `banco`). Fica só na memória. Pedido com dois clientes diferentes sai bloqueado.
   - `buscar(mid, pedidos) -> {"ok", "fila", "fora": [{..., "modulo", "label"}], "nao_encontrados"}`
   - `processar(mid, pedido) -> pedido processado` (com `total_pecas`); `processado(mid)`; `conferir_atual(mid, pedido)` → cópia do processado se for `pedido`, senão `ValueError`
   - `processar_linhas(mid, linhas, pedido=None, pedido_cliente=None, cliente=None) -> pedido processado`: mesmas colunas de `comum/pedido_itens`, vindas de planilha (pacote Essencial, sem ERP). Os parâmetros valem mais que a planilha; mais de um pedido ou nenhum → `ValueError`; `outro_cliente` decide pelo nome do cliente (`modulo_do_cliente`); cliente não reconhecido gera aviso.

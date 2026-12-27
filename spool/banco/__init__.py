@@ -83,4 +83,5 @@ def linhas_dict(resultado: dict) -> list[dict]:
     return [dict(zip(colunas, l)) for l in resultado["linhas"]]
 
 
+from .nenhum import NenhumDriver, SemBanco  # noqa: E402,F401
 from .sqlite import SQLiteDriver  # noqa: E402,F401

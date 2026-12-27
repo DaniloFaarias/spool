@@ -8,7 +8,7 @@ O Spool imprime a etiqueta certa de cada cliente direto na impressora térmica, 
 
 [![Licença AGPL-3.0](https://img.shields.io/badge/licen%C3%A7a-AGPL--3.0-FFC400)](LICENSE)
 ![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-FFC400)
-![216 testes](https://img.shields.io/badge/testes-216%20passando-16A34A)
+![233 testes](https://img.shields.io/badge/testes-233%20passando-16A34A)
 ![Zebra ZPL](https://img.shields.io/badge/impress%C3%A3o-ZPL%20%C2%B7%20Zebra-111827)
 
 **[Site](https://danilofaarias.github.io/spool/)** · **[Ver funcionando](https://danilofaarias.github.io/spool/#como)** · **[Rodar a demonstração](#rodar-a-demonstração)** · **[Versão completa](#versão-completa-prévia)**
@@ -84,7 +84,7 @@ O Spool **só lê** o banco da empresa: nunca grava, apaga ou altera um pedido. 
 | **Consultas validadas** | só `SELECT`/`WITH`, um comando por arquivo, parâmetros separados do texto; cada consulta diz quais módulos podem usá-la (o resto é negado) |
 | **Nada exposto na rede** | no modo navegador o servidor escuta só em `127.0.0.1`, com chave de sessão, conferência de `Host` e `Origin` e proteção contra uso dentro de outra página |
 | **Histórico à prova de queda** | gravação atômica com cópia de segurança e recuperação automática; impressões simultâneas não se atropelam |
-| **Auditável** | código aberto e 216 testes automáticos |
+| **Auditável** | código aberto e 233 testes automáticos |
 
 | 🔒 Na versão completa | |
 |---|---|
@@ -115,7 +115,7 @@ python -m pip install pywebview reportlab openpyxl
 1. **Início:** digite `100001 100011` e tecle Enter. O Spool reconhece os dois clientes, abre a Atena Têxtil e monta os volumes com a grade de cor e tamanho. Clique em **Imprimir**.
 2. Clique em **Próximo cliente: Hefesto Autopeças**: é o `100011`, com outra etiqueta e outra regra de volumes.
 3. Tecle **F2** em qualquer tela e digite `100002`: o pedido abre bloqueado, com o motivo.
-4. **Planilha:** escolha a Atena, clique em **Carregar planilha** e use `demo/pedido_exemplo.csv`.
+4. **Planilha:** no Início, clique em **Abrir uma planilha de pedidos** e use `demo/pedidos_do_dia.csv`. São 4 pedidos de 3 clientes, e cada um cai na fila certa.
 5. **Reposição:** busque `100001` e reimprima só o volume 2.
 6. **Layouts:** arraste um campo, salve e imprima um teste.
 7. **Estoque:** busque `AL001` e veja os lotes com validade.
@@ -175,7 +175,7 @@ A versão aberta mostra como o Spool funciona. A versão completa é implantada 
 | Editor de etiqueta e importação de ZPL | ✅ | ✅ |
 | Histórico, reposição e romaneio em PDF | ✅ | ✅ |
 | Estoque por lote e validade | ✅ | ✅ |
-| Pedidos por planilha e banco SQLite | ✅ | ✅ |
+| Pedidos por planilha (vários clientes no mesmo arquivo) e banco SQLite | ✅ | ✅ |
 | Banco só leitura e servidor só local | ✅ | ✅ |
 | Conexão com o banco do ERP | – | ✅ |
 | Credenciais, consultas e backup cifrados | – | ✅ |

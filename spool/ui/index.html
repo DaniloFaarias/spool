@@ -401,7 +401,7 @@ pre.zpl { font: 12px/1.55 var(--mono); background: var(--soft); border: 1px soli
     <!-- EXPEDIÇÃO -->
     <section class="view" id="v-expedicao">
       <header class="topo"><div class="cli" data-f="expedicao"></div><h1 class="so-leitor">Expedição</h1><div class="leva" id="exp-leva" hidden></div>
-        <div class="acoes"><button class="btn sm" id="exp-btn-plan" onclick="expAlternarPlanilha()">Carregar planilha</button><button class="btn sm" onclick="ajudaAlternar('expedicao')">? Ajuda</button></div></header>
+        <div class="acoes"><button class="btn sm" id="exp-btn-plan" onclick="planAlternar()">Abrir planilha</button><button class="btn sm" onclick="ajudaAlternar('expedicao')">? Ajuda</button></div></header>
       <div class="corpo"><div id="aj-expedicao"></div>
         <div class="exp">
           <aside class="exp-lat">
@@ -825,7 +825,7 @@ window.addEventListener('hashchange', () => { const h = lerHash(); if (h.f !== S
 async function carregarInicio() {
   const r = await api('inicio');
   if (!r.ok) { $('#ini-corpo').innerHTML = `<div class="aviso err">Não consegui iniciar: ${esc(r.erro)}</div>`; return false; }
-  S.info = r; S.mods = {}; (r.modulos || []).forEach(m => { S.mods[m.id] = m; });
+  S.info = r; PL.aberta = r.planilha || null; document.querySelector('.nav-it[data-f=estoque]').hidden = !!r.sem_banco; S.mods = {}; (r.modulos || []).forEach(m => { S.mods[m.id] = m; });
   S.modelos = r.modelos || [];
   const imp = r.impressora || {};
   $('#imp-nome').textContent = imp.nome || 'Sem impressora';
@@ -860,7 +860,7 @@ document.addEventListener('DOMContentLoaded', () => quandoPronto(iniciar));
 // ── ajuda ────────────────────────────────────────────────────────────
 const AJUDA = {
   inicio: ['Início', 'Digite ou bipe o número do pedido: o Spool descobre de qual cliente ele é e abre a Expedição pronta. A mesma caixa fica no alto das outras telas (tecla F2). A lista de clientes serve para abrir um deles sem ter o pedido em mãos. No alto, à direita, fica a impressora ativa: no modo de demonstração as etiquetas viram arquivos .zpl na pasta de saída.'],
-  expedicao: ['Expedição', 'Digite um ou vários pedidos (separados por espaço ou vírgula) na caixa do alto: o cliente é identificado pelo número. Se a leva tiver pedidos de vários clientes, cada um ganha o seu botão, com a própria fila. Para planilha, escolha o cliente e use "Carregar planilha". O Spool monta os volumes e confere bloqueios (sem EAN, outro cliente, sem saldo). Bloqueio em vermelho impede a impressão. Imprima tudo ou marque volumes; o romaneio sai em PDF (ou HTML). "Ajustar quantidades" troca o saldo pela quantidade do pedido e aceita número item por item. "Editar volumes" divide, tira ou muda o que vai em cada caixa. As regras de bloqueio do cliente continuam valendo.'],
+  expedicao: ['Expedição', 'Digite um ou vários pedidos (separados por espaço ou vírgula) na caixa do alto: o cliente é identificado pelo número. Se a leva tiver pedidos de vários clientes, cada um ganha o seu botão, com a própria fila. "Abrir planilha" lê um arquivo com vários pedidos, de vários clientes: a coluna CLIENTE diz de quem é cada um, e enquanto ela estiver aberta a caixa do alto procura nela antes do banco. O Spool monta os volumes e confere bloqueios (sem EAN, outro cliente, sem saldo). Bloqueio em vermelho impede a impressão. Imprima tudo ou marque volumes; o romaneio sai em PDF (ou HTML). "Ajustar quantidades" troca o saldo pela quantidade do pedido e aceita número item por item. "Editar volumes" divide, tira ou muda o que vai em cada caixa. As regras de bloqueio do cliente continuam valendo.'],
   reposicao: ['Reposição', 'Tudo o que foi impresso fica no histórico, por pedido, com versões (nova versão quando os volumes mudam) e eventos (quando, onde e o quê). Escolha o pedido, marque os volumes e clique em Reimprimir: usa o layout atual e não precisa do banco. O motivo é opcional e fica no evento. "Corrigir volumes" muda o conteúdo depois de impresso: pede motivo, grava uma versão nova e guarda a anterior. "Buscar em todos os clientes" procura o número em todos os históricos.'],
   estoque: ['Estoque', 'Busque pela referência ou por parte da descrição. A lista mostra o saldo total; clique numa referência para ver lotes, validade (vencidos em vermelho, perto de vencer em laranja) e endereço no armazém.'],
   layouts: ['Layouts', 'Editor visual da etiqueta. Insira objetos à esquerda, arraste no desenho e ajuste as propriedades à direita. Campos (entre chaves) recebem os dados do pedido; a prévia usa uma amostra. Atalhos: setas movem (Shift = 10), Delete apaga, Ctrl+Z/Ctrl+Y desfazem/refazem, Ctrl+D duplica, Ctrl+S salva. "Ver ZPL" mostra o código que vai para a impressora; "Restaurar padrão" volta ao layout do módulo (o editado fica guardado).'],
@@ -893,7 +893,9 @@ function renderInicio() {
   const antes = $('#ini-ped') ? $('#ini-ped').value : '';
   let h = `<section class="balcao"><form class="balcao-c" onsubmit="event.preventDefault();pedAbrir('ini-ped')"><h2><label for="ini-ped">Qual pedido vai sair?</label></h2>
       <div class="balcao-l"><input id="ini-ped" autocomplete="off" spellcheck="false" placeholder="Digite ou bipe o número"><button>Abrir</button></div>
-      <p>O cliente é identificado pelo número. Para vários pedidos, separe por espaço, mesmo que sejam de clientes diferentes.</p></form>
+      <p>O cliente é identificado pelo número. Para vários pedidos, separe por espaço, mesmo que sejam de clientes diferentes.</p>
+      <button class="lnk" type="button" id="ini-plan-btn" aria-controls="ini-plan" style="margin-top:12px" onclick="planAlternar()"></button></form>
+      <div class="balcao-r" id="ini-plan" hidden></div>
       <div class="balcao-r" id="ini-res" role="status" hidden></div></section>`;
   h += Object.entries(r.erros_modulos || {}).map(([id, e]) => `<div class="aviso">Módulo <b>${esc(id)}</b> ficou de fora: ${esc(e)}</div>`).join('');
   h += '<section class="lista-cli"><h2>Abrir pelo cliente</h2>' + (agrupar(Object.values(S.mods)).map(([g, ms]) => ms.map(m =>
@@ -901,7 +903,7 @@ function renderInicio() {
       <span class="muted">${m.disponivel ? esc([MODOS[m.modo] || m.modo, m.copias > 1 ? m.copias + ' cópias' : ''].filter(Boolean).join(' · ')) : 'Indisponível'}</span><span class="muted" aria-hidden="true">›</span></button>`).join('')).join('') || '<div class="muted">Nenhum módulo instalado.</div>') + '</section>';
   $('#ini-corpo').innerHTML = h;
   $('#ini-ped').value = antes;
-  pedPendencias(); pedFocar();
+  planRender(); pedPendencias(); pedFocar();
 }
 
 // ── o pedido diz quem é o cliente ────────────────────────────────────
@@ -923,17 +925,25 @@ async function pedAbrir(id) {
   try { r = await api('exp_identificar', { pedidos: txt }); } finally { P.ocupado = false; }
   if (!r.ok) { pedErro(r.erro || 'Erro ao buscar o pedido.'); inp.select(); return; }
   if (pedOcupado()) { pedErro('Aguarde terminar o pedido atual e tente de novo.'); return; }
-  const grupos = r.grupos.filter(g => infoCli('expedicao', g.modulo));
-  if (!grupos.length && !r.sem_modulo.length) {
-    pedErro(r.nao_encontrados.length > 1 ? `Nenhum destes pedidos está no banco: ${r.nao_encontrados.join(', ')}.` : `O pedido ${r.nao_encontrados[0] || txt} não está no banco.`);
+  if (!r.grupos.some(g => infoCli('expedicao', g.modulo)) && !r.sem_modulo.length) {
+    pedErro(r.nao_encontrados.length > 1 ? `Nenhum destes pedidos está ${ondeBusca()}: ${r.nao_encontrados.join(', ')}.` : `O pedido ${r.nao_encontrados[0] || txt} não está ${ondeBusca()}.`);
     inp.select(); return;
   }
+  inp.value = '';
+  await levaReceber(r, '');
+}
+function ondeBusca() {
+  const sem = S.info && S.info.sem_banco;
+  return PL.aberta ? (sem ? 'na planilha aberta' : 'na planilha aberta nem no banco') : (sem ? 'em nenhuma planilha aberta (abra a planilha de pedidos)' : 'no banco');
+}
+// resposta de exp_identificar ou exp_planilha → filas por cliente e o primeiro pedido na tela
+async function levaReceber(r, de) {
+  const grupos = r.grupos.filter(g => infoCli('expedicao', g.modulo));
   P.leva = grupos.map(g => g.modulo); P.sem = r.sem_modulo; P.nao = r.nao_encontrados;
   grupos.forEach(g => {
-    expNovaFila(eSt(g.modulo), { modo: 'banco', fila: g.fila, auto: true });
-    expLog(g.modulo, `Cliente identificado: ${g.fila.length} pedido(s) na fila`);
+    expNovaFila(eSt(g.modulo), { fila: g.fila, auto: true });
+    expLog(g.modulo, `Cliente identificado: ${g.fila.length} pedido(s) na fila` + (de ? ` (${de})` : ''));
   });
-  inp.value = '';
   if (grupos.length) await levaAbrir(P.leva[0]); else if (S.funcao === 'expedicao') expRender(); else if (S.funcao === 'inicio') pedPendencias(); else ir('expedicao');
   pedFocar();
 }
@@ -947,9 +957,9 @@ async function levaAbrir(mid) {
 function pedPendenciasHtml() {
   const op = agrupar(clientesDe('expedicao')).map(([g, ms]) => `<optgroup label="${esc(g)}">${ms.map(m => `<option value="${esc(m.id)}">${esc(m.label)}</option>`).join('')}</optgroup>`).join('');
   return (P.sem.length ? `<div class="semmod"><b>Nenhum módulo atende ${P.sem.length === 1 ? 'este pedido' : 'estes pedidos'}</b>` + P.sem.map((x, i) =>
-    `<div><b class="mono">${esc(x.pedido)}</b><span>${esc(x.cliente || 'cliente sem nome no banco')}</span>${x.dono ? `<span class="muted">é do módulo "${esc(x.dono)}", que não está disponível aqui</span>`
+    `<div><b class="mono">${esc(x.pedido)}</b><span>${esc(x.cliente || 'cliente sem nome')}</span>${x.dono ? `<span class="muted">é do módulo "${esc(x.dono)}", que não está disponível aqui</span>`
       : `<select class="inp" aria-label="Cliente do pedido ${esc(x.pedido)}" id="sem-${i}">${op}</select><button class="btn" onclick="semAbrir(${i})">Abrir neste cliente</button>`}</div>`).join('') + '</div>' : '')
-    + (P.nao.length ? `<div class="aviso"${P.sem.length ? ' style="margin-top:12px"' : ''}>Não está no banco: <b>${P.nao.map(esc).join(', ')}</b></div>` : '');
+    + (P.nao.length ? `<div class="aviso"${P.sem.length ? ' style="margin-top:12px"' : ''}>Não está ${ondeBusca()}: <b>${P.nao.map(esc).join(', ')}</b></div>` : '');
 }
 function pedPendencias() { const r = $('#ini-res'); if (!r) return; const h = pedPendenciasHtml(); r.hidden = !h; r.innerHTML = h; }
 async function semAbrir(i) {
@@ -957,7 +967,7 @@ async function semAbrir(i) {
   if (pedOcupado()) { toast('Aguarde terminar o pedido atual.', 'err'); return; }
   const mid = sel.value;
   P.sem.splice(i, 1);
-  if (!P.leva.includes(mid)) { P.leva.push(mid); expNovaFila(eSt(mid), { modo: 'banco' }); }
+  if (!P.leva.includes(mid)) { P.leva.push(mid); expNovaFila(eSt(mid)); }
   const e = eSt(mid); e.fila.push(x);
   expLog(mid, `${x.pedido}: cliente escolhido à mão`);
   S.cli.expedicao = mid; salvarCli(); ir('expedicao');
@@ -975,7 +985,7 @@ function abrirCliente(id) { S.cli.expedicao = id; salvarCli(); ir('expedicao'); 
 // ═════════════════════════════════════════════════════════════════════
 const E = {};
 function eSt(mid) {
-  return E[mid] ||= { modo: 'banco', entrada: '', caminho: '', fila: [], fora: [], nao: [], atual: null, pedido: null,
+  return E[mid] ||= { entrada: '', fila: [], fora: [], nao: [], atual: null, pedido: null,
                       feitos: {}, bloq: {}, marc: new Set(), log: [], ocupado: false, verItens: false, impresso: false, erro: '' };
 }
 function expLog(mid, txt) { const e = eSt(mid); e.log.push([horaAgora(), txt]); if (e.log.length > 80) e.log.shift(); }
@@ -986,20 +996,15 @@ async function expIniciar(params) {
   if (!mid) { $('#exp-entrada').hidden = false; $('#exp-entrada').innerHTML = '<div class="muted">Nenhum cliente com impressão.</div>'; return; }
   expRender();
   const ped = params && params.get('pedido');
-  if (ped) { const e = eSt(mid); e.modo = 'banco'; e.entrada = ped; expRender(); await expBuscar(); }
+  if (ped) { const e = eSt(mid); e.entrada = ped; expRender(); await expBuscar(); }
 }
-function expAlternarPlanilha() { const e = eSt(S.cli.expedicao); e.modo = e.modo === 'planilha' ? 'banco' : 'planilha'; expRender(); const i = $('#exp-arq'); if (i) i.focus(); }
 
 function expRender() {
   const mid = S.cli.expedicao; if (!mid) return;
   const m = S.mods[mid] || {}, e = eSt(mid), p = e.pedido;
-  const temPlan = S.info && S.info.recursos && S.info.recursos.planilha;
-  const eb = $('#exp-entrada'); eb.hidden = e.modo !== 'planilha';
-  $('#exp-btn-plan').textContent = e.modo === 'planilha' ? 'Fechar planilha' : 'Carregar planilha';
-  if (e.modo === 'planilha') eb.innerHTML = `<div class="rot-l"><span class="rot">Planilha de ${esc(m.label || mid)}</span></div>
-      <div class="linha"><input class="inp" id="exp-arq" placeholder="Caminho da planilha (.xlsx, .xlsm ou .csv)" value="${esc(e.caminho)}" oninput="eSt(S.cli.expedicao).caminho=this.value" onkeydown="if(event.key==='Enter')expPlanilha()">
-      <button class="btn" onclick="expEscolher()">Escolher…</button><button class="btn pri" onclick="expPlanilha()" ${e.ocupado ? 'disabled' : ''}>Carregar</button></div>
-      <div class="dica">${temPlan ? 'Colunas iguais às da consulta de itens: PEDIDO, PEDIDO_CLIENTE, CLIENTE, REFERENCIA, DESCRICAO, COR, TAMANHO, EAN, QUANTIDADE.' : 'A leitura de planilha não está instalada nesta versão.'}</div>`;
+  const eb = $('#exp-entrada'); eb.hidden = !PL.painel;
+  $('#exp-btn-plan').textContent = PL.painel ? 'Fechar painel' : 'Abrir planilha';
+  eb.innerHTML = PL.painel ? planPainel('exp') : '';
   // clientes da mesma leva
   const lb = $('#exp-leva'); lb.hidden = P.leva.length < 2 || !P.leva.includes(mid);
   lb.innerHTML = lb.hidden ? '' : P.leva.map(id => { const x = eSt(id), n = x.fila.filter(f => x.feitos[f.pedido]).length;
@@ -1009,12 +1014,12 @@ function expRender() {
   const fb = $('#exp-fora');
   fb.hidden = !e.fora.length;
   if (e.fora.length) fb.innerHTML = `<div class="rot-l"><span class="rot">Pedido de outro cliente · fora da impressão</span><span class="tag warn">${e.fora.length}</span></div>
-    <table class="t"><thead><tr><th>Pedido</th><th>Cliente no banco</th><th>Pertence a</th><th></th></tr></thead><tbody>` +
+    <table class="t"><thead><tr><th>Pedido</th><th>Cliente</th><th>Pertence a</th><th></th></tr></thead><tbody>` +
     e.fora.map((f, i) => `<tr><td>${esc(f.pedido)}</td><td>${esc(f.cliente)}</td><td>${esc(f.label)}</td>
       <td class="r" style="white-space:nowrap">${f.modulo && S.mods[f.modulo] ? `<button class="btn sm" onclick="foraAbrir(${i})">Abrir em ${esc(f.label)}</button> ` : ''}<button class="btn sm" onclick="foraTirar(${i})">Tirar da lista</button></td></tr>`).join('') + '</tbody></table>';
   const nb = $('#exp-nao');
   nb.hidden = !e.nao.length;
-  nb.innerHTML = e.nao.length ? `<div class="aviso">Não encontrado${e.nao.length > 1 ? 's' : ''} no banco: <b>${e.nao.map(esc).join(', ')}</b></div>` : '';
+  nb.innerHTML = e.nao.length ? `<div class="aviso">Não encontrado${e.nao.length > 1 ? 's' : ''}: <b>${e.nao.map(esc).join(', ')}</b></div>` : '';
   // pedido atual
   const pb = $('#exp-ped'), rb = $('#exp-resumo');
   pb.hidden = rb.hidden = !p;
@@ -1043,7 +1048,7 @@ function expRenderStatus() {
   const feitos = e.fila.filter(f => e.feitos[f.pedido]).length;
   let st;
   if (!e.fila.length && !p) st = { tit: 'Aguardando pedidos', vazio: true };
-  else if (p) st = { tit: `Pedido ${p.pedido}`, dir: e.fila.length ? `${Math.max(1, e.fila.findIndex(f => f.pedido === p.pedido) + 1)} de ${e.fila.length}` : 'planilha',
+  else if (p) st = { tit: `Pedido ${p.pedido}`, dir: e.fila.length ? `${Math.max(1, e.fila.findIndex(f => f.pedido === p.pedido) + 1)} de ${e.fila.length}` : '',
                      sub: `${p.volumes.length} volume${p.volumes.length === 1 ? '' : 's'} · ${fmtN(p.total_pecas)} ${S.mods[mid] && S.mods[mid].modo === 'grade' ? 'peças' : 'unidades'}`,
                      pct: e.fila.length ? Math.round(100 * feitos / e.fila.length) : (e.impresso ? 100 : 0), ok: e.impresso ? 'Etiquetas enviadas' : '' };
   else st = { tit: feitos === e.fila.length ? 'Fila concluída' : 'Escolha um pedido da fila', dir: `${feitos} de ${e.fila.length}`, pct: Math.round(100 * feitos / Math.max(1, e.fila.length)) };
@@ -1118,7 +1123,7 @@ async function expBuscar() {
   const mid = S.cli.expedicao, e = eSt(mid);
   if (!e.entrada) { msg('exp-msg', 'Informe o(s) pedido(s).', 'err'); return; }
   if (e.ocupado) return;
-  e.ocupado = true; msg('exp-msg', 'Buscando no banco…');
+  e.ocupado = true; msg('exp-msg', 'Buscando…');
   const r = await api('exp_buscar', { mid, pedidos: e.entrada });
   e.ocupado = false;
   if (!r.ok) { msg('exp-msg', r.erro || 'Erro ao buscar.', 'err'); expLog(mid, 'Erro: ' + (r.erro || '')); expRender(); return; }
@@ -1144,24 +1149,62 @@ async function expProcessar(pedido) {
   expRender();
 }
 function expReprocessar() { const p = eSt(S.cli.expedicao).pedido; if (p) expProcessar(p.pedido); }
-async function expEscolher() {
-  const r = await api('escolher_arquivo', { tipos: ['Planilhas (*.xlsx;*.xlsm;*.csv)', 'Todos os arquivos (*.*)'] });
-  if (r.ok) { eSt(S.cli.expedicao).caminho = r.caminho; expRender(); }
-  else if (!r.cancelado) { msg('exp-msg', r.erro, 'err'); const i = $('#exp-arq'); if (i) i.focus(); }
+// ── planilha de pedidos (vários pedidos, de vários clientes) ─────────
+// aberta: {arquivo, pedidos, linhas}, ou null. O servidor guarda as linhas; digitar um pedido procura nela antes do banco.
+const PL = { painel: false, caminho: '', aberta: null, ocupado: false };
+function planPainel(onde) {
+  const a = PL.aberta, tem = S.info && S.info.recursos && S.info.recursos.planilha;
+  if (!tem) return '<div class="muted">A leitura de planilha não está instalada nesta versão.</div>';
+  return `<div class="rot-l"><span class="rot">Planilha de pedidos</span></div>` +
+    (a ? `<div class="aviso ok" style="margin-bottom:12px">Aberta: <b>${esc(a.arquivo)}</b> · ${a.pedidos} pedido${a.pedidos === 1 ? '' : 's'} <button class="lnk" type="button" onclick="planFechar()">Fechar planilha</button></div>` : '') +
+    `<div class="linha"><input class="inp" id="plan-${onde}" aria-label="Caminho da planilha" placeholder="Caminho da planilha (.xlsx, .xlsm ou .csv)" value="${esc(PL.caminho)}" oninput="PL.caminho=this.value" onkeydown="if(event.key==='Enter'){event.preventDefault();planAbrir('${onde}')}">
+      <button class="btn" type="button" onclick="planEscolher('${onde}')">Escolher…</button><button class="btn pri" type="button" onclick="planAbrir('${onde}')" ${PL.ocupado ? 'disabled' : ''}>Abrir</button></div>
+      <div class="dica">Pode ter vários pedidos, de vários clientes: a coluna CLIENTE diz de quem é cada um. Colunas: PEDIDO, PEDIDO_CLIENTE, CLIENTE, REFERENCIA, DESCRICAO, COR, TAMANHO, EAN, QUANTIDADE.</div>
+      <div class="msg" id="plan-msg-${onde}" role="status"></div>`;
 }
-async function expPlanilha() {
-  const mid = S.cli.expedicao, e = eSt(mid);
-  const inp = $('#exp-arq'); if (inp) e.caminho = inp.value.trim();
-  if (!e.caminho) { msg('exp-msg', 'Informe o caminho da planilha.', 'err'); return; }
-  if (e.ocupado) return;
-  e.ocupado = true; msg('exp-msg', 'Lendo a planilha…');
-  const r = await api('exp_planilha', { mid, caminho: e.caminho });
-  e.ocupado = false;
-  if (!r.ok) { msg('exp-msg', r.erro, 'err'); expLog(mid, 'Planilha: ' + r.erro); expRender(); return; }
-  expNovaFila(e, { pedido: r.pedido });
-  expLog(mid, `Planilha ${r.arquivo}: ${r.linhas} linha(s), ${r.pedido.volumes.length} volume(s)`);
-  msg('exp-msg', `${r.pedido.volumes.length} volume(s) montado(s) a partir da planilha.`, 'ok');
-  expRender();
+function planRender() {
+  if (S.funcao === 'expedicao') { expRender(); return; }
+  const b = $('#ini-plan'); if (!b) return;
+  $('#ini-plan-btn').textContent = PL.aberta ? `Planilha aberta: ${PL.aberta.arquivo} (${PL.aberta.pedidos} pedido${PL.aberta.pedidos === 1 ? '' : 's'})` : 'Abrir uma planilha de pedidos';
+  $('#ini-plan-btn').setAttribute('aria-expanded', PL.painel);
+  b.hidden = !PL.painel; b.innerHTML = PL.painel ? planPainel('ini') : '';
+}
+function planAlternar() {
+  PL.painel = !PL.painel; planRender();
+  const i = $(S.funcao === 'expedicao' ? '#plan-exp' : '#plan-ini'); if (i) i.focus();
+}
+async function planEscolher(onde) {
+  const r = await api('escolher_arquivo', { tipos: ['Planilhas (*.xlsx;*.xlsm;*.csv)', 'Todos os arquivos (*.*)'] });
+  if (r.ok) { PL.caminho = r.caminho; planRender(); await planAbrir(onde); }
+  else if (!r.cancelado) { msg('plan-msg-' + onde, r.erro, 'err'); const i = $('#plan-' + onde); if (i) i.focus(); }
+}
+async function planAbrir(onde) {
+  const alvo = 'plan-msg-' + onde;
+  if (!PL.caminho.trim()) { msg(alvo, 'Informe o caminho da planilha.', 'err'); return; }
+  if (PL.ocupado) return;
+  if (pedOcupado()) { msg(alvo, 'Aguarde terminar o pedido atual.', 'err'); return; }
+  PL.ocupado = true; msg(alvo, 'Lendo a planilha…');
+  let r;
+  try { r = await api('exp_planilha', { caminho: PL.caminho.trim() }); } finally { PL.ocupado = false; }
+  if (!r.ok) { msg(alvo, r.erro, 'err'); return; }
+  planEsvaziar();                                       // filas da planilha anterior
+  PL.aberta = r.planilha; PL.painel = false;
+  await levaReceber(r, 'planilha ' + r.planilha.arquivo);
+  if (S.funcao === 'inicio') planRender();
+}
+function planEsvaziar() {
+  Object.entries(E).forEach(([mid, e]) => {
+    if (!e.fila.some(f => f.origem === 'planilha')) return;
+    expNovaFila(e); P.leva = P.leva.filter(x => x !== mid);
+  });
+  P.sem = P.sem.filter(x => x.origem !== 'planilha');
+}
+async function planFechar() {
+  if (pedOcupado()) { toast('Aguarde terminar o pedido atual.', 'err'); return; }
+  const r = await api('exp_planilha_fechar', {}); if (!r.ok) { toast(r.erro, 'err'); return; }
+  planEsvaziar(); PL.aberta = null; PL.caminho = '';
+  planRender(); if (S.funcao === 'inicio') pedPendencias();
+  toast('Planilha fechada.', 'ok');
 }
 async function expImprimir(soMarcados) {
   const mid = S.cli.expedicao, e = eSt(mid), p = e.pedido;
@@ -1194,7 +1237,7 @@ function foraAbrir(i) {
   const mid = S.cli.expedicao, e = eSt(mid), f = e.fora[i]; if (!f) return;
   const mesmos = e.fora.filter(x => x.modulo === f.modulo);
   e.fora = e.fora.filter(x => x.modulo !== f.modulo);
-  const d = eSt(f.modulo); d.modo = 'banco'; d.entrada = mesmos.map(x => x.pedido).join(' ');
+  const d = eSt(f.modulo); d.entrada = mesmos.map(x => x.pedido).join(' ');
   expLog(mid, `${d.entrada} enviado(s) para ${f.label}`);
   S.cli.expedicao = f.modulo; salvarCli(); renderCli('expedicao'); expRender(); expBuscar();
 }

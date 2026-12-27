@@ -37,7 +37,7 @@ Copie o de um cliente parecido (`atena` para moda, `hefesto` ou `demeter` para i
 
 | Chave | Para que serve |
 |---|---|
-| `label` e `clientes_banco` | Como o cliente aparece no banco. O Spool compara o começo do nome (palavra inteira, sem acento) para saber de quem é cada pedido. |
+| `label` e `clientes_banco` | Como o cliente aparece no banco ou na coluna CLIENTE da planilha. O Spool compara o começo do nome (palavra inteira, sem acento) para saber de quem é cada pedido. |
 | `copias` | Etiquetas iguais por volume (1 a 20). |
 | `volumes.modo` | `grade` (cor × tamanho), `itens` (uma linha por item) ou `unico` (um volume com tudo). |
 | `volumes.max_por_volume` | Peças ou unidades por caixa. `0` = sem limite. |

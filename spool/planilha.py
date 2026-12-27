@@ -163,6 +163,32 @@ def ler(caminho) -> list[dict]:
 
 def ler_com_avisos(caminho) -> tuple[list[dict], list[str]]:
     """Como ler(), mas devolve (linhas, avisos). Avisos: "Linha N: ..." (ex.: '1.200' lido como 1200)."""
+    lidas = _ler(caminho)
+    return [l for _, l, _ in lidas], [a for _, _, avs in lidas for a in avs]
+
+
+def ler_pedidos(caminho) -> list[dict]:
+    """Planilha com um ou vários pedidos → [{"pedido", "linhas", "avisos"}], na ordem em que aparecem.
+
+    Linha sem número só é aceita quando a planilha tem um pedido só (é dele).
+    """
+    lidas = _ler(caminho)
+    numeros = list(dict.fromkeys(l["PEDIDO"] for _, l, _ in lidas if l["PEDIDO"]))
+    if not numeros:
+        raise ValueError("A planilha não diz o número do pedido (coluna PEDIDO).")
+    sem = [str(n) for n, l, _ in lidas if not l["PEDIDO"]]
+    if sem and len(numeros) > 1:
+        raise ValueError(f"Linha(s) sem número de pedido: {', '.join(sem[:10])}{' …' if len(sem) > 10 else ''}.")
+    grupos = {n: {"pedido": n, "linhas": [], "avisos": []} for n in numeros}
+    for _, l, avs in lidas:
+        g = grupos[l["PEDIDO"] or numeros[0]]
+        g["linhas"].append(l)
+        g["avisos"] += avs
+    return list(grupos.values())
+
+
+def _ler(caminho) -> list[tuple[int, dict, list[str]]]:
+    """[(número da linha, linha, avisos da linha)]."""
     arq = Path(caminho)
     if not arq.is_file():
         raise FileNotFoundError(f"Planilha não encontrada: {arq}")
@@ -177,7 +203,7 @@ def ler_com_avisos(caminho) -> tuple[list[dict], list[str]]:
         raise ValueError(f"Formato não suportado: '{ext or arq.name}' (use .csv, .xlsx ou .xlsm).")
 
     mapa: dict[int, str] | None = None
-    saida, erros, avisos = [], [], []
+    saida, erros = [], []
     for num, celulas in fonte:
         valores = list(celulas)
         if not any(_texto(c) for c in valores):
@@ -199,8 +225,8 @@ def ler_com_avisos(caminho) -> tuple[list[dict], list[str]]:
         bruto = {col: (valores[i] if i < len(valores) else None) for i, col in mapa.items()}
         try:
             avisos_linha = []
-            saida.append(_linha(bruto, avisos_linha))
-            avisos += [f"Linha {num}: {a}." for a in avisos_linha]
+            linha = _linha(bruto, avisos_linha)
+            saida.append((num, linha, [f"Linha {num}: {a}." for a in avisos_linha]))
         except ValueError as e:
             erros.append(f"Linha {num}: {e}.")
     if mapa is None:
@@ -211,7 +237,7 @@ def ler_com_avisos(caminho) -> tuple[list[dict], list[str]]:
         raise ValueError(f"Planilha com {len(erros)} erro(s):\n{texto}")
     if not saida:
         raise ValueError("Planilha sem itens.")
-    return saida, avisos
+    return saida
 
 
 def _linha(bruto: dict, avisos: list | None = None) -> dict:

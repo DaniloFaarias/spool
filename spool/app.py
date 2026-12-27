@@ -21,7 +21,7 @@ from pathlib import Path
 
 from spool import __version__, config, extensoes
 from spool import impressora as impressoras
-from spool.banco import NUCLEO, Banco, SQLiteDriver, linhas_dict
+from spool.banco import NUCLEO, Banco, NenhumDriver, SQLiteDriver, linhas_dict
 from spool.modelos import ModelosHub
 from spool.nucleo.expedicao import Expedicao
 from spool.nucleo.historico import Historico
@@ -142,6 +142,8 @@ class SpoolAPI:
         b = self.cfg.banco
         if b["tipo"] == "sqlite":
             driver = SQLiteDriver(Path(b["arquivo"]))
+        elif b["tipo"] == "nenhum":                  # só planilha
+            driver = NenhumDriver()
         else:                                        # driver de uma extensão (versão completa)
             driver = extensoes.drivers()[b["tipo"]](b, self.cfg)
         self.banco = Banco(Path(b["consultas"]), driver)
@@ -305,6 +307,7 @@ class SpoolAPI:
                 "modelos": self.modelos.listar(), "impressora": self._info_impressora(),
                 "simbologias": motor.simbologias(), "janela": self.janela is not None,
                 "recursos": {"planilha": self._tem("spool.planilha"), "pdf": self._tem("spool.pdf")},
+                "sem_banco": self.cfg.banco["tipo"] == "nenhum", "planilha": self.expedicao.planilha_aberta(),
                 "dados": caminho_tela(self.cfg.dados)}
 
     # ── expedição ────────────────────────────────────────────────────────
@@ -322,7 +325,7 @@ class SpoolAPI:
         return {"ok": True, "pedido": self.expedicao.processar(mod.id, pedido)}
 
     def _a_exp_planilha(self, d):
-        mod = self._modulo(d)
+        """Abre a planilha: vários pedidos, de vários clientes; cada um vai para a fila do seu cliente."""
         caminho = _texto(d.get("caminho"), 1000).strip('"')
         if not caminho:
             raise ErroAmigavel("Informe o caminho da planilha.")
@@ -330,21 +333,13 @@ class SpoolAPI:
             raise ErroAmigavel(f"Arquivo não encontrado: {caminho}")
         try:
             from spool import planilha
-            processar_linhas = self.expedicao.processar_linhas
-        except (ImportError, AttributeError):
-            raise ErroAmigavel("A leitura de planilha ainda não está disponível nesta instalação.") from None
-        if hasattr(planilha, "ler_com_avisos"):
-            linhas, avisos = planilha.ler_com_avisos(caminho)
-        else:
-            linhas, avisos = planilha.ler(caminho), []
-        if not linhas:
-            raise ErroAmigavel("A planilha não tem linhas de pedido.")
-        proc = processar_linhas(mod.id, linhas, pedido=_texto(d.get("pedido"), 40) or None,
-                                pedido_cliente=_texto(d.get("pedido_cliente"), 60) or None,
-                                cliente=_texto(d.get("cliente"), 120) or None,
-                                avisos=[f"Planilha: {a}" for a in avisos])   # ex.: "1.200" lido como mil e duzentos
-        return {"ok": True, "pedido": proc, "linhas": len(linhas), "arquivo": Path(caminho).name,
-                "avisos_planilha": avisos}
+        except ImportError:
+            raise ErroAmigavel("A leitura de planilha não está disponível nesta instalação.") from None
+        return self.expedicao.abrir_planilha(planilha.ler_pedidos(caminho), Path(caminho).name)
+
+    def _a_exp_planilha_fechar(self, d):
+        self.expedicao.fechar_planilha()
+        return {"ok": True}
 
     def _a_exp_ajustar(self, d):
         """Outra base de quantidade e/ou quantidade por item; o pedido é remontado sem ir ao banco."""

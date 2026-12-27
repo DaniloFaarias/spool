@@ -2,7 +2,7 @@
 dados = "C:/SpoolDados"            # layouts editados, histórico, saída, logs
 
 [banco]
-tipo = "sqlite"
+tipo = "sqlite"                    # sqlite | nenhum (trabalha só com planilha, sem banco)
 arquivo = "demo/spool_demo.sqlite"
 consultas = "demo/consultas"
 
