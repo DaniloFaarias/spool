@@ -2,7 +2,6 @@
 import unittest
 
 from tests.test_app import BaseApp
-from spool.nucleo import ajustes
 
 
 
@@ -60,7 +59,7 @@ class TestQuantidade(BaseAjuste):
     def test_recusas(self):
         self.abrir("atena", "100001")
         for dados in ({"itens": {"0": -1}}, {"itens": {"0": 1.5}}, {"itens": {"0": "x"}}, {"itens": {"999": 1}},
-                      {"itens": {"0": 10 ** 9}}, {"itens": [1]}, {"base": "outra"}, {"base": "embalada"}, {"pedido": "100002"}):
+                      {"itens": {"0": 10 ** 9}}, {"itens": [1]}, {"base": "outra"}, {"pedido": "100002"}):
             r = self.chamar("exp_ajustar", **{"mid": "atena", "pedido": "100001", **dados})
             self.assertFalse(r["ok"], dados)
         n = len(self.abrir("atena", "100001")["itens"])
@@ -79,12 +78,6 @@ class TestQuantidade(BaseAjuste):
         e = self.chamar("exp_volumes", mid="atena", pedido="9001", volumes=self.edicao(n["volumes"]))["pedido"]
         self.assertEqual(e["bloqueios"], p["bloqueios"])
         self.assertFalse(self.chamar("exp_imprimir", mid="atena", pedido="9001")["ok"])
-
-    def test_embalada_quando_a_consulta_traz(self):
-        itens = [{"QUANTIDADE": 10, "QTDE_ENTREGAR": 8, "qtde_embalada": 6}, {"QUANTIDADE": 1, "QTDE_ENTREGAR": 1, "qtde_embalada": None}]
-        n = ajustes.ajustar_itens(itens, "embalada", None, lambda l: int(l["QTDE_ENTREGAR"]))
-        self.assertEqual([i["QTDE_ENTREGAR"] for i in n], [6, 0])
-        self.assertEqual(itens[0]["QTDE_ENTREGAR"], 8)
 
 
 class TestVolumes(BaseAjuste):

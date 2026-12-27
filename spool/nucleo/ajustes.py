@@ -11,8 +11,7 @@ MAX_VOLUMES = 2_000
 MAX_MOTIVO = 200
 # base → (coluna da consulta, nome na tela)
 BASES = {"entregar": ("QTDE_ENTREGAR", "Saldo a entregar"),
-         "original": ("QUANTIDADE", "Quantidade do pedido"),
-         "embalada": ("QTDE_EMBALADA", "Quantidade embalada")}
+         "original": ("QUANTIDADE", "Quantidade do pedido")}
 
 
 def _chave(linha: dict, coluna: str):

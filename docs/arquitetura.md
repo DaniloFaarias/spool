@@ -140,7 +140,7 @@ Regras para todo o código:
 
 ### `spool.app` (interface ↔ núcleo)
 - `SpoolAPI.hub_call(action, data_json) -> dict`, nunca levanta exceção. Ações que alteram estado (`exp_processar`, `exp_planilha`, `exp_imprimir`, `exp_romaneio`, `hist_reimprimir`, `hist_apagar_*`, `lay_salvar`, `lay_restaurar`, `lay_desfazer`, `mod_chamar`, `mod_criar`) rodam uma de cada vez (`SpoolAPI._lock`).
-- `exp_ajustar {mid, pedido, base, itens: {posição: qtd}, motivo}`: remonta o processado sem ir ao banco. Bases: `entregar`, `original` (QUANTIDADE), `embalada` (só se a consulta trouxer `QTDE_EMBALADA`). O pedido ganha `ajuste` e `itens_origem`; os bloqueios continuam sobre os itens de origem.
+- `exp_ajustar {mid, pedido, base, itens: {posição: qtd}, motivo}`: remonta o processado sem ir ao banco. Bases: `entregar` (saldo) e `original` (QUANTIDADE). O pedido ganha `ajuste` e `itens_origem`; os bloqueios continuam sobre os itens de origem.
 - `exp_volumes {mid, pedido, volumes: [{de, linhas}], motivo}`: troca os volumes do processado (formato em `nucleo/ajustes.editar_volumes`). `hist_editar` faz o mesmo no histórico: exige `motivo`, grava versão nova com evento `edicao` e não imprime. `hist_reimprimir` aceita `motivo`.
 - Campo de etiqueta que vem de coluna da consulta (lote, validade): se os itens do volume divergem, sai `DIVERSOS` (EAN sai vazio), nunca o valor de um deles.
 - `exp_imprimir` e `exp_romaneio` aceitam `pedido`: o número mostrado na tela (a interface sempre manda). Diferente do processado no módulo → `{"ok": False, "erro"}` sem imprimir (duas abas, outro pedido no meio). Sem `pedido`, vale o processado (compatibilidade).
