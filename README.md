@@ -8,7 +8,7 @@ O Spool imprime a etiqueta certa de cada cliente direto na impressora térmica, 
 
 [![Licença AGPL-3.0](https://img.shields.io/badge/licen%C3%A7a-AGPL--3.0-FFC400)](LICENSE)
 ![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-FFC400)
-![237 testes](https://img.shields.io/badge/testes-237%20passando-16A34A)
+![258 testes](https://img.shields.io/badge/testes-258%20passando-16A34A)
 ![Zebra ZPL](https://img.shields.io/badge/impress%C3%A3o-ZPL%20%C2%B7%20Zebra-111827)
 
 **[Site](https://danilofaarias.github.io/spool/)** · **[Ver funcionando](https://danilofaarias.github.io/spool/#como)** · **[Rodar a demonstração](#rodar-a-demonstração)** · **[Versão completa](#versão-completa-prévia)**
@@ -36,6 +36,7 @@ Digite ou bipe o pedido. O Spool descobre o cliente pelo número, busca os itens
 
 - Volumes por grade de cor × tamanho, por itens ou volume único
 - Vários pedidos de clientes diferentes de uma vez: cada cliente ganha a própria fila
+- Quantidade por caixa de cada produto (e tamanho) e a cor e o código que o cliente usa, cadastrados na tela ou importados de planilha
 - Item sem código de barras ou sem saldo bloqueia
 - Ajuste de quantidade por item e edição dos volumes (dividir, tirar, mudar o conteúdo) antes de imprimir
 - Impressão direta na Zebra: rede (9100), fila do Windows ou arquivo
@@ -86,7 +87,7 @@ O Spool **só lê** o banco da empresa: nunca grava, apaga ou altera um pedido. 
 | **Consultas validadas** | só `SELECT`/`WITH`, um comando por arquivo, parâmetros separados do texto; cada consulta diz quais módulos podem usá-la (o resto é negado) |
 | **Nada exposto na rede** | no modo navegador o servidor escuta só em `127.0.0.1`, com chave de sessão, conferência de `Host` e `Origin` e proteção contra uso dentro de outra página |
 | **Histórico à prova de queda** | gravação atômica com cópia de segurança e recuperação automática; impressões simultâneas não se atropelam |
-| **Auditável** | código aberto e 237 testes automáticos |
+| **Auditável** | código aberto e 258 testes automáticos |
 
 | 🔒 Na versão completa | |
 |---|---|

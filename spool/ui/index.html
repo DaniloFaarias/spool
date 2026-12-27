@@ -284,6 +284,8 @@ input[type=checkbox] { width: 15px; height: 15px; accent-color: var(--acc-line);
 
 /* Estoque */
 .est { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+.cad-abas { width: max-content; max-width: 100%; margin-bottom: 16px; } .cad-abas button { padding: 8px 16px; font-size: 13.5px; }
+#cad-form .campo { flex: 1 1 150px; } #cad-form .btn { height: 40px; }
 .est .tab-rol { max-height: calc(100vh - 290px); }
 
 /* Avulsa */
@@ -365,6 +367,7 @@ pre.zpl { font: 12px/1.55 var(--mono); background: var(--soft); border: 1px soli
   .imp-lat { margin-left: auto; }
   .nav > .nav-it, .mais-btn { padding: 0 9px; }
 }
+@media (max-width: 600px) { .nav { flex-wrap: wrap; } .nav > .nav-it, .mais-btn { min-height: 38px; } }
 @media (max-width: 1180px) {
   .avu { grid-template-columns: 1fr; }
   .ed { grid-template-columns: 190px minmax(0, 1fr) 250px; }
@@ -382,6 +385,7 @@ pre.zpl { font: 12px/1.55 var(--mono); background: var(--soft); border: 1px soli
       <button class="nav-it" data-f="reposicao" onclick="ir('reposicao')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>Reposição</button>
       <button class="nav-it" data-f="estoque" onclick="ir('estoque')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg>Estoque</button>
       <button class="nav-it" data-f="layouts" onclick="ir('layouts')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h10M7 13h10M7 17h6"/></svg>Layouts</button>
+      <button class="nav-it" data-f="cadastros" onclick="ir('cadastros')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v14H4zM4 10h16M4 14.5h16M10 5v14"/></svg>Cadastros</button>
       <div class="mais">
         <button class="nav-it mais-btn" id="mais-btn" aria-expanded="false" aria-controls="mais-menu" onclick="maisAlternar()">Mais<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
         <div class="mais-menu" id="mais-menu">
@@ -536,6 +540,33 @@ pre.zpl { font: 12px/1.55 var(--mono); background: var(--soft); border: 1px soli
           <div class="box ed-d" id="ed-props"></div>
         </div>
         <input type="file" id="ed-img" accept="image/*" hidden onchange="edImagemArquivo(this)">
+      </div>
+    </section>
+
+    <!-- CADASTROS -->
+    <section class="view" id="v-cadastros">
+      <header class="topo"><div class="cli" data-f="cadastros"></div><div><h1>Cadastros</h1><p>Quanto vai na caixa e o que o cliente lê na etiqueta</p></div>
+        <div class="acoes"><button class="btn sm ajd-btn" type="button" title="Mostra na tela o que faz cada parte (F1)" onclick="ajudaAlternar()">? Ajuda</button></div></header>
+      <div class="corpo">
+        <div class="seg cad-abas" id="cad-abas" role="group" aria-label="Cadastro">
+          <button id="cad-t-caixas" onclick="cadAba('caixas')">Quantidade por caixa</button>
+          <button id="cad-t-cores" onclick="cadAba('cores')">Cores e códigos do cliente</button>
+        </div>
+        <section class="box pad" style="margin-bottom:16px">
+          <p class="muted" id="cad-expl" style="margin-bottom:12px;font-size:13px"></p>
+          <form class="linha top" id="cad-form" onsubmit="event.preventDefault();cadSalvar()"></form>
+          <div class="msg" id="cad-msg" role="status" style="margin-top:8px;min-height:0;white-space:pre-line"></div>
+        </section>
+        <section class="box" style="overflow:hidden">
+          <div class="hd-tab"><span class="rot" id="cad-tit"></span><span class="nota" id="cad-cont"></span>
+            <input class="inp" id="cad-busca" aria-label="Pesquisar no cadastro" placeholder="Pesquisar" oninput="cadLinhas()" style="height:36px;width:220px">
+            <button class="btn sm" id="cad-btn-imp" onclick="cadPainel()">Importar planilha</button></div>
+          <div class="pad" id="cad-imp" style="padding-top:0" hidden>
+            <div class="linha"><input class="inp" id="cad-arq" aria-label="Caminho da planilha" placeholder="Caminho da planilha (.xlsx ou .csv)" onkeydown="if(event.key==='Enter')cadImportar()"><button class="btn" id="cad-esc" onclick="cadEscolher()">Escolher…</button><button class="btn pri" id="cad-imp-ok" onclick="cadImportar()">Importar</button></div>
+            <p class="muted" id="cad-imp-expl" style="margin-top:8px;font-size:12.5px"></p></div>
+          <label class="chk" id="cad-exigir-l" style="padding:0 16px 12px"><input type="checkbox" id="cad-exigir" onchange="cadExigir(this.checked)"><span id="cad-exigir-t"></span></label>
+          <div class="tab-rol"><table class="t"><thead id="cad-hd"></thead><tbody id="cad-corpo"></tbody></table></div>
+        </section>
       </div>
     </section>
 
@@ -698,7 +729,7 @@ function definirTema(t) { tema = t === 'dark' ? 'dark' : 'light'; try { localSto
 aplicarTema();
 
 // ── estado ───────────────────────────────────────────────────────────
-const S = { info: null, mods: {}, modelos: [], funcao: 'inicio', cli: { expedicao: null, reposicao: null, layouts: null } };
+const S = { info: null, mods: {}, modelos: [], funcao: 'inicio', cli: { expedicao: null, reposicao: null, layouts: null, cadastros: null } };
 try { Object.assign(S.cli, JSON.parse(localStorage.getItem('spool-cli') || '{}')); } catch (e) {}
 function salvarCli() { try { localStorage.setItem('spool-cli', JSON.stringify(S.cli)); } catch (e) {} }
 const ORDEM_GRUPOS = ['Varejo', 'Distribuidor', 'E-commerce', 'Clientes', 'Modelos'];
@@ -723,7 +754,7 @@ function agrupar(lista) {
 }
 function clientesDe(f) {
   const ms = Object.values(S.mods).filter(m => m.disponivel);
-  if (f === 'expedicao') return ms.filter(m => m.recursos.impressao);
+  if (f === 'expedicao' || f === 'cadastros') return ms.filter(m => m.recursos.impressao);
   if (f === 'reposicao') return ms.filter(m => m.recursos.historico !== false);
   if (f === 'layouts') return ms.filter(m => m.recursos.zpl || m.recursos.impressao)
     .concat(S.modelos.map(x => ({ id: x.nome, label: x.label, icon: x.icon, grupo: 'Modelos', accent: '#64748b', modelo: true })));
@@ -774,6 +805,8 @@ const CLIQUES = {
   objeto: (d, e) => edSelecionar(d.id, e),
   campo: (d) => edInserirCampo(d.id),
   modelo: (d) => avuEscolher(d.nome),
+  cadEditar: (d) => cadEditar(num(d.i)),
+  cadExcluir: (d) => cadExcluir(num(d.i)),
 };
 document.addEventListener('click', (e) => {
   const alvo = e.target.closest && e.target.closest('[data-clique]');
@@ -799,7 +832,7 @@ function garantirCli(f) {
 }
 
 // ── navegação (aceita #tela e, na expedição, #expedicao?cliente=…&pedido=…) ──
-const TELAS = ['inicio', 'expedicao', 'reposicao', 'estoque', 'layouts', 'avulsa', 'ajuda'];
+const TELAS = ['inicio', 'expedicao', 'reposicao', 'estoque', 'layouts', 'cadastros', 'avulsa', 'ajuda'];
 function lerHash() {
   const h = decodeURIComponent(location.hash.replace(/^#/, ''));
   const [f, q] = h.split('?');
@@ -815,7 +848,7 @@ function ir(f, params) {
   cliFechar(); maisAlternar(false);
   const alvo = '#' + f;
   if (location.hash.split('?')[0] !== alvo) history.replaceState(null, '', alvo);
-  if (['expedicao', 'reposicao', 'layouts'].includes(f)) {
+  if (['expedicao', 'reposicao', 'layouts', 'cadastros'].includes(f)) {
     const pc = params && params.get('cliente');
     if (pc && infoCli(f, pc)) { S.cli[f] = pc; salvarCli(); }
     garantirCli(f); renderCli(f);
@@ -828,6 +861,7 @@ function mostrar(f, params) {
   else if (f === 'reposicao') repoIniciar(params);
   else if (f === 'estoque') estIniciar(params);
   else if (f === 'layouts') layIniciar();
+  else if (f === 'cadastros') cadIniciar();
   else if (f === 'avulsa') avuIniciar();
   else if (f === 'ajuda') renderAjuda();
 }
@@ -925,6 +959,15 @@ const AJUDA_TELA = {
     ['#lay-desf', 'Desfaz o último salvamento.'],
     ['#lay-rest', 'Volta à etiqueta original do cliente.'],
     ['#lay-salvar', 'Passa a valer para as próximas etiquetas e reimpressões.'],
+  ],
+  cadastros: [
+    ['.cli[data-f=cadastros]', 'Cada cliente tem os seus cadastros.'],
+    ['#cad-abas', 'À esquerda, quanto cabe na caixa. À direita, a cor e o código que o cliente usa.'],
+    ['#cad-form', 'Preencha e clique em Incluir. Vale a partir do próximo pedido aberto.'],
+    ['#cad-busca', 'Encontra uma linha já cadastrada.'],
+    ['#cad-btn-imp', 'Traz tudo de uma planilha. Inclui e atualiza; não apaga nada.'],
+    ['#cad-exigir-l', 'Marcado: o pedido não imprime enquanto faltar cadastro.'],
+    ['#cad-corpo', 'O que já está cadastrado. Editar corrige; Excluir pede confirmação.'],
   ],
   avulsa: [
     ['#avu-corpo .abas', 'Escolha o modelo de etiqueta.'],
@@ -1047,6 +1090,8 @@ const TAREFAS = [
   ['Corrigir uma caixa já impressa', 'reposicao', ['Abra o pedido e clique em Corrigir volumes.', 'Faça a mudança e escreva o motivo.', 'Grave a versão nova, reimprima os volumes que mudaram e descarte as etiquetas antigas.']],
   ['Ver saldo, lote e validade', 'estoque', ['Digite a referência ou parte da descrição.', 'Clique na referência para ver os lotes.']],
   ['Mudar uma etiqueta', 'layouts', ['Escolha o cliente e arraste o que quiser mudar.', 'Clique em Salvar layout e depois em Imprimir teste.', 'Se não gostar, clique em Voltar ao anterior.']],
+  ['Definir quantas peças vão na caixa', 'cadastros', ['Escolha o cliente e a aba Quantidade por caixa.', 'Informe a referência e a quantidade. Preencha o tamanho só se ele for diferente dos outros.', 'Clique em Incluir. O próximo pedido aberto já usa.']],
+  ['Usar a cor e o código do cliente na etiqueta', 'cadastros', ['Escolha o cliente e a aba Cores e códigos do cliente.', 'Informe a sua cor e a cor do cliente. Sem referência, vale para todos os produtos.', 'A cor sai na tabela da etiqueta. Para o código, coloque o campo Referência do cliente em Layouts.']],
   ['Imprimir uma etiqueta fora de pedido', 'avulsa', ['Escolha o modelo.', 'Preencha as linhas, cole do Excel ou carregue uma planilha.', 'Clique em Imprimir.']],
 ];
 const semAcento = (t) => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -1265,7 +1310,9 @@ function expRenderStatus() {
   else if (p) av.innerHTML = p.bloqueios.map(t => `<div class="aviso err">⛔ ${esc(t)}</div>`).join('') + p.avisos.map(t => `<div class="aviso">${esc(t)}</div>`).join('') +
     (!p.bloqueios.length && !p.avisos.length ? '<div class="aviso ok">✓ Tudo certo para imprimir.</div>' : '');
 }
-function resumoGrade(v) { return (v.grade || []).map(g => `<span class="chip">${g.fim ? `<b>${esc(g.fim)}</b>` : ''}${esc(g.cor || g.referencia || '—')}${g.tt ? ` <span class="muted">${g.tt}</span>` : ''}</span>`).join(''); }
+const doCli = (x) => x ? ` <span class="muted" title="Como o cliente chama">→ ${esc(x)}</span>` : '';
+const txtCli = (v) => (v.grade || []).map(g => (g.cor_cliente || '') + ' ' + (g.referencia_cliente || '')).join(' ');
+function resumoGrade(v) { return (v.grade || []).map(g => `<span class="chip">${g.fim ? `<b>${esc(g.fim)}</b>` : ''}${esc(g.cor || g.referencia || '—')}${doCli(g.cor || !g.referencia ? g.cor_cliente : g.referencia_cliente)}${g.tt ? ` <span class="muted">${g.tt}</span>` : ''}</span>`).join(''); }
 function expRenderVolumes() {
   const mid = S.cli.expedicao, e = eSt(mid), p = e.pedido, m = S.mods[mid] || {};
   const grade = m.modo === 'grade' || (p && (p.tamanhos || []).length);
@@ -1274,7 +1321,7 @@ function expRenderVolumes() {
   const corpo = $('#exp-vol');
   if (!p) { corpo.innerHTML = `<tr><td colspan="7" class="vazio">${e.fila.length ? 'Escolha um pedido da fila.' : 'Digite ou bipe um pedido na caixa do alto.'}</td></tr>`; return; }
   const termos = norm($('#exp-busca').value).split(/\s+/).filter(Boolean);
-  const vis = p.volumes.filter(v => { const t = norm([v.vol, (v.extra || {}).referencia, (v.extra || {}).descricao, ...(v.grade || []).map(g => (g.cor || '') + ' ' + (g.referencia || ''))].join(' ')); return termos.every(x => t.includes(x)); });
+  const vis = p.volumes.filter(v => { const t = norm([v.vol, (v.extra || {}).referencia, (v.extra || {}).descricao, ...(v.grade || []).map(g => (g.cor || '') + ' ' + (g.referencia || '')), txtCli(v)].join(' ')); return termos.every(x => t.includes(x)); });
   corpo.innerHTML = vis.map(v => `<tr class="row${e.marc.has(v.vol) ? ' sel' : ''}" onclick="expMarcar(${v.vol})">
     <td class="c"><input type="checkbox" ${e.marc.has(v.vol) ? 'checked' : ''} aria-label="Marcar volume ${v.vol}" onclick="event.stopPropagation();expMarcar(${v.vol})"></td>
     <td>${v.vol}/${v.total_vol}</td><td>${esc((v.extra || {}).referencia || '')}</td><td class="muted" style="font-weight:500">${esc((v.extra || {}).descricao || '')}</td>
@@ -1532,10 +1579,12 @@ function verVolume(v, tamanhosPed, ped) {
   $('#m-vol-total').textContent = `${fmtN(v.total)} ${grade ? 'peças' : 'unidades'}`;
   let h;
   if (grade) h = `<table class="t" style="width:auto;min-width:60%"><thead><tr>${fim ? '<th>Final</th>' : ''}<th>Cor</th>${tams.map(t => `<th class="c">${esc(t)}</th>`).join('')}<th class="c">Total</th></tr></thead><tbody>` +
-    (v.grade || []).map(g => `<tr>${fim ? `<td>${esc(g.fim || '')}</td>` : ''}<td class="forte">${esc(g.cor)}</td>${tams.map(t => `<td class="c">${(g.tams || {})[t] || ''}</td>`).join('')}<td class="c forte">${g.tt ?? Object.values(g.tams || {}).reduce((a, q) => a + num(q), 0)}</td></tr>`).join('') + '</tbody></table>';
+    (v.grade || []).map(g => `<tr>${fim ? `<td>${esc(g.fim || '')}</td>` : ''}<td class="forte">${esc(g.cor)}${doCli(g.cor_cliente)}</td>${tams.map(t => `<td class="c">${(g.tams || {})[t] || ''}</td>`).join('')}<td class="c forte">${g.tt ?? Object.values(g.tams || {}).reduce((a, q) => a + num(q), 0)}</td></tr>`).join('') + '</tbody></table>';
   else h = `<table class="t"><thead><tr><th>Referência</th><th>Descrição</th><th>EAN</th><th>Un.</th><th class="r">Qtde</th></tr></thead><tbody>` +
-    (v.grade || []).map(g => `<tr><td class="forte">${esc(g.referencia || '')}</td><td>${esc(g.descricao || g.cor || '')}</td><td class="mono">${esc(g.ean || '')}</td><td>${esc(g.unidade || '')}</td><td class="r forte">${esc(g.tt)}</td></tr>`).join('') + '</tbody></table>';
-  if (v.extra && v.extra.descricao) h = `<div class="muted" style="margin-bottom:10px;font-size:13px">${esc(v.extra.descricao)}</div>` + h;
+    (v.grade || []).map(g => `<tr><td class="forte">${esc(g.referencia || '')}${doCli(g.referencia_cliente)}</td><td>${esc(g.descricao || g.cor || '')}</td><td class="mono">${esc(g.ean || '')}</td><td>${esc(g.unidade || '')}</td><td class="r forte">${esc(g.tt)}</td></tr>`).join('') + '</tbody></table>';
+  const arts = grade ? [...new Set((v.grade || []).map(g => g.referencia_cliente).filter(Boolean))].join(', ') : '';
+  const sub = [(v.extra || {}).descricao, arts && 'Referência do cliente: ' + arts].filter(Boolean).map(esc).join(' · ');
+  if (sub) h = `<div class="muted" style="margin-bottom:10px;font-size:13px">${sub}</div>` + h;
   $('#m-vol-corpo').innerHTML = h;
   abrirModal('m-vol');
 }
@@ -1604,7 +1653,7 @@ function repoRenderVolumes() {
   const reimp = {};
   evs.filter(x => x.origem === 'reimpressao').forEach(x => (x.volumes || (v.volumes || []).map(y => y.vol)).forEach(n => { reimp[n] = (reimp[n] || 0) + 1; }));
   const termos = norm($('#repo-busca').value).split(/\s+/).filter(Boolean);
-  const vis = (v.volumes || []).filter(x => { const t = norm([x.vol, (x.extra || {}).referencia, ...(x.grade || []).map(g => g.cor + ' ' + (g.referencia || ''))].join(' ')); return termos.every(y => t.includes(y)); });
+  const vis = (v.volumes || []).filter(x => { const t = norm([x.vol, (x.extra || {}).referencia, ...(x.grade || []).map(g => g.cor + ' ' + (g.referencia || '')), txtCli(x)].join(' ')); return termos.every(y => t.includes(y)); });
   $('#repo-vol').innerHTML = vis.map(x => `<tr class="row${R.marc.has(x.vol) ? ' sel' : ''}" onclick="repoToggle(${x.vol})">
       <td class="c"><input type="checkbox" ${R.marc.has(x.vol) ? 'checked' : ''} aria-label="Marcar volume ${x.vol}" onclick="event.stopPropagation();repoToggle(${x.vol})"></td>
       <td>${x.vol}/${x.total_vol}</td><td>${esc((x.extra || {}).referencia || '')}</td><td class="cores">${resumoGrade(x)}</td><td class="r"><b>${fmtN(x.total)}</b></td>
@@ -1722,6 +1771,84 @@ async function estLotes(ref) {
   $('#est-lotes').innerHTML = r.lotes.map(l => `<tr><td class="mono">${esc(l.lote)}</td><td>${validadeTag(l.validade)}</td><td class="mono forte">${esc(l.endereco)}</td>
       <td>${esc([l.cor, l.tamanho].filter(Boolean).join(' · ') || '—')}</td><td class="r forte">${fmtN(l.qtde)}</td></tr>`).join('')
     || '<tr><td colspan="5" class="vazio">Sem saldo em estoque.</td></tr>';
+}
+
+// ═════════════════════════════════════════════════════════════════════
+// CADASTROS DO CLIENTE: quantidade por caixa e de-para de referência e cor
+// ═════════════════════════════════════════════════════════════════════
+const CAD = { tipo: 'caixas', dados: null, antes: null, conf: -1, ocupado: false };
+const CADT = {
+  caixas: { tit: 'Quantidade por caixa', campos: [['referencia', 'Referência', 'Ex.: MD001'], ['tamanho', 'Tamanho (opcional)', 'Todos'], ['quantidade', 'Quantidade por caixa', 'Ex.: 24']],
+    exigir: 'Impedir a impressão de item sem quantidade por caixa',
+    imp: 'Colunas: REFERENCIA, TAMANHO (opcional) e QUANTIDADE POR CAIXA.' },
+  cores: { tit: 'Cores e códigos do cliente', campos: [['referencia', 'Sua referência', 'Todas'], ['cor', 'Sua cor', 'Todas'], ['referencia_cliente', 'Referência do cliente', 'Ex.: 40123'], ['cor_cliente', 'Cor do cliente', 'Ex.: 001 BLACK']],
+    exigir: 'Impedir a impressão quando faltar a cor ou o código do cliente',
+    imp: 'Colunas: REFERENCIA, COR, REFERENCIA DO CLIENTE e COR DO CLIENTE. Deixe em branco o que não usar.' },
+};
+function cadExplica() {
+  const m = S.mods[S.cli.cadastros] || {}, max = m.max_por_volume;
+  if (CAD.tipo === 'cores') return 'A cor do cliente sai na tabela da etiqueta. Para usar o código, coloque o campo Referência do cliente em Layouts.';
+  if (m.modo === 'unico') return 'Este cliente recebe o pedido todo em um volume só. A quantidade por caixa não é usada.';
+  return `Quem não estiver aqui segue o máximo geral deste cliente: ${max ? fmtN(max) + ' por caixa' : 'sem limite'}.`;
+}
+async function cadIniciar() {
+  const mid = S.cli.cadastros;
+  CAD.dados = null; CAD.antes = null; CAD.conf = -1; msg('cad-msg', ''); cadRender();
+  if (!mid) { msg('cad-msg', 'Nenhum cliente cadastrado.', 'err'); return; }
+  const r = await api('cad_carregar', { mid });
+  if (mid !== S.cli.cadastros) return;
+  if (!r.ok) { msg('cad-msg', r.erro, 'err'); return; }
+  CAD.dados = r; cadRender();
+}
+function cadAba(t) { CAD.tipo = t; CAD.antes = null; CAD.conf = -1; $('#cad-busca').value = ''; $('#cad-arq').value = ''; msg('cad-msg', ''); cadRender(); }
+function cadRender() {
+  const t = CADT[CAD.tipo], a = CAD.antes || {}, d = CAD.dados;
+  ['caixas', 'cores'].forEach(x => $('#cad-t-' + x).setAttribute('aria-pressed', String(x === CAD.tipo)));
+  $('#cad-expl').textContent = cadExplica();
+  $('#cad-form').innerHTML = t.campos.map(([k, rot, ph]) => `<label class="campo">${rot}<input class="inp" id="cad-c-${k}" maxlength="60" autocomplete="off" placeholder="${esc(ph)}" value="${esc(a[k] ?? '')}"${k === 'quantidade' ? ' inputmode="numeric" oninput="this.value=soDig(this.value)"' : ''}></label>`).join('') +
+    `<button class="btn pri" id="cad-ok"${d ? '' : ' disabled'}>${CAD.antes ? 'Gravar' : 'Incluir'}</button>${CAD.antes ? '<button class="btn" type="button" onclick="cadCancelar()">Cancelar</button>' : ''}`;
+  $('#cad-tit').textContent = t.tit; $('#cad-exigir-t').textContent = t.exigir; $('#cad-imp-expl').textContent = t.imp + ' Inclui e atualiza; não apaga nenhuma linha.';
+  $('#cad-exigir').checked = !!(d && d.exigir[CAD.tipo]); $('#cad-exigir').disabled = $('#cad-btn-imp').disabled = !d;
+  $('#cad-esc').hidden = !(S.info && S.info.janela);
+  $('#cad-hd').innerHTML = `<tr>${t.campos.map(([k, rot]) => `<th${k === 'quantidade' ? ' class="r"' : ''}>${rot.replace(' (opcional)', '')}</th>`).join('')}<th></th></tr>`;
+  cadLinhas();
+}
+const CAD_MAX = 300;                                // linhas desenhadas; a busca acha as outras
+function cadLinhas() {
+  const t = CADT[CAD.tipo], l = CAD.dados ? CAD.dados[CAD.tipo] : [], ps = norm($('#cad-busca').value).split(/\s+/).filter(Boolean);
+  const vis = l.map((x, i) => [x, i]).filter(([x]) => { const s = norm(Object.values(x).join(' ')); return ps.every(p => s.includes(p)); });
+  const vago = { tamanho: 'Todos', referencia: 'Todas', cor: 'Todas', referencia_cliente: '—', cor_cliente: '—' };
+  $('#cad-cont').textContent = CAD.dados ? `${fmtN(l.length)} linha${l.length === 1 ? '' : 's'}${vis.length > CAD_MAX ? ` · mostrando ${CAD_MAX}; pesquise para achar as outras` : ''}` : '';
+  $('#cad-corpo').innerHTML = vis.slice(0, CAD_MAX).map(([x, i]) => `<tr>${t.campos.map(([k]) => `<td class="${k === 'quantidade' ? 'r ' : ''}${x[k] ? 'forte' : 'muted'}">${esc(k === 'quantidade' ? fmtN(x[k]) : x[k] || vago[k])}</td>`).join('')}
+      <td class="r" style="white-space:nowrap"><button class="btn sm" data-clique="cadEditar" data-i="${i}">Editar</button> <button class="btn sm${CAD.conf === i ? ' conf' : ''}" data-clique="cadExcluir" data-i="${i}">${CAD.conf === i ? 'Confirmar?' : 'Excluir'}</button></td></tr>`).join('')
+    || `<tr><td colspan="${t.campos.length + 1}" class="vazio">${!CAD.dados ? '—' : l.length ? 'Nada encontrado.' : 'Nada cadastrado ainda. Inclua acima ou importe uma planilha.'}</td></tr>`;
+}
+function cadEditar(i) { CAD.antes = CAD.dados[CAD.tipo][i]; CAD.conf = -1; msg('cad-msg', ''); cadRender(); const c = $('#cad-form input'); c.focus(); c.select(); }
+function cadCancelar() { CAD.antes = null; msg('cad-msg', ''); cadRender(); }
+async function cadEnviar(acao, extra, txt) {
+  if (CAD.ocupado || !CAD.dados) return null;
+  const mid = S.cli.cadastros, tipo = CAD.tipo;
+  CAD.ocupado = true; const r = await api(acao, { mid, tipo, ...extra }); CAD.ocupado = false;
+  if (mid !== S.cli.cadastros || tipo !== CAD.tipo) return null;
+  if (!r.ok) { msg('cad-msg', r.erro, 'err'); return null; }
+  CAD.dados = r; CAD.antes = null; CAD.conf = -1; cadRender(); msg('cad-msg', '✓ ' + (typeof txt === 'function' ? txt(r) : txt), 'ok');
+  return r;
+}
+async function cadSalvar() {
+  const linha = {}; CADT[CAD.tipo].campos.forEach(([k]) => { linha[k] = $('#cad-c-' + k).value; });
+  if (await cadEnviar('cad_salvar', { linha, antes: CAD.antes }, 'Gravado. Vale para o próximo pedido aberto.')) $('#cad-form input').focus();
+}
+function cadExcluir(i) {
+  if (CAD.conf !== i) { CAD.conf = i; cadLinhas(); return; }
+  cadEnviar('cad_excluir', { linha: CAD.dados[CAD.tipo][i] }, 'Linha excluída.');
+}
+async function cadExigir(on) { if (!await cadEnviar('cad_exigir', { exigir: on }, on ? 'Item sem cadastro passa a impedir a impressão.' : 'Item sem cadastro só gera aviso.')) $('#cad-exigir').checked = !!(CAD.dados && CAD.dados.exigir[CAD.tipo]); }
+function cadPainel() { const p = $('#cad-imp'); p.hidden = !p.hidden; if (!p.hidden) $('#cad-arq').focus(); }
+async function cadEscolher() { const r = await api('escolher_arquivo', {}); if (r.ok) $('#cad-arq').value = r.caminho; else if (!r.cancelado) msg('cad-msg', r.erro, 'err'); }
+async function cadImportar() {
+  msg('cad-msg', 'Lendo a planilha…');
+  const r = await cadEnviar('cad_importar', { caminho: $('#cad-arq').value }, (x) => `Importado: ${x.resultado.novas} nova(s), ${x.resultado.alteradas} atualizada(s) e ${x.resultado.iguais} igual(is).`);
+  if (r) { $('#cad-imp').hidden = true; $('#cad-arq').value = ''; }
 }
 
 // ═════════════════════════════════════════════════════════════════════

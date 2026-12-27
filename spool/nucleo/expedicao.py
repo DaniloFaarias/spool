@@ -9,6 +9,7 @@ import copy
 import logging
 import re
 import threading
+from fractions import Fraction
 
 from spool.banco.nenhum import SemBanco
 
@@ -102,14 +103,26 @@ def _quantidade_item(linha: dict) -> int:
     return _qtd(q if q is not None else _v(linha, "QUANTIDADE"))
 
 
-def montar_grade(itens: list, maximo: int, max_cores: int, ordem_tam: list) -> list[dict]:
+def _cabem(q: int, usado: Fraction, limite: int) -> int:
+    """Quantas de q ainda entram na caixa. usado: fração já ocupada; limite: quantas enchem uma caixa (0 = sem limite)."""
+    return min(q, int((1 - usado) * limite)) if limite else q
+
+
+def _ocupa(q: int, limite: int) -> Fraction:
+    return Fraction(q, limite) if limite else Fraction(0)
+
+
+def montar_grade(itens: list, maximo: int, max_cores: int, ordem_tam: list, limite=None) -> list[dict]:
     """Moda: agrupa por referência + cor com os tamanhos e enche volumes de até `maximo` peças.
 
     Um volume leva uma referência só (a etiqueta mostra a referência), até `max_cores` linhas de cor.
     Enche na ordem cor → tamanho; uma cor ou um tamanho pode continuar no volume seguinte.
+    limite(referência, tamanho) → quantas peças enchem uma caixa (cadastro do cliente); sem ele, `maximo`.
+    Tamanhos com limites diferentes na mesma caixa somam a fração que cada um ocupa.
     Cada volume leva em extra.tamanhos só os tamanhos da sua referência (colunas da etiqueta).
     """
     chave = chave_tamanho(ordem_tam)
+    limite = limite or (lambda ref, tam: maximo)
     refs: dict[str, dict] = {}
     for l in itens:
         q = _quantidade_item(l)
@@ -123,7 +136,7 @@ def montar_grade(itens: list, maximo: int, max_cores: int, ordem_tam: list) -> l
 
     volumes = []
     for ref, r in refs.items():
-        atual = None
+        atual, usado = None, Fraction(0)
         tams_ref = sorted({t for tams in r["cores"].values() for t in tams}, key=chave)
 
         def novo():
@@ -134,17 +147,18 @@ def montar_grade(itens: list, maximo: int, max_cores: int, ordem_tam: list) -> l
 
         for cor, tams in r["cores"].items():
             for t in sorted(tams, key=chave):
-                q = tams[t]
+                q, lim = tams[t], limite(ref, t)
                 while q > 0:
                     linha = atual["grade"][-1] if atual and atual["grade"] and atual["grade"][-1]["cor"] == cor else None
-                    cheio = atual is None or (maximo and atual["total"] >= maximo)
+                    cheio = atual is None or not _cabem(q, usado, lim)
                     sem_linha = linha is None and atual is not None and len(atual["grade"]) >= max_cores
                     if cheio or sem_linha:
-                        atual, linha = novo(), None
+                        atual, linha, usado = novo(), None, Fraction(0)
                     if linha is None:
                         linha = {"cor": cor, "fim": "", "tams": {}, "tt": 0}
                         atual["grade"].append(linha)
-                    take = min(q, maximo - atual["total"]) if maximo else q
+                    take = _cabem(q, usado, lim)
+                    usado += _ocupa(take, lim)
                     linha["tams"][t] = linha["tams"].get(t, 0) + take
                     linha["tt"] += take
                     atual["total"] += take
@@ -152,19 +166,25 @@ def montar_grade(itens: list, maximo: int, max_cores: int, ordem_tam: list) -> l
     return volumes
 
 
-def montar_itens(itens: list, maximo: int) -> list[dict]:
-    """Outros setores: uma linha por item, sem tamanhos; até `maximo` unidades por volume."""
-    volumes, atual = [], None
+def montar_itens(itens: list, maximo: int, limite=None) -> list[dict]:
+    """Outros setores: uma linha por item, sem tamanhos; até `maximo` unidades por volume (limite: ver montar_grade)."""
+    volumes, atual, usado = [], None, Fraction(0)
     for l in itens:
         q = _quantidade_item(l)
         base = {"cor": _s(_v(l, "COR")), "fim": "", "referencia": _s(_v(l, "REFERENCIA")),
                 "descricao": _s(_v(l, "DESCRICAO")), "ean": _s(_v(l, "EAN")),
                 "unidade": _s(_v(l, "UNIDADE")), "tams": {}}
+        lim = maximo
+        if limite:
+            lim = limite(base["referencia"], _s(_v(l, "TAMANHO")))
+            if _s(_v(l, "TAMANHO")):
+                base["tamanho"] = _s(_v(l, "TAMANHO"))      # a conferência da caixa precisa dele depois
         while q > 0:
-            if atual is None or (maximo and atual["total"] >= maximo):
-                atual = {"grade": [], "total": 0, "extra": {}}
+            if atual is None or not _cabem(q, usado, lim):
+                atual, usado = {"grade": [], "total": 0, "extra": {}}, Fraction(0)
                 volumes.append(atual)
-            take = min(q, maximo - atual["total"]) if maximo else q
+            take = _cabem(q, usado, lim)
+            usado += _ocupa(take, lim)
             atual["grade"].append({**base, "tt": take})
             atual["total"] += take
             q -= take
@@ -190,6 +210,26 @@ def montar_unico(itens: list, ordem_tam: list) -> list[dict]:
     return vols[:1]
 
 
+def ocupacao(volume: dict, limite) -> Fraction:
+    """Fração da caixa que o volume usa (acima de 1 = passou)."""
+    ref = (volume.get("extra") or {}).get("referencia")
+    soma = Fraction(0)
+    for g in volume.get("grade") or []:
+        r = g.get("referencia") or g.get("fim") or ref
+        partes = g.get("tams") or {g.get("tamanho") or "": g.get("tt")}
+        soma += sum((_ocupa(_qtd(q), limite(r, t)) for t, q in partes.items()), Fraction(0))
+    return soma
+
+
+def _do_cliente(volume: dict, campo: str) -> str:
+    """Referência ou cor como o cliente lê, para o volume todo; linhas diferentes → "DIVERSOS"."""
+    ref = (volume.get("extra") or {}).get("referencia") if campo == "referencia" else ""
+    grade = volume.get("grade") or []
+    valores = {_s(g.get(campo + "_cliente") or g.get(campo) or (campo == "referencia" and g.get("fim")) or ref) for g in grade}
+    valores -= {""}
+    return valores.pop() if len(valores) == 1 else "DIVERSOS" if valores else _s(ref)
+
+
 def numerar(volumes: list, pedido: str) -> list[dict]:
     """Completa vol, total_vol, pedido e total em cada volume."""
     n = len(volumes)
@@ -204,12 +244,13 @@ def numerar(volumes: list, pedido: str) -> list[dict]:
 
 # ── expedição ────────────────────────────────────────────────────────────
 class Expedicao:
-    def __init__(self, banco, modulos, layouts, historico, impressora, motor=None):
+    def __init__(self, banco, modulos, layouts, historico, impressora, motor=None, cadastros=None):
         self.banco = banco
         self.modulos = modulos
         self.layouts = layouts
         self.historico = historico
         self.impressora = impressora
+        self.cadastros = cadastros                     # quantidade por caixa e de-para (nucleo.cadastros)
         self._motor = motor
         self._processados: dict[str, dict] = {}
         self._bases: dict[str, dict] = {}              # dados de origem do processado, para ajustar sem consultar de novo
@@ -488,16 +529,21 @@ class Expedicao:
         vcfg = meta["volumes"]
         maximo = vcfg["max_por_volume"]
         max_cores = int(meta["zpl"].get("max_cores") or 5)
+        cad = self.cadastros.obter(mod.id) if self.cadastros else None
+        limite = self._limite(cad, maximo)
         montar = mod.gancho("montar_volumes")
         if montar:
             volumes = list(montar(copy.deepcopy(itens), copy.deepcopy(meta)) or [])
         elif vcfg["modo"] == "grade":
-            volumes = montar_grade(itens, maximo, max_cores, vcfg["ordem_tamanhos"])
+            volumes = montar_grade(itens, maximo, max_cores, vcfg["ordem_tamanhos"], limite)
         elif vcfg["modo"] == "itens":
-            volumes = montar_itens(itens, maximo)
+            volumes = montar_itens(itens, maximo, limite)
         else:
             volumes = montar_unico(itens, vcfg["ordem_tamanhos"])
         numerar(volumes, ped)
+        if cad:
+            self._aplicar_cadastro(cad, itens, volumes, limite and not montar and vcfg["modo"] != "unico",
+                                   maximo, bloqueios, avisos)
 
         chave = chave_tamanho(vcfg["ordem_tamanhos"])
         tamanhos = sorted({t for v in volumes for g in v["grade"] for t in (g.get("tams") or {})}, key=chave)
@@ -540,6 +586,40 @@ class Expedicao:
         log.info(f"processar ({origem}) {mod.id}/{ped}: {len(volumes)} volume(s), {proc['total_pecas']} peça(s), "
                  f"{len(proc['bloqueios'])} bloqueio(s)")
         return copy.deepcopy(proc)
+
+    @staticmethod
+    def _limite(cad, maximo: int):
+        """Quantas peças enchem a caixa, por referência e tamanho; None se o cliente não tem esse cadastro."""
+        if not cad or not cad.tem_caixas:
+            return None
+        return lambda ref, tam: cad.capacidade(ref, tam) or maximo
+
+    @staticmethod
+    def _aplicar_cadastro(cad, itens: list, volumes: list, usa_caixa: bool, maximo: int, bloqueios: list, avisos: list):
+        """Põe em cada linha a referência e a cor do cliente e aponta o que falta cadastrar."""
+        for v in volumes:
+            ref = (v.get("extra") or {}).get("referencia")
+            for g in v["grade"]:
+                r, c = cad.do_cliente(g.get("referencia") or g.get("fim") or ref, g.get("cor"))
+                g.update({k: x for k, x in (("referencia_cliente", r), ("cor_cliente", c)) if x})
+        vai = [l for l in itens if _quantidade_item(l) > 0]
+
+        def lista(cols, falta):
+            nomes = dict.fromkeys(" ".join(x for x in (_s(_v(l, c)) for c in cols) if x) for l in vai if falta(l))
+            return ", ".join(list(nomes)[:10]) + (" …" if len(nomes) > 10 else "")
+
+        cores = lista(("REFERENCIA", "COR"), lambda l: cad.sem_cliente(_v(l, "REFERENCIA"), _v(l, "COR")))
+        if cores:
+            (bloqueios if cad.exigir["cores"] else avisos).append(
+                f"Sem a cor ou o código do cliente: {cores}. Complete em Cadastros e processe de novo.")
+        caixas = usa_caixa and lista(("REFERENCIA", "TAMANHO"),
+                                     lambda l: not cad.capacidade(_v(l, "REFERENCIA"), _s(_v(l, "TAMANHO"))))
+        if caixas:
+            if cad.exigir["caixas"]:
+                bloqueios.append(f"Sem quantidade por caixa: {caixas}. Complete em Cadastros e processe de novo.")
+            else:
+                avisos.append(f"Sem quantidade por caixa: {caixas}. "
+                              + (f"Usei o máximo geral de {maximo}." if maximo else "Ficaram sem limite."))
 
     @staticmethod
     def _conferir(mod, proc: dict):
@@ -600,9 +680,14 @@ class Expedicao:
         if proc["total_pecas"] != esperado:
             proc["avisos"].append(f"Os volumes somam {proc['total_pecas']}, mas os itens somam {esperado}.")
         maximo = mod.meta["volumes"]["max_por_volume"]
-        cheios = [str(v["vol"]) for v in proc["volumes"] if maximo and _qtd(v.get("total")) > maximo]
+        limite = self._limite(self.cadastros.obter(mod.id) if self.cadastros else None, maximo)
+        if limite and mod.meta["volumes"]["modo"] != "unico":
+            cheios, oque = [str(v["vol"]) for v in proc["volumes"] if ocupacao(v, limite) > 1], "da quantidade por caixa"
+        else:
+            cheios = [str(v["vol"]) for v in proc["volumes"] if maximo and _qtd(v.get("total")) > maximo]
+            oque = f"do máximo de {maximo}"
         if cheios:
-            proc["avisos"].append(f"Volume(s) acima do máximo de {maximo}: {', '.join(cheios[:10])}.")
+            proc["avisos"].append(f"Volume(s) acima {oque}: {', '.join(cheios[:10])}.")
         self._conferir(mod, proc)
         with self._lock:
             self._processados[mod.id] = proc
@@ -668,7 +753,8 @@ class Expedicao:
         c = {"pedido": _s(pedido.get("pedido")), "pedido_cliente": _s(pedido.get("pedido_cliente")),
              "cliente": _s(pedido.get("cliente")), "vol": volume.get("vol", 1),
              "total_vol": volume.get("total_vol", 1), "total": volume.get("total", 0),
-             "volume": f"{volume.get('vol', 1)}/{volume.get('total_vol', 1)}"}
+             "volume": f"{volume.get('vol', 1)}/{volume.get('total_vol', 1)}",
+             "referencia_cliente": _do_cliente(volume, "referencia"), "cor_cliente": _do_cliente(volume, "cor")}
         guardados = extra.get("campos") or {}
         for campo in mod.meta["campos"]:
             cid, origem = campo["id"], campo["origem"]
@@ -698,8 +784,10 @@ class Expedicao:
         saida = []
         for v in volumes:
             tamanhos = (v.get("extra") or {}).get("tamanhos") or pedido.get("tamanhos") or []
+            # na tabela da etiqueta sai a cor do cliente
+            na_etiqueta = {**v, "grade": [{**g, "cor": g.get("cor_cliente") or g.get("cor")} for g in v.get("grade") or []]}
             try:
-                saida.append(zpl_etiqueta(layout, self.campos(mod, v, pedido), v, list(tamanhos), opcoes))
+                saida.append(zpl_etiqueta(layout, self.campos(mod, v, pedido), na_etiqueta, list(tamanhos), opcoes))
             except ValueError as e:
                 raise ValueError(f"Volume {v.get('vol')}: {e}") from e
         return saida

@@ -36,6 +36,12 @@ def _n(v) -> int:
         return 0
 
 
+def _e_do_cliente(nosso, dele) -> str:
+    """'PRETO' ou, com o de-para do cliente, 'PRETO / 001'."""
+    a, b = _s(nosso), _s(dele)
+    return f"{a} / {b}" if a and b and a != b else a or b
+
+
 def _detalhes(volume: dict, ordem_tam: list) -> list[str]:
     """Uma linha de texto por cor (grade) ou por item."""
     pos = {t: i for i, t in enumerate(ordem_tam or [])}
@@ -47,12 +53,12 @@ def _detalhes(volume: dict, ordem_tam: list) -> list[str]:
             ordem = sorted(tams, key=lambda t: (pos.get(t, len(pos)), str(t)))
             grade = ", ".join(f"{t} {_n(tams[t])}" for t in ordem if _n(tams[t]))
             pre = f"{_s(g.get('fim'))} · " if _s(g.get("fim")) else ""
-            saida.append(f"{pre}{_s(g.get('cor')) or '—'}: {grade} = {tt}")
+            saida.append(f"{pre}{_e_do_cliente(g.get('cor'), g.get('cor_cliente')) or '—'}: {grade} = {tt}")
         else:
-            partes = [p for p in (_s(g.get("referencia")), _s(g.get("descricao"))) if p]
+            partes = [p for p in (_e_do_cliente(g.get("referencia"), g.get("referencia_cliente")), _s(g.get("descricao"))) if p]
             txt = " — ".join(partes) or "Item"
             if _s(g.get("cor")):
-                txt += f" · {_s(g.get('cor'))}"
+                txt += f" · {_e_do_cliente(g.get('cor'), g.get('cor_cliente'))}"
             if _s(g.get("ean")):
                 txt += f" · EAN {_s(g.get('ean'))}"
             saida.append(f"{txt} · {tt} {_s(g.get('unidade')) or 'UN'}")

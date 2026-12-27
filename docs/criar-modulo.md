@@ -40,11 +40,11 @@ Copie o de um cliente parecido (`atena` para moda, `hefesto` ou `demeter` para i
 | `label` e `clientes_banco` | Como o cliente aparece no banco ou na coluna CLIENTE da planilha. O Spool compara o começo do nome (palavra inteira, sem acento) para saber de quem é cada pedido. |
 | `copias` | Etiquetas iguais por volume (1 a 20). |
 | `volumes.modo` | `grade` (cor × tamanho), `itens` (uma linha por item) ou `unico` (um volume com tudo). |
-| `volumes.max_por_volume` | Peças ou unidades por caixa. `0` = sem limite. |
+| `volumes.max_por_volume` | Peças ou unidades por caixa. `0` = sem limite. Vale para o que não estiver na tela **Cadastros**, que define a quantidade por referência e tamanho. |
 | `campos` | O que a etiqueta pode mostrar. `origem` é uma coluna da consulta de itens (em maiúsculas) ou uma chave do volume. |
 | `bloqueios` | `outro_cliente`, `sem_ean`, `sem_saldo`. Qualquer bloqueio impede imprimir. |
 
-Campos que toda etiqueta já tem: `pedido`, `pedido_cliente`, `cliente`, `vol`, `total_vol`, `volume` ("1/3").
+Campos que toda etiqueta já tem: `pedido`, `pedido_cliente`, `cliente`, `vol`, `total_vol`, `volume` ("1/3"), `total`, `referencia_cliente` e `cor_cliente` (tela **Cadastros**; sem cadastro, repetem as suas).
 
 ## 2. `layout.json`
 

@@ -40,6 +40,22 @@ SINONIMOS = {
     "LOTE": ["lote"],
     "VALIDADE": ["validade", "vencimento", "datavalidade", "dtvalidade", "datadevalidade"],
 }
+# planilhas da tela Cadastros: tipo → campo → cabeçalhos aceitos
+CADASTROS = {
+    "caixas": {
+        "referencia": SINONIMOS["REFERENCIA"] + ["suareferencia"],
+        "tamanho": SINONIMOS["TAMANHO"],
+        "quantidade": ["quantidadeporcaixa", "qtdporcaixa", "qtdeporcaixa", "qtdcaixa", "qtdecaixa", "pecasporcaixa",
+                       "porcaixa", "capacidade", "caixa"] + SINONIMOS["QUANTIDADE"],
+    },
+    "cores": {
+        "referencia": SINONIMOS["REFERENCIA"] + ["suareferencia"],
+        "cor": SINONIMOS["COR"] + ["suacor"],
+        "referencia_cliente": ["referenciacliente", "referenciadocliente", "refcliente", "refdocliente", "codigocliente",
+                               "codigodocliente", "artigo", "artigocliente", "artigodocliente"],
+        "cor_cliente": ["corcliente", "cordocliente", "codigocor", "codigodacor", "codigocorcliente"],
+    },
+}
 _MAPA = {s: col for col, lista in SINONIMOS.items() for s in lista}
 
 
@@ -187,8 +203,64 @@ def ler_pedidos(caminho) -> list[dict]:
     return list(grupos.values())
 
 
-def _ler(caminho) -> list[tuple[int, dict, list[str]]]:
-    """[(número da linha, linha, avisos da linha)]."""
+def ler_cadastro(caminho, tipo) -> list[dict]:
+    """Planilha de cadastro ("caixas" ou "cores") → linhas para nucleo.cadastros. Erros juntos numa ValueError."""
+    from spool.nucleo.cadastros import MAX_LINHAS as maximo, chave, nome, validar_linha
+    if tipo not in CADASTROS:
+        raise ValueError("Cadastro inválido.")
+    campos = CADASTROS[tipo]
+    colunas, saida, vistas, erros = None, [], {}, []
+    for num, celulas in _abrir(caminho):
+        valores = list(celulas)
+        if not any(_texto(c) for c in valores):
+            continue
+        if colunas is None:
+            colunas = {}
+            for i, c in enumerate(valores):
+                campo = next((k for k, nomes in campos.items() if norm_cabecalho(_texto(c)) in nomes), "")
+                if campo and campo not in colunas.values():
+                    colunas[i] = campo
+            tem = set(colunas.values())
+            if tipo == "caixas" and not {"referencia", "quantidade"} <= tem:
+                raise ValueError("A planilha precisa das colunas REFERENCIA e QUANTIDADE POR CAIXA (TAMANHO é opcional).")
+            if tipo == "cores" and not (tem & {"referencia", "cor"} and tem & {"referencia_cliente", "cor_cliente"}):
+                raise ValueError("A planilha precisa das colunas REFERENCIA e COR (as suas) e de "
+                                 "REFERENCIA DO CLIENTE ou COR DO CLIENTE.")
+            continue
+        try:
+            bruto = {campo: valores[i] if i < len(valores) else None for i, campo in colunas.items()}
+            data = next((c for c, v in bruto.items() if isinstance(v, (_dt.date, _dt.datetime))), None)
+            if data:                                    # o Excel troca 10-12 por 10/dez
+                raise ValueError(f"{data} virou data no Excel; formate a coluna como texto")
+            linha = {c: _texto(v) for c, v in bruto.items()}
+            if tipo == "caixas":
+                if not linha["quantidade"]:
+                    raise ValueError("quantidade por caixa vazia")
+                linha["quantidade"] = _inteiro(bruto["quantidade"], "quantidade por caixa", 1)
+            linha = validar_linha(tipo, linha)
+            k = chave(tipo, linha)
+            if k in vistas and vistas[k] != linha:
+                raise ValueError(f"{nome(tipo, linha)} aparece duas vezes com valores diferentes")
+            if k not in vistas:
+                vistas[k] = linha
+                saida.append(linha)
+            if len(saida) > maximo:
+                raise OverflowError
+        except OverflowError:
+            raise ValueError(f"No máximo {maximo} linhas por cadastro.") from None
+        except ValueError as e:
+            erros.append(f"Linha {num}: {str(e).rstrip('.')}.")
+    if erros:
+        resto = len(erros) - MAX_ERROS
+        raise ValueError(f"Nada foi importado. A planilha tem {len(erros)} erro(s):\n" + "\n".join(erros[:MAX_ERROS])
+                         + (f"\n… e mais {resto} erro(s)." if resto > 0 else ""))
+    if not saida:
+        raise ValueError("Planilha vazia.")
+    return saida
+
+
+def _abrir(caminho):
+    """Confere o arquivo e devolve (número da linha, células) de CSV ou Excel."""
     arq = Path(caminho)
     if not arq.is_file():
         raise FileNotFoundError(f"Planilha não encontrada: {arq}")
@@ -196,12 +268,15 @@ def _ler(caminho) -> list[tuple[int, dict, list[str]]]:
         raise ValueError(f"Planilha grande demais (máximo {MAX_BYTES // (1024 * 1024)} MB).")
     ext = arq.suffix.lower()
     if ext == ".csv":
-        fonte = _linhas_csv(arq)
-    elif ext in (".xlsx", ".xlsm"):
-        fonte = _linhas_excel(arq)
-    else:
-        raise ValueError(f"Formato não suportado: '{ext or arq.name}' (use .csv, .xlsx ou .xlsm).")
+        return _linhas_csv(arq)
+    if ext in (".xlsx", ".xlsm"):
+        return _linhas_excel(arq)
+    raise ValueError(f"Formato não suportado: '{ext or arq.name}' (use .csv, .xlsx ou .xlsm).")
 
+
+def _ler(caminho) -> list[tuple[int, dict, list[str]]]:
+    """[(número da linha, linha, avisos da linha)]."""
+    fonte = _abrir(caminho)
     mapa: dict[int, str] | None = None
     saida, erros = [], []
     for num, celulas in fonte:

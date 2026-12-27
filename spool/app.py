@@ -23,6 +23,7 @@ from spool import __version__, config, extensoes
 from spool import impressora as impressoras
 from spool.banco import NUCLEO, Banco, NenhumDriver, SQLiteDriver, linhas_dict
 from spool.modelos import ModelosHub
+from spool.nucleo.cadastros import Cadastros
 from spool.nucleo.expedicao import Expedicao
 from spool.nucleo.historico import Historico
 from spool.nucleo.layout import Layouts
@@ -43,13 +44,15 @@ CAMPOS_PADRAO = [                     # campos que a expedição sempre entrega 
     {"id": "vol", "rotulo": "Nº do volume"},
     {"id": "total_vol", "rotulo": "Total de volumes"},
     {"id": "total", "rotulo": "Peças no volume"},
+    {"id": "referencia_cliente", "rotulo": "Referência do cliente"},
+    {"id": "cor_cliente", "rotulo": "Cor do cliente"},
 ]
 # ações que alteram expedição, histórico, layouts ou modelos: uma de cada vez (self._lock)
 ACOES_TRAVADAS = frozenset({
     "exp_processar", "exp_planilha", "exp_ajustar", "exp_volumes", "exp_imprimir", "exp_romaneio",
     "hist_reimprimir", "hist_editar",
     "hist_apagar_versao", "hist_apagar_pedido", "lay_salvar", "lay_restaurar", "lay_desfazer",
-    "mod_chamar", "mod_criar",
+    "mod_chamar", "mod_criar", "cad_salvar", "cad_excluir", "cad_exigir", "cad_importar",
 })
 # ações em que impressora, planilha ou disco falham de modo esperado (RuntimeError, OSError, pywintypes)
 ACOES_ES = {
@@ -59,6 +62,10 @@ ACOES_ES = {
     "exp_romaneio": "Não foi possível gerar o romaneio",
     "lay_teste": "Não foi possível imprimir o teste",
     "mod_chamar": "Não foi possível concluir",
+    "cad_salvar": "Não foi possível gravar o cadastro",
+    "cad_excluir": "Não foi possível gravar o cadastro",
+    "cad_exigir": "Não foi possível gravar o cadastro",
+    "cad_importar": "Não foi possível importar",
 }
 # cabeçalhos do modo navegador: nada de moldura (clickjacking); a página tem CSS e JS embutidos
 CSP = ("default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; "
@@ -150,6 +157,7 @@ class SpoolAPI:
         self.modulos = Modulos(self.cfg.modulos)
         self.layouts = Layouts(self.cfg.dados, self.modulos, simbologias=tuple(motor.simbologias()))
         self.historico = Historico(self.cfg.dados)
+        self.cadastros = Cadastros(self.cfg.dados)
         self.erro_impressora = ""
         try:
             self.impressora = impressoras.criar(self.cfg.impressora)
@@ -158,7 +166,8 @@ class SpoolAPI:
             log.warning(f"impressora não configurada: {e}")
         enviar = self.impressora.enviar if self.impressora is not None else None
         self.modelos = ModelosHub(self.cfg.modelos, enviar)
-        self.expedicao = Expedicao(self.banco, self.modulos, self.layouts, self.historico, self.impressora, motor)
+        self.expedicao = Expedicao(self.banco, self.modulos, self.layouts, self.historico, self.impressora, motor,
+                                   self.cadastros)
         self.ext = extensoes.carregar(self)
         log.info(f"Spool {__version__} iniciado (dados em {self.cfg.dados})")
 
@@ -209,7 +218,7 @@ class SpoolAPI:
             texto = _erro_esperado(e) if acao in ACOES_ES else None
             if texto is not None:
                 log.warning(f"hub_call {acao}: {type(e).__name__}: {e}")
-                if acao == "exp_planilha" and isinstance(e, RuntimeError):
+                if acao in ("exp_planilha", "cad_importar") and isinstance(e, RuntimeError):
                     return {"ok": False, "erro": texto}         # já vem pronta (ex.: falta o openpyxl)
                 return {"ok": False, "erro": f"{ACOES_ES[acao]}: {texto}"}
             log.exception(f"hub_call {acao}: erro inesperado")
@@ -560,6 +569,34 @@ class SpoolAPI:
     def _a_hist_apagar_pedido(self, d):
         mod = self._modulo(d)
         return self.historico.apagar_pedido(mod.id, _texto(d.get("pedido"), 80))
+
+    # ── cadastros do cliente ─────────────────────────────────────────────
+    def _a_cad_carregar(self, d):
+        return {"ok": True, **self.cadastros.carregar(self._modulo(d).id)}
+
+    def _a_cad_salvar(self, d):
+        return {"ok": True, **self.cadastros.salvar(self._modulo(d).id, d.get("tipo"), d.get("linha"), d.get("antes"))}
+
+    def _a_cad_excluir(self, d):
+        return {"ok": True, **self.cadastros.excluir(self._modulo(d).id, d.get("tipo"), d.get("linha"))}
+
+    def _a_cad_exigir(self, d):
+        return {"ok": True, **self.cadastros.exigir(self._modulo(d).id, d.get("tipo"), d.get("exigir"))}
+
+    def _a_cad_importar(self, d):
+        """Planilha → cadastro: inclui e atualiza linhas, nunca apaga. Com erro, nada é gravado."""
+        mod = self._modulo(d)
+        caminho = _texto(d.get("caminho"), 1000).strip('"')
+        if not caminho:
+            raise ErroAmigavel("Informe o caminho da planilha.")
+        if not Path(caminho).is_file():
+            raise ErroAmigavel(f"Arquivo não encontrado: {caminho}")
+        try:
+            from spool import planilha
+        except ImportError:
+            raise ErroAmigavel("A leitura de planilha não está disponível nesta instalação.") from None
+        dados, n = self.cadastros.importar(mod.id, d.get("tipo"), planilha.ler_cadastro(caminho, d.get("tipo")))
+        return {"ok": True, **dados, "resultado": n}
 
     # ── estoque ──────────────────────────────────────────────────────────
     def _a_estoque(self, d):
