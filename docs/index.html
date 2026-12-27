@@ -249,6 +249,17 @@ h2 em{font-style:normal;color:var(--am)}
 .salvo{position:absolute;left:50%;top:14px;transform:translate(-50%,-10px);background:#111;color:#FFC400;font-weight:700;font-size:12px;padding:7px 14px;border-radius:99px;opacity:0;transition:all .3s}
 .salvo.on{opacity:1;transform:translate(-50%,0)}
 
+/* cadastros e ajuda */
+.cad{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start;align-content:start}
+.cad .seta{color:#8A6500;font-weight:900}
+.c-etq{grid-column:1/-1;width:330px;margin:6px auto 0;opacity:0;transform:translateY(40px);transition:opacity .4s,transform .5s cubic-bezier(.3,1.3,.5,1)}
+.c-etq.on{opacity:1;transform:rotate(-1.5deg)}.c-etq .etq{font-size:12px}
+.c-etq td:first-child{background:#FFE27A}
+.aro{position:absolute;border:3px solid #FFC400;border-radius:6px;box-shadow:0 0 0 1px rgba(0,0,0,.5);opacity:0;transition:opacity .3s;pointer-events:none}
+.balao{position:absolute;display:flex;gap:8px;width:210px;padding:9px 11px;background:#15171B;color:#fff;border:1px solid #FFC400;border-radius:5px;font-size:12px;line-height:1.4;opacity:0;transform:translateY(8px);transition:opacity .3s,transform .3s;box-shadow:0 6px 20px rgba(0,0,0,.35)}
+.balao b{flex:0 0 20px;height:20px;border-radius:50%;background:#FFC400;color:#111;display:grid;place-items:center;font-size:11px}
+.aro.on,.balao.on{opacity:1;transform:none}
+
 /* estoque */
 .est .busca{display:flex;gap:8px}
 .est .duas{display:grid;grid-template-columns:1fr 1.2fr;gap:12px;margin-top:12px}
@@ -430,6 +441,7 @@ section.s{padding:clamp(64px,11vh,130px) 0}
 /* celular: a janela simulada mostra só a área de trabalho, em tamanho legível */
 .compacta .app-barra .it,.compacta .app-barra .im,.compacta .lado,.compacta .ed>:first-child,.compacta .ed>.props{display:none}
 .compacta .exp,.compacta .ed{grid-template-columns:1fr}
+.compacta .cad{gap:8px;padding:12px}.compacta .c-etq{width:300px;margin-top:0}.compacta .balao{width:180px}
 .compacta .repo{grid-template-columns:150px 1fr}
 .compacta .app-topo>div:nth-child(2){display:none}.compacta .nums{gap:18px}.compacta .tela-app[data-t="inicio"]{padding-top:24px}
 .compacta .bandeja{width:250px;height:270px}.compacta .bandeja .etq{font-size:10.5px}
@@ -482,53 +494,64 @@ section.s{padding:clamp(64px,11vh,130px) 0}
   <div class="wrap hist-grade">
     <div class="passos-txt">
       <div class="passo" data-p="0">
-        <span class="n">01 / 07 · INÍCIO</span>
+        <span class="n">01 / 09 · INÍCIO</span>
         <h3>Comece pelo pedido.</h3>
         <p>Digite ou bipe o número. Um só ou vários de uma vez, separados por espaço, mesmo que sejam de clientes diferentes.</p>
       </div>
       <div class="passo" data-p="1">
-        <span class="n">02 / 07 · CLIENTE</span>
+        <span class="n">02 / 09 · CLIENTE</span>
         <h3>O número diz quem é o cliente.</h3>
         <p>O Spool descobre no banco de quem é cada pedido e abre a etiqueta e as regras certas. Ninguém precisa escolher o cliente numa lista.</p>
         <ul><li>Cada cliente da leva ganha a própria fila</li><li>Terminou um, o próximo está a um clique</li></ul>
       </div>
       <div class="passo" data-p="2">
-        <span class="n">03 / 07 · CONFERÊNCIA</span>
+        <span class="n">03 / 09 · CONFERÊNCIA</span>
         <h3>Pedido errado não passa.</h3>
         <p>O 100002 não tem quantidade a expedir: fica bloqueado, com o motivo escrito, e os outros seguem.</p>
         <ul><li>Sem código de barras, sem saldo ou vazio: bloqueado</li><li>Pedido de outro cliente não sai com a etiqueta errada</li></ul>
       </div>
       <div class="passo" data-p="3">
-        <span class="n">04 / 07 · VOLUMES</span>
-        <h3>Volumes montados sozinhos.</h3>
-        <p>Por grade de cor × tamanho, por itens ou volume único, respeitando o limite de peças por caixa de cada cliente.</p>
+        <span class="n">04 / 09 · CADASTROS</span>
+        <h3>A caixa e a cor de cada cliente.</h3>
+        <p>Diga quantas peças de cada produto vão na caixa e como o cliente chama cada cor. O PRETO daqui sai como 001 BLACK na etiqueta dele.</p>
+        <ul><li>Por referência e, se precisar, por tamanho</li><li>Digite na tela ou importe uma planilha</li></ul>
       </div>
       <div class="passo" data-p="4">
-        <span class="n">05 / 07 · IMPRESSÃO</span>
+        <span class="n">05 / 09 · VOLUMES</span>
+        <h3>Volumes montados sozinhos.</h3>
+        <p>Por grade de cor × tamanho, por itens ou volume único, respeitando a quantidade por caixa de cada produto. A carga mudou? Corrija a quantidade antes de imprimir.</p>
+      </div>
+      <div class="passo" data-p="5">
+        <span class="n">06 / 09 · IMPRESSÃO</span>
         <h3>Um clique. Direto na Zebra.</h3>
         <p>As etiquetas saem em ZPL pela rede, pela fila do Windows ou em arquivo. Com o número de cópias que o cliente pede.</p>
         <ul><li>Code128, Code39, EAN-13, ITF e QR</li><li>Tudo fica registrado no histórico</li></ul>
       </div>
-      <div class="passo" data-p="5">
-        <span class="n">06 / 07 · REPOSIÇÃO</span>
+      <div class="passo" data-p="6">
+        <span class="n">07 / 09 · REPOSIÇÃO</span>
         <h3>Perdeu uma? Reimprima só ela.</h3>
         <p>Toda impressão fica no histórico, com versão, posto e horário. Marque o volume que falta e pronto, sem consultar o banco de novo.</p>
       </div>
-      <div class="passo" data-p="6">
-        <span class="n">07 / 07 · EDITOR E ESTOQUE</span>
+      <div class="passo" data-p="7">
+        <span class="n">08 / 09 · EDITOR E ESTOQUE</span>
         <h3>Mudou o padrão? Arraste.</h3>
         <p>O editor ajusta a etiqueta sem programar. Cole o ZPL que você já usa e ele vira modelo. E o estoque mostra saldo por lote, validade e endereço.</p>
+      </div>
+      <div class="passo" data-p="8">
+        <span class="n">09 / 09 · AJUDA</span>
+        <h3>Dúvida? A própria tela explica.</h3>
+        <p>Aperte F1 e cada parte ganha um número com a explicação. A tela Ajuda traz o passo a passo das tarefas, com busca.</p>
       </div>
     </div>
 
     <div class="palco" id="palco">
       <div class="moldura" id="moldura">
-        <div class="trilho" id="trilho" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="trilho" id="trilho" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
         <div class="escala" id="escala" role="img" aria-label="Simulação da tela do Spool acompanhando o texto">
           <div class="app">
             <div class="app-barra">
               <div class="mc"><svg width="24" height="24" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#FFC400"/><g fill="none" stroke="#111" stroke-linecap="round"><path d="M8.5 8.5h15M8.5 23.5h15" stroke-width="2.6"/><path d="M11 12.5h10M11 16h10M11 19.5h10" stroke-width="1.8"/></g></svg>Spool</div>
-              <div class="it" data-nav="inicio">Início</div><div class="it" data-nav="exp">Expedição</div><div class="it" data-nav="repo">Reposição</div><div class="it" data-nav="est">Estoque</div><div class="it" data-nav="ed">Layouts</div><div class="it">Mais</div>
+              <div class="it" data-nav="inicio">Início</div><div class="it" data-nav="exp">Expedição</div><div class="it" data-nav="repo">Reposição</div><div class="it" data-nav="est">Estoque</div><div class="it" data-nav="ed">Layouts</div><div class="it" data-nav="cad">Cadastros</div><div class="it">Mais</div>
               <div class="pb" id="b-ped"><span>Digite ou bipe o pedido</span><b>Abrir</b></div>
               <div class="im">Zebra · doca 1</div>
             </div>
@@ -573,6 +596,15 @@ section.s{padding:clamp(64px,11vh,130px) 0}
                 <div class="bandeja" id="bandeja"></div>
               </div>
 
+              <!-- cadastros -->
+              <div class="tela-app cad" data-t="cad">
+                <div class="cx"><div class="rot">Quantidade por caixa</div>
+                  <table class="tab" style="margin-top:4px"><thead><tr><th>Referência</th><th>Tamanho</th><th style="text-align:right">Por caixa</th></tr></thead><tbody id="c-cx"></tbody></table></div>
+                <div class="cx"><div class="rot">Cores e códigos do cliente</div>
+                  <table class="tab" style="margin-top:4px"><thead><tr><th>Sua cor</th><th></th><th>Cor do cliente</th></tr></thead><tbody id="c-cor"></tbody></table></div>
+                <div class="c-etq" id="c-etq"></div>
+              </div>
+
               <!-- reposição -->
               <div class="tela-app" data-t="repo">
                 <div class="repo">
@@ -606,6 +638,7 @@ section.s{padding:clamp(64px,11vh,130px) 0}
                 </div>
               </div>
 
+              <div id="baloes"></div>
               <svg class="ponteiro" id="ponteiro" viewBox="0 0 24 24" style="left:520px;top:400px;opacity:0"><path d="M4 2l15 9-6.5 1.5L9 19z" fill="#111" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>
             </div>
           </div>
@@ -715,6 +748,7 @@ section.s{padding:clamp(64px,11vh,130px) 0}
         <thead><tr><th>Recurso</th><th>Aberta</th><th class="d">Completa</th></tr></thead>
         <tbody>
           <tr><td>Expedição, volumes e conferência antes de imprimir</td><td class="s1">✓</td><td class="s1">✓</td></tr>
+          <tr><td>Quantidade por caixa e cores de cada cliente</td><td class="s1">✓</td><td class="s1">✓</td></tr>
           <tr><td>Editor de etiqueta e importação de ZPL</td><td class="s1">✓</td><td class="s1">✓</td></tr>
           <tr><td>Histórico, reposição e romaneio em PDF</td><td class="s1">✓</td><td class="s1">✓</td></tr>
           <tr><td>Estoque por lote e validade</td><td class="s1">✓</td><td class="s1">✓</td></tr>
@@ -817,10 +851,11 @@ const VOLS = [
   { v: 4, ref: 'MD003', desc: 'Moletom com capuz', cores: [['VERDE', [6, 6, 6, 6]]], pc: 24 },
   { v: 5, ref: 'MD004', desc: 'Bermuda sarja', cores: [['CINZA', [8, 12, 12, 8]]], pc: 40 },
 ];
+const COR_CLI = { PRETO: '001 BLACK', VERDE: '320 GREEN', AZUL: '410 NAVY', BRANCO: '100 WHITE', CINZA: '030 GREY' };
 const TAMS = ['P', 'M', 'G', 'GG'];
 function etiqueta(vol, o = {}) {
   const cli = o.cli || 'ATENA TÊXTIL', ped = o.ped || '100001', pc = o.pcli || 'AT-2026-0001';
-  const linhas = vol.cores.map(([c, q]) => `<tr><td>${c}</td>${q.map(n => `<td>${n}</td>`).join('')}<td>${q.reduce((a, b) => a + b, 0)}</td></tr>`).join('');
+  const linhas = vol.cores.map(([c, q]) => `<tr><td>${COR_CLI[c]}</td>${q.map(n => `<td>${n}</td>`).join('')}<td>${q.reduce((a, b) => a + b, 0)}</td></tr>`).join('');
   return `<div class="etq" style="${o.estilo || ''}"><div class="l1"><span class="cli">${cli}</span><span class="vol"><small>VOLUME</small><b>${vol.v}/5</b></span></div>
     <div class="l2"><div><small>PEDIDO</small><b>${ped}</b></div><div><small>PEDIDO CLIENTE</small><b>${pc}</b></div></div>
     <div class="ref">${vol.ref} · ${vol.desc.toUpperCase()}</div>
@@ -854,7 +889,7 @@ function ajustaEscala() {
 addEventListener('resize', ajustaEscala); addEventListener('load', ajustaEscala); ajustaEscala();
 
 /* ── estado da simulação, função pura de (passo, t) ── */
-const tit = { inicio: ['Início', ''], exp: ['Expedição', ''], repo: ['Reposição', 'Reimprimir pelo histórico, sem consultar o banco'], ed: ['Layouts', '100 × 70 mm · 203 dpi · Atena Têxtil'], est: ['Estoque', 'Saldo por referência, lote, validade e endereço'] };
+const tit = { inicio: ['Início', ''], exp: ['Expedição', ''], repo: ['Reposição', 'Reimprimir pelo histórico, sem consultar o banco'], ed: ['Layouts', '100 × 70 mm · 203 dpi · Atena Têxtil'], cad: ['Cadastros', 'Quanto vai na caixa e o que o cliente lê na etiqueta'], est: ['Estoque', 'Saldo por referência, lote, validade e endereço'] };
 function tela(t) {
   $$('.tela-app').forEach(e => e.classList.toggle('on', e.dataset.t === t));
   $$('.app-barra .it[data-nav]').forEach(e => e.classList.toggle('on', e.dataset.nav === t));
@@ -872,8 +907,13 @@ function aponta(el, vis, clica) {          // leva o cursor ao centro do element
   const r = el.getBoundingClientRect(), b = $('.app-main').getBoundingClientRect(), k = escala.getBoundingClientRect().width / BW;
   ponteiro((r.left - b.left + r.width / 2) / k, (r.top - b.top + r.height / 2) / k, vis, clica);
 }
-$('#e-vols').innerHTML = VOLS.map(v => `<tr class="lin"><td>${v.v}/5</td><td><b>${v.ref}</b></td><td>${v.desc}</td><td>${v.cores.map(([c, q]) => `<span class="chip">${c} ${q.reduce((a, b) => a + b, 0)}</span>`).join('')}</td><td style="text-align:right"><b>${v.pc}</b></td></tr>`).join('');
+$('#e-vols').innerHTML = VOLS.map(v => `<tr class="lin"><td>${v.v}/5</td><td><b>${v.ref}</b></td><td>${v.desc}</td><td>${v.cores.map(([c, q]) => `<span class="chip">${c} → ${COR_CLI[c]} ${q.reduce((a, b) => a + b, 0)}</span>`).join('')}</td><td style="text-align:right"><b>${v.pc}</b></td></tr>`).join('');
 $('#r-vols').innerHTML = VOLS.map(v => `<tr><td><span class="ck" data-ck="${v.v}"></span></td><td>${v.v}/5</td><td>${v.ref}</td><td>${v.cores.map(([c]) => `<span class="chip">${c}</span>`).join('')}</td><td style="text-align:right">${v.pc}</td></tr>`).join('');
+$('#c-cx').innerHTML = [['MD001', 'Todos', 36], ['MD002', 'Todos', 48], ['MD003', 'Todos', 48], ['MD005', 'GG', 18]].map(([r, g, q]) => `<tr class="lin"><td><b>${r}</b></td><td>${g}</td><td style="text-align:right"><b>${q}</b></td></tr>`).join('');
+$('#c-cor').innerHTML = ['PRETO', 'VERDE', 'AZUL', 'BRANCO'].map(c => `<tr class="lin"><td><b>${c}</b></td><td class="seta">→</td><td><b>${COR_CLI[c]}</b></td></tr>`).join('');
+$('#c-etq').innerHTML = etiqueta(VOLS[0]);
+const AJUDA = [['#a-cli', 'Cliente identificado pelo número do pedido.', 0, 1], ['#e-imp', 'Imprime todos os volumes e passa para o próximo.', 0, 0], ['#s-conf', 'Confira aqui antes de imprimir.', 300, 1], ['#e-vols', 'O que vai em cada caixa.', 40, -1]];
+$('#baloes').innerHTML = AJUDA.map(([, tx], i) => `<div class="aro"></div><div class="balao"><b>${i + 1}</b><span>${tx}</span></div>`).join('');
 $('#bandeja').innerHTML = VOLS.map(v => etiqueta(v)).join('');
 $('#bandeja2').innerHTML = etiqueta(VOLS[1], { carimbo: true });
 $('#ed-etq').innerHTML = etiqueta(VOLS[0], { cli: 'CLIENTE DE TESTE', ped: '000000', pcli: 'TESTE-0001' });
@@ -885,6 +925,34 @@ function render(p, t) {
   const chave = p + ':' + t.toFixed(3);
   if (chave === ultimo) return; ultimo = chave;
   $$('#trilho i').forEach((e, i) => e.classList.toggle('on', i === p));
+  const cena = [0, 1, 2, 'cad', 3, 4, 5, 6, 'ajuda'][p];
+  if (cena === 'cad') {
+    tela('cad'); ponteiro(0, 0, 0);
+    $$('#c-cx tr').forEach((l, i) => l.classList.toggle('on', t > .06 + i * .07));
+    $$('#c-cor tr').forEach((l, i) => l.classList.toggle('on', t > .32 + i * .07));
+    $('#c-etq').classList.toggle('on', t > .64);
+  } else desenha(cena === 'ajuda' ? 3 : cena, cena === 'ajuda' ? 1 : t);
+  baloes(cena === 'ajuda' ? t : -1);
+}
+function baloes(t) {                       // ajuda na tela: aro na parte e balão numerado ao lado
+  const aros = $$('#baloes .aro'), bs = $$('#baloes .balao');
+  const main = $('.app-main'), H = main.clientHeight;
+  const pos = (el) => {                    // posição sem as animações de entrada
+    let x = 0, y = 0;
+    for (let e = el; e && e !== main; e = e.offsetParent) { x += e.offsetLeft; y += e.offsetTop; }
+    return { x, y, w: el.offsetWidth, h: el.offsetHeight };
+  };
+  AJUDA.forEach(([sel, , dx, lado], i) => {
+    const on = t > .08 + i * .17;
+    aros[i].classList.toggle('on', on); bs[i].classList.toggle('on', on);
+    if (t < 0) return;
+    const el = $(sel), { x, y, w, h } = pos(el), viz = lado === 0 ? pos(el.nextElementSibling) : null;
+    aros[i].style.cssText = `left:${x - 5}px;top:${y - 5}px;width:${w + 10}px;height:${h + 10}px`;
+    bs[i].style.left = Math.min(viz ? viz.x + viz.w + 12 : x + dx, BW - bs[i].offsetWidth - 14) + 'px';
+    bs[i].style.top = Math.min(viz ? y - 4 : lado > 0 ? y + h + 10 : y + h / 2, H - bs[i].offsetHeight - 12) + 'px';
+  });
+}
+function desenha(p, t) {
   const linhas = $$('#e-vols tr'), etqs = $$('#bandeja .etq');
   if (p === 0) {
     tela('inicio');

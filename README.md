@@ -71,6 +71,15 @@ Saldo por referência e por lote, com validade e endereço no armazém.
 
 </td>
 </tr>
+<tr>
+<td valign="middle">
+
+### 5 · Cadastros
+Quantas peças de cada produto vão na caixa e como cada cliente chama a cor e a referência. O seu PRETO sai como 001 BLACK na etiqueta dele. Digite na tela ou importe uma planilha.
+
+</td>
+<td><img src="docs/img/gif/cadastros.gif" alt="Animação dos cadastros: quantidade por caixa e cores de cada cliente"></td>
+</tr>
 </table>
 
 **Ajuda na própria tela:** o botão **? Ajuda** (ou F1) numera e explica cada parte que está visível, inclusive nas janelas de ajuste, e a tela Ajuda traz o passo a passo das tarefas.
